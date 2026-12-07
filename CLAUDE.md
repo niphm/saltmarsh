@@ -25,6 +25,7 @@ The earlier proof of concept was removed on purpose; it is in git history, but d
 ```
 src/lib/model/     character types, normalize(), the example character
 src/lib/rules/     the rules engine: pure functions, unit-tested (*.test.ts beside them)
+src/lib/data/      static data (the body outline art; see THIRD_PARTY_NOTICES.md)
 src/lib/state/     app state (runes), undo, toast, dialogs, local persistence
 src/components/    Svelte components
 src/styles/        base.css (shared tokens and controls), themes/*.css (one file per theme)

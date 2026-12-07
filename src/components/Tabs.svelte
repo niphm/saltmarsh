@@ -3,12 +3,18 @@
   import ActionsTab from './ActionsTab.svelte';
   import SpellbookTab from './SpellbookTab.svelte';
   import CompanionsTab from './CompanionsTab.svelte';
+  import EquippedTab from './EquippedTab.svelte';
+  import InventoryTab from './InventoryTab.svelte';
+  import SheetTab from './SheetTab.svelte';
 
   const count = $derived(app.current.companions.length);
   const tabs = $derived<{ id: TabId; label: string }[]>([
     { id: 'actions', label: 'Actions' },
     { id: 'spells', label: 'Spellbook' },
+    { id: 'items', label: 'Inventory' },
+    { id: 'gear', label: 'Equipped' },
     { id: 'companions', label: count ? `Companions (${count})` : 'Companions' },
+    { id: 'sheet', label: 'Sheet' },
   ]);
 
   function select(id: TabId, focus = false) {
@@ -45,8 +51,14 @@
 <div class="panel" id="tabpanel" role="tabpanel" aria-labelledby="tab-{app.tab}">
   {#if app.tab === 'spells'}
     <SpellbookTab />
+  {:else if app.tab === 'items'}
+    <InventoryTab />
+  {:else if app.tab === 'gear'}
+    <EquippedTab />
   {:else if app.tab === 'companions'}
     <CompanionsTab />
+  {:else if app.tab === 'sheet'}
+    <SheetTab />
   {:else}
     <ActionsTab />
   {/if}

@@ -1,5 +1,6 @@
 import type { Character } from '../model/types';
 import { hpBand, hpPercent } from './companions';
+import { parseAmount } from './constants';
 import { fail, ok, type Result } from './result';
 import { dropConcentration } from './spells';
 
@@ -22,11 +23,8 @@ export function hpView(c: Character): HpView {
   };
 }
 
-/** Read the amount box: a whole number, or 0 when it's empty or not a number. */
-export function hpAmount(raw: string | number | null | undefined): number {
-  const n = Math.abs(Math.trunc(Number(raw)));
-  return Number.isFinite(n) ? n : 0;
-}
+/** Read the hit point amount box. */
+export const hpAmount = parseAmount;
 
 /** Constitution save to keep concentrating after damage: 10 or half the damage, whichever is higher, at most 30. */
 export const concentrationDc = (damage: number): number => Math.min(30, Math.max(10, Math.floor(damage / 2)));
