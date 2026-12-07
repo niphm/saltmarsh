@@ -1,9 +1,9 @@
 # Third-party notices
 
-## Body outlines (`prototype/bodies.js`)
+## Body outlines (`src/lib/data/bodies.ts`, copied from `prototype/bodies.js`)
 
-The male and female body outline paths are adapted from react-native-body-highlighter
-(https://github.com/HichamELBSI/react-native-body-highlighter).
+The male and female body outline paths used by the Equipped view are adapted from
+react-native-body-highlighter (https://github.com/HichamELBSI/react-native-body-highlighter).
 
 MIT License
 

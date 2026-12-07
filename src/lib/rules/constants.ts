@@ -1,4 +1,4 @@
-import type { CoinKey, Cost } from '../model/types';
+import type { AbilityKey, CoinKey, Cost } from '../model/types';
 
 export const COST_LABEL: Record<Cost, string> = {
   action: 'Action',
@@ -68,3 +68,40 @@ export const NO_ACTION_CONDITIONS = ['Incapacitated', 'Paralyzed', 'Petrified', 
 export const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 
 export const ROUND_LOG_LIMIT = 12;
+
+/** Read an amount box: a whole number, or 0 when it's empty or not a number. */
+export function parseAmount(raw: string | number | null | undefined): number {
+  const n = Math.abs(Math.trunc(Number(raw)));
+  return Number.isFinite(n) ? n : 0;
+}
+
+export const ABILITY_NAMES: Record<AbilityKey, string> = {
+  str: 'Strength',
+  dex: 'Dexterity',
+  con: 'Constitution',
+  int: 'Intelligence',
+  wis: 'Wisdom',
+  cha: 'Charisma',
+};
+
+/** The 2024 skills and the ability each uses. */
+export const SKILLS: [string, AbilityKey][] = [
+  ['Acrobatics', 'dex'],
+  ['Animal Handling', 'wis'],
+  ['Arcana', 'int'],
+  ['Athletics', 'str'],
+  ['Deception', 'cha'],
+  ['History', 'int'],
+  ['Insight', 'wis'],
+  ['Intimidation', 'cha'],
+  ['Investigation', 'int'],
+  ['Medicine', 'wis'],
+  ['Nature', 'int'],
+  ['Perception', 'wis'],
+  ['Performance', 'cha'],
+  ['Persuasion', 'cha'],
+  ['Religion', 'int'],
+  ['Sleight of Hand', 'dex'],
+  ['Stealth', 'dex'],
+  ['Survival', 'wis'],
+];
