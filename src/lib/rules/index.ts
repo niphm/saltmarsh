@@ -14,3 +14,5 @@ export * from './spells';
 export * from './turn';
 export * from './use';
 export * from './views';
+export * from './forms';
+export * from './manage';

@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { PC } from '../model/types';
+import { pickle, tidewick } from './fixtures';
+import {
+  bodyChoices,
+  deleteCharacterWarning,
+  newCharacter,
+  portraitCrop,
+  setBodySex,
+  setBodySize,
+  setPortrait,
+  setSkin,
+  skinChoices,
+  toggleSave,
+  toggleSkill,
+  withoutCharacter,
+} from './manage';
+
+describe('themes', () => {
+  it('lists the four themes with the current one on', () => {
+    const c = tidewick();
+    expect(skinChoices(c).map((s) => [s.name, s.on])).toEqual([
+      ['Tidewater', true],
+      ['Ember', false],
+      ['Feywild', false],
+      ['Vellum', false],
+    ]);
+    expect(setSkin(c, 'vellum')).toEqual({ ok: true });
+    expect(c.skin).toBe('vellum');
+  });
+
+  it('refuses a theme that does not exist', () => {
+    // @ts-expect-error not a theme
+    expect(setSkin(tidewick(), 'neon').ok).toBe(false);
+  });
+});
+
+describe('proficiency toggles', () => {
+  it('toggles a saving throw, keeping them in ability order', () => {
+    const c = tidewick(); // con, cha
+    toggleSave(c, 'str');
+    expect(c.saves).toEqual(['str', 'con', 'cha']);
+    toggleSave(c, 'con');
+    expect(c.saves).toEqual(['str', 'cha']);
+  });
+
+  it('toggles a skill', () => {
+    const c = tidewick();
+    toggleSkill(c, 'Stealth');
+    expect(c.skills).toContain('Stealth');
+    toggleSkill(c, 'Arcana');
+    expect(c.skills).not.toContain('Arcana');
+    expect(toggleSkill(c, 'Juggling').ok).toBe(false);
+  });
+});
+
+describe('body figure', () => {
+  it('shows the current body and size, and changes them', () => {
+    const c = tidewick(); // male, Small
+    const v = bodyChoices(c);
+    expect(v.sex.filter((x) => x.on).map((x) => x.label)).toEqual(['Male']);
+    expect(v.size.filter((x) => x.on).map((x) => x.label)).toEqual(['Small']);
+    setBodySex(c, 'f');
+    setBodySize(c, 'l');
+    expect([c.bodySex, c.bodySize]).toEqual(['f', 'l']);
+  });
+});
+
+describe('portraits', () => {
+  it('crops a wide picture to 3:4 from the middle', () => {
+    expect(portraitCrop(1200, 800, 420, 560)).toEqual({ sx: 300, sy: 0, sw: 600, sh: 800 });
+  });
+
+  it('crops a tall picture towards the top', () => {
+    const r = portraitCrop(600, 1800, 420, 560);
+    expect(r.sw).toBe(600);
+    expect(r.sh).toBe(800);
+    expect(r.sx).toBe(0);
+    expect(r.sy).toBe(200); // a fifth of the 1000 spare pixels
+  });
+
+  it('sets the picture for the character or a companion', () => {
+    const c = tidewick();
+    expect(setPortrait(c, PC, 'data:image/jpeg;base64,AAAA')).toEqual({ ok: true, message: 'Picture updated.' });
+    expect(c.portrait).toBe('data:image/jpeg;base64,AAAA');
+    setPortrait(c, pickle(c).id, 'data:image/jpeg;base64,BBBB');
+    expect(pickle(c).portrait).toBe('data:image/jpeg;base64,BBBB');
+    expect(setPortrait(c, PC, 'javascript:alert(1)').ok).toBe(false);
+    expect(setPortrait(c, 'gone', 'data:image/png;base64,AAAA').ok).toBe(false);
+  });
+});
+
+describe('new and deleted characters', () => {
+  it('makes a blank character in the current theme', () => {
+    const c = tidewick();
+    c.skin = 'fey';
+    const n = newCharacter(c);
+    expect(n).toMatchObject({ name: 'New character', skin: 'fey', example: false });
+    expect(n.id).not.toBe(c.id);
+  });
+
+  it('warns before deleting', () => {
+    expect(deleteCharacterWarning(tidewick())).toEqual({
+      title: 'Delete Tidewick Greyholt?',
+      message: 'This removes the character and its companions from this device. It cannot be undone.',
+      confirmLabel: 'Delete for good',
+    });
+  });
+
+  it('removes a character, and leaves a blank one when the last goes', () => {
+    const a = tidewick();
+    const b = newCharacter(a);
+    expect(withoutCharacter([a, b], a.id)).toEqual([b]);
+    const left = withoutCharacter([b], b.id);
+    expect(left).toHaveLength(1);
+    expect(left[0]?.id).not.toBe(b.id);
+    expect(left[0]?.name).toBe('New character');
+  });
+});
