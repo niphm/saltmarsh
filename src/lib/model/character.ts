@@ -1,0 +1,245 @@
+import type {
+  Ability,
+  AbilityKey,
+  BodySpot,
+  Character,
+  Companion,
+  CompanionAction,
+  Cost,
+  Effect,
+  Feature,
+  Item,
+  Resource,
+  ResetOn,
+  SkinId,
+  Spell,
+  Turn,
+} from './types';
+
+export const ABILITY_KEYS: AbilityKey[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+const COSTS: Cost[] = ['action', 'bonus', 'reaction', 'free', 'long'];
+const SKINS: SkinId[] = ['tide', 'ember', 'fey', 'vellum'];
+const RESETS: ResetOn[] = ['short', 'long', 'none'];
+const SPOTS: BodySpot[] = ['head', 'neck', 'back', 'body', 'hands', 'waist', 'main', 'off', 'ring1', 'ring2', 'feet', 'other', ''];
+
+/** A new random id. Characters use it as their database id later, so it is a UUID. */
+export const newId = (): string => crypto.randomUUID();
+
+export const newTurn = (): Turn => ({ a: false, b: false, r: false, moved: 0, atk: 0, slotSpell: '' });
+
+export function blankCharacter(): Character {
+  return {
+    v: 1,
+    id: newId(),
+    name: 'New character',
+    species: '',
+    className: '',
+    level: 1,
+    background: '',
+    skin: 'tide',
+    portrait: '',
+    example: false,
+    hp: { cur: 10, max: 10, temp: 0 },
+    ac: 10,
+    speed: 30,
+    initBonus: 0,
+    prof: 2,
+    attacks: 1,
+    abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    saves: [],
+    skills: [],
+    spellAbility: '',
+    slots: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    slotsUsed: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    resources: [],
+    actions: [],
+    spells: [],
+    items: [],
+    coins: { gp: 0, sp: 0, cp: 0 },
+    conditions: [],
+    concentration: '',
+    effects: [],
+    features: [],
+    notes: '',
+    bodySex: 'm',
+    bodySize: 'm',
+    companions: [],
+    round: 0,
+    roundLog: [],
+    turn: newTurn(),
+  };
+}
+
+/* ---------- normalize: turn anything loaded from storage into a valid Character ---------- */
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v : d);
+const num = (v: unknown, d = 0): number => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : d;
+};
+const int = (v: unknown, d = 0, min = -Infinity): number => Math.max(min, Math.trunc(num(v, d)));
+const bool = (v: unknown, d = false): boolean => (typeof v === 'boolean' ? v : d);
+const oneOf = <T extends string>(v: unknown, opts: readonly T[], d: T): T =>
+  opts.includes(v as T) ? (v as T) : d;
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const objs = (v: unknown): Obj[] => arr(v).filter(isObj);
+const strs = (v: unknown): string[] => arr(v).filter((x): x is string => typeof x === 'string');
+
+function normTurn(v: unknown): Turn {
+  const t = isObj(v) ? v : {};
+  return {
+    a: bool(t.a),
+    b: bool(t.b),
+    r: bool(t.r),
+    moved: int(t.moved),
+    atk: int(t.atk, 0, 0),
+    slotSpell: str(t.slotSpell),
+  };
+}
+
+const normResource = (r: Obj): Resource => {
+  const max = int(r.max, 0, 0);
+  return {
+    id: str(r.id) || newId(),
+    name: str(r.name, 'Resource'),
+    max,
+    used: Math.min(max, int(r.used, 0, 0)),
+    reset: oneOf(r.reset, RESETS, 'long'),
+    desc: str(r.desc),
+  };
+};
+
+const normAbility = (x: Obj): Ability => ({
+  id: str(x.id) || newId(),
+  name: str(x.name, 'Ability'),
+  cost: oneOf(x.cost, COSTS, 'action'),
+  detail: str(x.detail),
+  resId: str(x.resId),
+  resCost: int(x.resCost, 1, 1),
+  attack: bool(x.attack),
+  grants: oneOf(x.grants, ['a', 'b', 'r', ''] as const, ''),
+  desc: str(x.desc),
+});
+
+const normSpell = (s: Obj): Spell => ({
+  id: str(s.id) || newId(),
+  name: str(s.name, 'Spell'),
+  level: Math.min(9, int(s.level, 0, 0)),
+  cost: oneOf(s.cost, COSTS, 'action'),
+  range: str(s.range),
+  duration: str(s.duration),
+  detail: str(s.detail),
+  conc: bool(s.conc),
+  ritual: bool(s.ritual),
+  prepared: bool(s.prepared, true),
+  desc: str(s.desc),
+});
+
+const normItem = (x: Obj): Item => ({
+  id: str(x.id) || newId(),
+  name: str(x.name, 'Item'),
+  qty: int(x.qty, 1, 0),
+  consumable: bool(x.consumable),
+  cost: oneOf(x.cost, COSTS, 'action'),
+  slot: oneOf(x.slot, SPOTS, ''),
+  desc: str(x.desc),
+});
+
+const normEffect = (e: Obj): Effect => ({
+  id: str(e.id) || newId(),
+  name: str(e.name, 'Effect'),
+  conc: bool(e.conc),
+  rounds: e.rounds === null || e.rounds === undefined ? null : int(e.rounds, 0, 0),
+});
+
+const normFeature = (f: Obj): Feature => ({ id: str(f.id) || newId(), name: str(f.name, 'Feature'), desc: str(f.desc) });
+
+const normCompanionAction = (x: Obj): CompanionAction => ({
+  id: str(x.id) || newId(),
+  name: str(x.name, 'Action'),
+  cost: oneOf(x.cost, COSTS, 'action'),
+  detail: str(x.detail),
+  attack: bool(x.attack),
+  desc: str(x.desc),
+});
+
+const normCompanion = (p: Obj): Companion => {
+  const hp = isObj(p.hp) ? p.hp : {};
+  const max = int(hp.max, 1, 1);
+  return {
+    id: str(p.id) || newId(),
+    name: str(p.name, 'Companion'),
+    kind: str(p.kind),
+    portrait: str(p.portrait),
+    hp: { max, cur: Math.min(max, int(hp.cur, max, 0)) },
+    ac: int(p.ac, 10),
+    speed: int(p.speed, 30, 0),
+    attacks: int(p.attacks, 1, 1),
+    desc: str(p.desc),
+    actions: objs(p.actions).map(normCompanionAction),
+    turn: normTurn(p.turn),
+  };
+};
+
+const nine = (v: unknown): number[] => {
+  const a = arr(v);
+  return Array.from({ length: 9 }, (_, i) => Math.min(9, int(a[i], 0, 0)));
+};
+
+export function normalize(raw: unknown): Character {
+  const d = isObj(raw) ? raw : {};
+  const b = blankCharacter();
+  const hp = isObj(d.hp) ? d.hp : {};
+  const ab = isObj(d.abilities) ? d.abilities : {};
+  const coins = isObj(d.coins) ? d.coins : {};
+  const hpMax = int(hp.max, b.hp.max, 1);
+  const slots = nine(d.slots);
+  const slotsUsed = nine(d.slotsUsed).map((u, i) => Math.min(u, slots[i] ?? 0));
+  const c: Character = {
+    v: 1,
+    id: str(d.id) || b.id,
+    name: str(d.name, b.name),
+    species: str(d.species),
+    className: str(d.className),
+    level: int(d.level, 1, 1),
+    background: str(d.background),
+    skin: oneOf(d.skin, SKINS, 'tide'),
+    portrait: str(d.portrait),
+    example: bool(d.example),
+    hp: { max: hpMax, cur: Math.min(hpMax, int(hp.cur, hpMax, 0)), temp: int(hp.temp, 0, 0) },
+    ac: int(d.ac, b.ac),
+    speed: int(d.speed, b.speed, 0),
+    initBonus: int(d.initBonus),
+    prof: int(d.prof, b.prof),
+    attacks: int(d.attacks, 1, 1),
+    abilities: Object.fromEntries(ABILITY_KEYS.map((k) => [k, int(ab[k], 10)])) as Character['abilities'],
+    saves: strs(d.saves).filter((s): s is AbilityKey => ABILITY_KEYS.includes(s as AbilityKey)),
+    skills: strs(d.skills),
+    spellAbility: oneOf(d.spellAbility, [...ABILITY_KEYS, ''] as const, ''),
+    slots,
+    slotsUsed,
+    resources: objs(d.resources).map(normResource),
+    actions: objs(d.actions).map(normAbility),
+    spells: objs(d.spells).map(normSpell),
+    items: objs(d.items).map(normItem),
+    coins: { gp: int(coins.gp, 0, 0), sp: int(coins.sp, 0, 0), cp: int(coins.cp, 0, 0) },
+    conditions: strs(d.conditions),
+    concentration: str(d.concentration),
+    effects: objs(d.effects).map(normEffect),
+    features: objs(d.features).map(normFeature),
+    notes: str(d.notes),
+    bodySex: oneOf(d.bodySex, ['m', 'f'] as const, 'm'),
+    bodySize: oneOf(d.bodySize, ['s', 'm', 'l'] as const, 'm'),
+    companions: objs(d.companions).map(normCompanion),
+    round: int(d.round, 0, 0),
+    roundLog: strs(d.roundLog),
+    turn: normTurn(d.turn),
+  };
+  // A concentration spell with no effect on the Active row gets one, so it can be ended.
+  if (c.concentration && !c.effects.some((e) => e.conc)) {
+    c.effects.push({ id: newId(), name: c.concentration, conc: true, rounds: null });
+  }
+  return c;
+}

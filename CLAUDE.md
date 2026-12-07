@@ -1,17 +1,45 @@
 # Turnwise v2
 
-This repo is being rebuilt from scratch. The earlier proof of concept was removed on purpose; it is in git history if you need to look at it, but do not restore it.
+A D&D 2024 character tracker for use at the table, phone first. "Turnwise" is a placeholder name; it lives in `src/lib/config.ts` and `index.html` so the rename is easy.
+
+The earlier proof of concept was removed on purpose; it is in git history, but do not restore it.
 
 ## Start here
-1. Read `docs/SPEC.md`. It is the build spec.
-2. Open `prototype/index.html` in a browser and use it. It is the approved design and the reference for behavior and phone layout.
-3. Before writing code, ask David the open questions in section 1 of the spec (framework, hosting, which Supabase project, sign-in method, party visibility).
+1. Read `docs/SPEC.md`. It is the build spec. Section 1 records David's decisions (stack, hosting, Supabase project, sign-in, party visibility) and the build phases. Don't re-ask them.
+2. The approved design is `prototype/index.html`. Serve the folder (the `prototype` entry in `.claude/launch.json`) and use it at about 390px wide. Copy its behavior and look, not its single-file code structure.
 
 ## Ground rules
 - D&D 2024 rules.
 - GitHub for code, Supabase for auth and data.
-- Phone first. Check every screen at about 390px wide.
-- Copy the prototype's behavior, not its code structure. It is a single-file throwaway.
-- The prototype's cloud save only works inside Claude. Build real persistence on Supabase.
-- Do not change or delete anything in an existing Supabase project without asking David first.
+- Phone first. Check every screen at about 390px wide, then desktop, before calling a phase done.
+- Do not change or delete anything in an existing Supabase project without asking David first. Never touch the `saltmarsh-dm` project.
+- Merging to `main` deploys to the live site. Only merge with David's explicit OK.
 - Keep `THIRD_PARTY_NOTICES.md` up to date if you reuse the body outline art.
+
+## Commands
+- `npm run dev` (http://localhost:5173/saltmarsh/), `npm run build`, `npm run preview`
+- `npm run typecheck` (svelte-check, fails on warnings), `npm test` (Vitest)
+- CI (`.github/workflows/deploy.yml`) runs typecheck, tests and build on every PR and push, and deploys `main` to GitHub Pages.
+
+## Layout
+```
+src/lib/model/     character types, normalize(), the example character
+src/lib/rules/     the rules engine: pure functions, unit-tested (*.test.ts beside them)
+src/lib/state/     app state (runes), undo, toast, dialogs, local persistence
+src/components/    Svelte components
+src/styles/        base.css (shared tokens and controls), themes/*.css (one file per theme)
+prototype/         the approved design (reference only, not built)
+docs/SPEC.md       the build spec
+```
+
+## Architecture rules
+- Components never do rules math. Coin states, menu contents, warnings, cast options, effect countdowns and every number on screen come from `src/lib/rules/`. If a screen needs something new, add it to the rules engine with a test.
+- Rules functions take a draft character and change it, returning `{ ok: true, message? }` or `{ ok: false, error }`. App state clones the character, runs the function, and commits only on success. That gives one-level Undo for free.
+- Character state is held with `$state.raw` and replaced, never deep-mutated in place. Don't put `$state` proxies into storage (use plain objects).
+- Every trackable thing is data (resources, actions, spells, items). No feature-specific code like "if Rage then...".
+- Themes are CSS custom-property sets in `src/styles/themes/`, one file per theme, applied with `data-skin` on `<body>`. No per-theme component changes.
+- Tap targets at least 44px on phones, without making the compact rows look bigger (expand the hit area instead).
+
+## Conventions
+- Small commits with conventional-commit messages (`feat:`, `fix:`, `test:`, `chore:`, `ci:`, `docs:`, `refactor:`).
+- One branch and pull request per build phase.

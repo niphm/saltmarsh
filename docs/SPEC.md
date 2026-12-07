@@ -13,12 +13,20 @@ Decided:
 - 2024 rules.
 - The feature set and layout in the prototype.
 
-Not decided (ask David before choosing):
-- Front-end framework. The discarded POC in this repo's history used Svelte, Vite and a PWA setup. David did not like that POC, but has not said the stack was the reason.
-- Hosting. The POC had a GitHub Actions deploy workflow (`.github/workflows/deploy.yml` in history).
-- Whether to reuse the POC's Supabase project or create a new one. Do not touch any existing Supabase project without asking.
-- Sign-in method (magic link, Google, Discord and so on). His group uses Discord.
-- Whether party members can see each other's characters. The prototype is strictly private per player.
+Decided by David on 7 Dec 2026 (these were the open questions):
+- Front end: Svelte 5, TypeScript and Vite, with hand-written CSS ported from the prototype. No component kits.
+- Hosting: GitHub Pages, deployed from `main` by GitHub Actions, at https://niphm.github.io/saltmarsh/ (replacing the old POC there).
+- Supabase: restore the POC's paused project ("DND Saltmarsh Character App") and wipe its old tables. Show David the exact list of tables to drop and wait for his OK before dropping anything. Do not touch his other project, `saltmarsh-dm`.
+- Sign-in: username and password, no email. Supabase stores a placeholder address behind the scenes; a forgotten password is reset by David in the Supabase dashboard.
+- Party visibility: private per player for now. Lay out the data so a party or DM view can be added later.
+
+Build phases (each ends in a pull request that deploys when merged):
+1. Combat card and coin menus, casting, the companion view, the resources strip, rests and Undo, saved on the device only, using the example character.
+2. Character header, hit points and conditions, the Actions and Spellbook tabs.
+3. Inventory and coin purse, the Equipped body view, the Sheet tab.
+4. Edit mode, character management, themes and portraits.
+5. Supabase: sign-in, cloud save, offline use, portraits in Storage.
+6. Audits, polish and the rename.
 
 ## 2. Running the prototype
 

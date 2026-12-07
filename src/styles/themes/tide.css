@@ -1,0 +1,18 @@
+/* Tidewater: dark teal, brass. The default theme. */
+:root,
+body[data-skin='tide'] {
+  --bg: #0d1f24;
+  --panel: #14303a;
+  --panel2: #1b3d49;
+  --line: #2c5360;
+  --ink: #e6efe9;
+  --mute: #8fb0b0;
+  --accent: #d9a441;
+  --accent-ink: #1a1405;
+  --pet: #5fd0c8;
+  --pet-ink: #06201e;
+  --good: #6fcf97;
+  --warn: #e8b84a;
+  --bad: #e2665c;
+  color-scheme: dark;
+}

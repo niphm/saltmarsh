@@ -1,0 +1,17 @@
+/* Feywild: plum, mint. */
+body[data-skin='fey'] {
+  --bg: #171326;
+  --panel: #221c38;
+  --panel2: #2d2549;
+  --line: #453a6b;
+  --ink: #ebe6f7;
+  --mute: #a79fc4;
+  --accent: #7fe0b5;
+  --accent-ink: #06241a;
+  --pet: #f5a3cf;
+  --pet-ink: #2d0a1f;
+  --good: #6fcf97;
+  --warn: #e8b84a;
+  --bad: #e2665c;
+  color-scheme: dark;
+}
