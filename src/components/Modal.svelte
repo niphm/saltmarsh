@@ -26,7 +26,10 @@
     return () => {
       tearingDown = true;
       if (d.open) d.close();
-      if (opener?.isConnected && !document.querySelector('dialog[open]')) opener.focus();
+      if (!document.querySelector('dialog[open]')) {
+        chainOpener = null; // the chain is over
+        if (opener?.isConnected) opener.focus();
+      }
     };
   });
 

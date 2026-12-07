@@ -31,7 +31,12 @@
     let last: Element | null = null;
     const track = (e: FocusEvent) => (last = e.target as Element);
     const watch = new MutationObserver(() => {
-      if (!last || last.isConnected || document.activeElement !== document.body) return;
+      const now = document.activeElement;
+      if (now && now !== document.body) {
+        last = now; // focus events don't fire while the window is in the background
+        return;
+      }
+      if (!last || last.isConnected) return;
       if (document.querySelector('dialog[open]')) return;
       last = null;
       main?.focus({ preventScroll: true });

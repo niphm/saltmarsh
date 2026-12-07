@@ -129,8 +129,10 @@
     grid-area: round;
     font: 700 24px/1 var(--disp);
   }
+  /* As wide as its buttons, as in the prototype (the grid column is wider on desktop). */
   .actors {
     grid-area: seg;
+    justify-self: start;
   }
   .coins {
     grid-area: coins;
