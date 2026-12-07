@@ -22,8 +22,22 @@ two dashboard settings must stay this way:
 - **Authentication → Emails: leave the security notification emails off** (password changed,
   email changed and so on; off is the default). They would also try to send mail.
 
-Anyone with the site's address can create an account. To stop new sign-ups, turn off
-**Allow new users to sign up** on the same page.
+Players can't make their own accounts; the app only signs in. Keep
+**Authentication → Sign In / Providers → Allow new users to sign up: OFF**, so nobody can make an
+account by calling Supabase directly either.
+
+## Creating a player's login
+
+1. In the dashboard, open **Authentication → Users**, then **Add user → Create new user**.
+2. **Email:** the player's username followed by `@players.invalid`, all lowercase, for example
+   `marla@players.invalid`. A username is 3 to 24 letters, numbers, dots, dashes or underscores,
+   starting with a letter or number.
+3. **Password:** choose one, at least 8 characters.
+4. Tick **Auto Confirm User**, then **Create user**.
+5. Give the player their username (without `@players.invalid`) and password.
+
+This works with sign-ups turned off. To load a character into the new account, see
+"Loading a character into an account" below.
 
 ## Resetting a player's password
 
@@ -39,6 +53,20 @@ where email = 'their-username@players.invalid';
 
 Usernames are lowercase. The player's other devices stay signed in until their session next
 refreshes, then they're asked to sign in again with the new password.
+
+## Loading a character into an account
+
+Characters made from a player's sheet are saved under `characters/`, one JSON file each. The
+folder is gitignored because the repo is public; `npm test` checks the files against the app's
+character format. To put one into a player's account, print its SQL and run it in **SQL Editor**:
+
+```
+node scripts/character-sql.mjs characters/<file>.json <username>
+```
+
+The SQL inserts the character as a row owned by that player, and does nothing if there's no such
+login. Running it again replaces that player's copy with the file's. The player sees it the next time the app opens or comes back to the front. A device that has only
+the untouched example character drops the example once the account has a character.
 
 ## Local stack (for development)
 
@@ -63,7 +91,13 @@ Restart the dev server after changing `.env.local`. Delete it (or rename it) to 
 server back at the live project. `npm run build` also reads `.env.local`, so never deploy a
 build made on a machine that has one; CI builds without it.
 
-Make test accounts on the local stack only, never on the live project.
+Make test accounts on the local stack only, never on the live project. Sign-ups are off there
+too, so make a test login with the local admin API, using the "Secret" key from
+`npx supabase status`:
+
+```
+curl -X POST http://127.0.0.1:54421/auth/v1/admin/users -H "apikey: <secret key>" -H "Authorization: Bearer <secret key>" -H "Content-Type: application/json" -d '{"email":"tester@players.invalid","password":"<test password>","email_confirm":true}'
+```
 
 Other commands: `npx supabase stop`, `npx supabase db reset` (wipes local data and reapplies the
 migrations), `npx supabase migration new <name>` (for a schema change).

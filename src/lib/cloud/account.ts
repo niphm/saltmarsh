@@ -1,6 +1,7 @@
 /*
  * Sign-in is username and password, no email (SPEC section 1). Supabase Auth needs an email address,
- * so each username maps to a placeholder address that is never sent anything.
+ * so each username maps to a placeholder address that is never sent anything. Players can't make
+ * their own accounts: David creates each login in the Supabase dashboard (supabase/README.md).
  */
 
 /**
@@ -11,7 +12,6 @@ export const PLACEHOLDER_DOMAIN = 'players.invalid';
 
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 24;
-export const PASSWORD_MIN = 8;
 
 /** Usernames are case-insensitive: "Tidewick" and "tidewick" are the same account. */
 export const normalizeUsername = (raw: string): string => raw.trim().toLowerCase();
@@ -33,20 +33,13 @@ export function usernameProblem(raw: string): string {
   return '';
 }
 
-/** What's wrong with a new password, or '' when it's fine. Signing in only needs one typed. */
-export function passwordProblem(password: string, isNew: boolean): string {
-  if (!password) return 'Enter a password.';
-  if (isNew && password.length < PASSWORD_MIN) return `Passwords need at least ${PASSWORD_MIN} characters.`;
-  return '';
-}
+/** What's wrong with a typed password, or '' when there is one. */
+export const passwordProblem = (password: string): string => (password ? '' : 'Enter a password.');
 
 /** Supabase's error messages, in the app's words. */
-export function authErrorMessage(message: string, isNew: boolean): string {
+export function authErrorMessage(message: string): string {
   const m = message.toLowerCase();
   if (m.includes('invalid login credentials')) return "That username and password don't match.";
-  if (m.includes('already registered') || m.includes('already exists')) return 'That username is taken. Try another, or sign in.';
-  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return "New accounts can't be made right now.";
-  if (m.includes('password')) return isNew ? `Choose a longer password (at least ${PASSWORD_MIN} characters).` : message;
   if (m.includes('fetch') || m.includes('network')) return "Couldn't reach the server. Check your connection and try again.";
   return message;
 }

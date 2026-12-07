@@ -18,6 +18,7 @@ Decided by David on 7 Dec 2026 (these were the open questions):
 - Hosting: GitHub Pages, deployed from `main` by GitHub Actions, at https://niphm.github.io/saltmarsh/ (replacing the old POC there).
 - Supabase: restore the POC's paused project ("DND Saltmarsh Character App") and wipe its old tables. Show David the exact list of tables to drop and wait for his OK before dropping anything. Do not touch his other project, `saltmarsh-dm`.
 - Sign-in: username and password, no email. Supabase stores a placeholder address behind the scenes; a forgotten password is reset by David in the Supabase dashboard.
+- No self-registration (decided 7 Dec 2026, after Phase 6): David creates each player's login in the Supabase dashboard, and sign-ups are turned off. The app has no Create account screen. David supplies each player's character sheet, and that character is loaded into the player's account (one per account to start).
 - Party visibility: private per player for now. Lay out the data so a party or DM view can be added later.
 
 Build phases (each ends in a pull request that deploys when merged):
