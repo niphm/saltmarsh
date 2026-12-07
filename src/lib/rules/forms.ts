@@ -4,7 +4,7 @@
  */
 import { ABILITY_KEYS, newId, newTurn } from '../model/character';
 import type { AbilityKey, BodySpot, Character, CoinKey, Cost, ResetOn } from '../model/types';
-import { ABILITY_NAMES, COST_LABEL, ordinal } from './constants';
+import { ABILITY_NAMES, COST_LABEL, ordinal, profForLevel } from './constants';
 import { BODY_SPOTS, spotLabel, wear } from './items';
 import { fail, ok, type Result } from './result';
 
@@ -340,8 +340,11 @@ export function saveEdit(c: Character, t: EditTarget, v: FormValues): Result {
       c.className = text(v.className);
       c.species = text(v.species);
       c.background = text(v.background);
-      c.level = read(v.level, c.level, 'level');
-      c.prof = read(v.prof, c.prof, 'prof');
+      const level = read(v.level, c.level, 'level');
+      const prof = read(v.prof, c.prof, 'prof');
+      // A new level brings its proficiency bonus, unless the player changed the bonus themselves.
+      c.prof = level !== c.level && prof === c.prof ? profForLevel(level) : prof;
+      c.level = level;
       const max = read(v.hpMax, c.hp.max, 'hpMax');
       c.hp.cur = nextHp(c.hp.cur, c.hp.max, max);
       c.hp.max = max;

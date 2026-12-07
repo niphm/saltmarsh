@@ -51,6 +51,7 @@ describe('coin purse', () => {
     expect(purseText({ gp: 0, sp: 0, cp: 0 })).toBe('empty');
     expect(purseView(tidewick()).map((p) => p.label)).toEqual(['Gold', 'Silver', 'Copper']);
     expect(parseAmount('12')).toBe(12);
+    expect(parseAmount('99999999999')).toBe(999_999);
   });
 });
 
@@ -180,8 +181,15 @@ describe('Sheet', () => {
     expect(v.saves.find((s) => s.key === 'str')).toMatchObject({ bonus: '−1', proficient: false });
     expect(v.skills).toHaveLength(18);
     expect(v.skills.find((s) => s.name === 'Athletics')).toMatchObject({ ability: 'str', bonus: '+1', proficient: true });
-    expect(v.skills.find((s) => s.name === 'Stealth')).toMatchObject({ bonus: '+2', proficient: false });
+    expect(v.skills.find((s) => s.name === 'Stealth')).toMatchObject({ bonus: '+2', proficient: false, expertise: false });
     expect(v.features.map((f) => f.name)).toContain('Font of Magic');
+  });
+
+  it('doubles proficiency for a skill with Expertise', () => {
+    const c = tidewick();
+    c.skills.push('Stealth');
+    c.expertise = ['Stealth'];
+    expect(sheetView(c).skills.find((s) => s.name === 'Stealth')).toMatchObject({ bonus: '+6', proficient: true, expertise: true });
   });
 
   it('saves notes quietly', () => {

@@ -2,7 +2,8 @@ import { PC, type Character } from '../model/types';
 import { findActor } from './actors';
 import { costNote } from './constants';
 import { fail, ok, type Result } from './result';
-import { log, spendCoin } from './turn';
+import { UNIVERSAL_ACTIONS, UNIVERSAL_REACTIONS } from './constants';
+import { grantCoin, log, spendCoin } from './turn';
 
 /** Use one of the character's abilities: spend its coin and resource, give back a coin if it grants one. */
 export function useAbility(c: Character, abilityId: string): Result {
@@ -13,10 +14,7 @@ export function useAbility(c: Character, abilityId: string): Result {
   if (r && r.max - r.used < n) return fail(`Not enough ${r.name} left.`);
   const err = spendCoin(c, PC, x.cost, x.attack);
   if (err) return fail(err);
-  if (x.grants) {
-    c.turn[x.grants] = false;
-    if (x.grants === 'a') c.turn.atk = 0;
-  }
+  if (x.grants) grantCoin(c, PC, x.grants);
   if (r) r.used += n;
   log(c, x.name + costNote(x.cost));
   return ok(`Used ${x.name}${r ? ` (${r.max - r.used} ${r.name} left)` : ''}.`);
@@ -32,14 +30,19 @@ export function useCompanionAction(c: Character, companionId: string, actionId: 
   return ok(`${p.name} used ${x.name}.`);
 }
 
-/** A universal action (Dash, Dodge, ...) for any actor. Dash adds a speed's worth of movement. */
+/**
+ * Something anyone can do: a universal action (Dash, Dodge, ...) or an Opportunity Attack (a reaction).
+ * Dash adds a speed's worth of movement.
+ */
 export function useUniversal(c: Character, actorId: string, name: string): Result {
   const a = findActor(c, actorId);
   if (!a) return fail('That companion is gone.');
-  const err = spendCoin(c, a.id, 'action');
+  const reaction = UNIVERSAL_REACTIONS.some((u) => u.name === name);
+  if (!reaction && !UNIVERSAL_ACTIONS.some((u) => u.name === name)) return fail(`${name} isn't something anyone can do.`);
+  const err = spendCoin(c, a.id, reaction ? 'reaction' : 'action');
   if (err) return fail(err);
-  if (name === 'Dash') a.turn.moved -= a.speed;
-  log(c, (a.id === PC ? '' : `${a.name}: `) + `${name} (action)`);
+  if (name === 'Dash' && c.round > 0) a.turn.dash += a.speed;
+  log(c, (a.id === PC ? '' : `${a.name}: `) + `${name} (${reaction ? 'reaction' : 'action'})`);
   return ok(`${a.name}: ${name}.`);
 }
 

@@ -45,13 +45,23 @@ describe('proficiency toggles', () => {
     expect(c.saves).toEqual(['str', 'cha']);
   });
 
-  it('toggles a skill', () => {
+  it('steps a skill through proficient, Expertise and back to none', () => {
     const c = tidewick();
     expect(toggleSkill(c, 'Stealth')).toEqual({ ok: true, message: 'Proficient in Stealth.' });
     expect(c.skills).toContain('Stealth');
-    expect(toggleSkill(c, 'Arcana')).toEqual({ ok: true, message: 'No longer proficient in Arcana.' });
-    expect(c.skills).not.toContain('Arcana');
+    expect(toggleSkill(c, 'Stealth')).toEqual({ ok: true, message: 'Expertise in Stealth.' });
+    expect(c.expertise).toEqual(['Stealth']);
+    expect(toggleSkill(c, 'Stealth')).toEqual({ ok: true, message: 'No longer proficient in Stealth.' });
+    expect(c.skills).not.toContain('Stealth');
+    expect(c.expertise).toEqual([]);
     expect(toggleSkill(c, 'Juggling').ok).toBe(false);
+  });
+
+  it('keeps skills in the sheet order', () => {
+    const c = tidewick();
+    c.skills = ['Arcana', 'Investigation'];
+    toggleSkill(c, 'Athletics');
+    expect(c.skills).toEqual(['Arcana', 'Athletics', 'Investigation']);
   });
 });
 

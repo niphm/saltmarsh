@@ -15,7 +15,18 @@ describe('normalize', () => {
     expect(c.slots).toHaveLength(9);
     expect(c.companions).toHaveLength(1);
     expect(c.companions[0]).toMatchObject({ name: 'Owl', attacks: 1, hp: { cur: 1, max: 1 } });
-    expect(c.turn).toEqual({ a: false, b: false, r: false, moved: 0, atk: 0, slotSpell: '' });
+    expect(c.turn).toEqual({ a: false, b: false, r: false, moved: 0, dash: 0, extra: 0, atk: 0, slotSpell: '' });
+  });
+
+  it('keeps level 1 to 20, proficiency bonus not negative, and Expertise only on proficient skills', () => {
+    const c = normalize({ level: 99, prof: -3, skills: ['Arcana'], expertise: ['Arcana', 'Stealth'] });
+    expect([c.level, c.prof]).toEqual([20, 0]);
+    expect(c.expertise).toEqual(['Arcana']);
+  });
+
+  it('converts a Dash saved by an older version (negative feet moved)', () => {
+    const c = normalize({ speed: 30, turn: { moved: -20 } });
+    expect(c.turn).toMatchObject({ moved: 0, dash: 20 });
   });
 
   it('keeps used counts within their maximums', () => {

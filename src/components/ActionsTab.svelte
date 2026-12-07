@@ -36,8 +36,8 @@
       {/each}
     </div>
     {#if g.universal.length}
-      <div class="common" role="group" aria-labelledby="anyone-can">
-        <span class="meta" id="anyone-can">Anyone can:</span>
+      <div class="common" role="group" aria-labelledby="anyone-can-{g.cost}">
+        <span class="meta" id="anyone-can-{g.cost}">Anyone can:</span>
         {#each g.universal as u (u.name)}
           <button class="btn sm hit" type="button" title={u.help} onclick={() => app.useUniversal(u.name)}>{u.name}</button>
         {/each}

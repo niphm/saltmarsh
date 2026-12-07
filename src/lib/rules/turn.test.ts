@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { newId } from '../model/character';
 import { PC } from '../model/types';
 import { findActor } from './actors';
-import { ability, pickle, tidewick } from './fixtures';
-import { coinView } from './menu';
+import { ability, pickle, fighting, tidewick } from './fixtures';
+import { coinMenu, coinView } from './menu';
 import { doneAttacking, endCombat, log, move, movementView, nextRound, spendCoin, toggleCoin } from './turn';
 import { useAbility, useCompanionAction, useUniversal } from './use';
 
 describe('coins', () => {
   it('spends a coin once per round and explains a second spend', () => {
-    const c = tidewick();
+    const c = fighting();
     expect(spendCoin(c, PC, 'bonus')).toBeNull();
     expect(c.turn.b).toBe(true);
     expect(spendCoin(c, PC, 'bonus')).toBe(
@@ -18,14 +18,14 @@ describe('coins', () => {
   });
 
   it('uses no coin for "no action" and "longer than a turn" costs', () => {
-    const c = tidewick();
+    const c = fighting();
     expect(spendCoin(c, PC, 'free')).toBeNull();
     expect(spendCoin(c, PC, 'long')).toBeNull();
     expect([c.turn.a, c.turn.b, c.turn.r]).toEqual([false, false, false]);
   });
 
   it('marks a coin spent without choosing, and frees it up', () => {
-    const c = tidewick();
+    const c = fighting();
     expect(toggleCoin(c, PC, 'r')).toEqual({ ok: true, message: "Tidewick's reaction is marked spent." });
     expect(coinView(c, PC, 'r').state).toBe('spent');
     expect(toggleCoin(c, PC, 'r')).toEqual({ ok: true, message: "Tidewick's reaction is free again." });
@@ -35,7 +35,7 @@ describe('coins', () => {
 
 describe('Extra Attack', () => {
   it('keeps the Action coin lit until every attack is made', () => {
-    const c = tidewick();
+    const c = fighting();
     c.attacks = 2;
     const dagger = ability(c, 'Dagger');
     expect(useAbility(c, dagger.id).ok).toBe(true);
@@ -46,7 +46,7 @@ describe('Extra Attack', () => {
   });
 
   it('refuses a non-attack action in the middle of an Attack action', () => {
-    const c = tidewick();
+    const c = fighting();
     c.attacks = 3;
     useAbility(c, ability(c, 'Dagger').id);
     expect(c.turn.atk).toBe(2);
@@ -54,7 +54,7 @@ describe('Extra Attack', () => {
   });
 
   it('"Done attacking" ends the Attack action', () => {
-    const c = tidewick();
+    const c = fighting();
     c.attacks = 2;
     useAbility(c, ability(c, 'Dagger').id);
     doneAttacking(c, PC);
@@ -62,13 +62,13 @@ describe('Extra Attack', () => {
   });
 
   it('a single attack spends the coin outright', () => {
-    const c = tidewick();
+    const c = fighting();
     useAbility(c, ability(c, 'Light crossbow').id);
     expect(coinView(c, PC, 'a').state).toBe('spent');
   });
 
   it('works for companions with Multiattack', () => {
-    const c = tidewick();
+    const c = fighting();
     const p = pickle(c);
     p.attacks = 2;
     const bite = p.actions.find((x) => x.name === 'Bite')!;
@@ -78,9 +78,35 @@ describe('Extra Attack', () => {
   });
 });
 
+describe('out of combat', () => {
+  it('spends no coins, since there are no turns', () => {
+    const c = tidewick();
+    expect(spendCoin(c, PC, 'action')).toBeNull();
+    useUniversal(c, PC, 'Dash');
+    expect(c.turn).toMatchObject({ a: false, b: false, r: false, dash: 0 });
+    expect(useAbility(c, ability(c, 'Light crossbow').id).ok).toBe(true);
+    expect(coinView(c, PC, 'a').state).toBe('lit');
+  });
+});
+
+const surge = (c: ReturnType<typeof fighting>) => {
+  c.actions.push({
+    id: newId(),
+    name: 'Action Surge',
+    cost: 'free',
+    detail: '',
+    resId: '',
+    resCost: 1,
+    attack: false,
+    grants: 'a',
+    desc: '',
+  });
+  return () => useAbility(c, ability(c, 'Action Surge').id);
+};
+
 describe('granting actions back', () => {
   it('Action Surge gives back the action', () => {
-    const c = tidewick();
+    const c = fighting();
     c.actions.push({
       id: newId(),
       name: 'Action Surge',
@@ -97,11 +123,53 @@ describe('granting actions back', () => {
     expect(useAbility(c, ability(c, 'Action Surge').id).ok).toBe(true);
     expect(c.turn.a).toBe(false);
   });
+
+  it('in the middle of an Attack action, keeps the attacks left and gives the action back after', () => {
+    const c = fighting();
+    const actionSurge = surge(c);
+    const crossbow = ability(c, 'Light crossbow').id;
+    c.attacks = 2;
+    useAbility(c, crossbow);
+    actionSurge();
+    expect(coinView(c, PC, 'a')).toMatchObject({ state: 'more', sub: '1 more attack' });
+    expect(coinMenu(c, PC, 'a').head).toBe('Attack action in progress: 1 of 2 attacks still to make. Then you have an extra action.');
+    useAbility(c, crossbow);
+    expect(c.turn).toMatchObject({ a: false, extra: 0 });
+    expect(coinView(c, PC, 'a').state).toBe('lit');
+  });
+
+  it('before the action is used, waits until it has been', () => {
+    const c = fighting();
+    surge(c)();
+    expect(c.turn).toMatchObject({ a: false, extra: 1 });
+    useUniversal(c, PC, 'Dodge');
+    expect(c.turn).toMatchObject({ a: false, extra: 0 });
+    useUniversal(c, PC, 'Dodge');
+    expect(c.turn.a).toBe(true);
+    expect(useUniversal(c, PC, 'Dodge').ok).toBe(false);
+  });
+
+  it('"Done attacking" hands over to the extra action', () => {
+    const c = fighting();
+    const actionSurge = surge(c);
+    c.attacks = 3;
+    useAbility(c, ability(c, 'Light crossbow').id);
+    actionSurge();
+    doneAttacking(c, PC);
+    expect(c.turn).toMatchObject({ a: false, atk: 0, extra: 0 });
+  });
+
+  it('a new round clears an extra action that was never used', () => {
+    const c = fighting();
+    surge(c)();
+    nextRound(c);
+    expect(c.turn.extra).toBe(0);
+  });
 });
 
 describe('movement', () => {
   it('spends and takes back 5 ft, within 0 and speed', () => {
-    const c = tidewick();
+    const c = fighting();
     const a = () => findActor(c, PC)!;
     expect(movementView(a())).toMatchObject({ left: 30, canSpend: true, canTakeBack: false, label: '30 ft of movement left' });
     move(c, PC, 5);
@@ -113,7 +181,7 @@ describe('movement', () => {
   });
 
   it('Dash doubles movement', () => {
-    const c = tidewick();
+    const c = fighting();
     move(c, PC, 10);
     useUniversal(c, PC, 'Dash');
     const view = movementView(findActor(c, PC)!);
@@ -121,6 +189,24 @@ describe('movement', () => {
     expect(view.percent).toBe(100);
     move(c, PC, -100);
     expect(movementView(findActor(c, PC)!).left).toBe(60);
+  });
+
+  it('after Dash, taking back a step gives back exactly 5 ft', () => {
+    const c = fighting();
+    useUniversal(c, PC, 'Dash');
+    move(c, PC, 30);
+    move(c, PC, -5);
+    expect(movementView(findActor(c, PC)!)).toMatchObject({ left: 35, canTakeBack: true });
+  });
+
+  it('Dash twice (with an extra action) triples movement', () => {
+    const c = fighting();
+    const actionSurge = surge(c);
+    useUniversal(c, PC, 'Dash');
+    actionSurge();
+    useUniversal(c, PC, 'Dash');
+    move(c, PC, 5);
+    expect(movementView(findActor(c, PC)!).left).toBe(85);
   });
 });
 
@@ -147,7 +233,7 @@ describe('rounds', () => {
   });
 
   it('removes expired effects, names them in the log and ends concentration', () => {
-    const c = tidewick();
+    const c = fighting();
     c.round = 3;
     c.effects[0]!.rounds = 1;
     c.effects.push({ id: newId(), name: 'Light', conc: false, rounds: null });
@@ -158,7 +244,7 @@ describe('rounds', () => {
   });
 
   it('ends combat', () => {
-    const c = tidewick();
+    const c = fighting();
     nextRound(c);
     spendCoin(c, PC, 'reaction');
     log(c, 'Shield');
@@ -169,7 +255,7 @@ describe('rounds', () => {
   });
 
   it('keeps the round log short', () => {
-    const c = tidewick();
+    const c = fighting();
     for (let i = 0; i < 20; i++) log(c, `x${i}`);
     expect(c.roundLog).toHaveLength(12);
     expect(c.roundLog[11]).toBe('x19');

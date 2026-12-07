@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blankCharacter, newId } from '../model/character';
 import { PC } from '../model/types';
-import { ability, pickle, spell, tidewick } from './fixtures';
+import { ability, pickle, spell, fighting, tidewick } from './fixtures';
 import { coinMenu, coinView, hasOptions } from './menu';
 import { spendCoin } from './turn';
 import { useAbility } from './use';
@@ -10,7 +10,7 @@ const summary = (m: ReturnType<typeof coinMenu>) => m.groups.map((g) => [g.title
 
 describe('coin menus', () => {
   it('lists groups with counts, collapsed when there are several', () => {
-    const c = tidewick();
+    const c = fighting();
     const m = coinMenu(c, PC, 'a');
     expect(m.title).toBe('Tidewick: Action');
     expect(m.head).toBe('Pick one thing.');
@@ -22,8 +22,8 @@ describe('coin menus', () => {
     expect(m.footer).toEqual({ label: 'Mark spent without choosing', action: 'toggle' });
   });
 
-  it('only offers universal actions on the Action coin', () => {
-    const c = tidewick();
+  it('offers universal actions on the Action coin and Opportunity attack on the Reaction coin', () => {
+    const c = fighting();
     expect(summary(coinMenu(c, PC, 'b'))).toEqual([
       ['Cast a spell', '1 available', false],
       ['Abilities', '1 available', false],
@@ -34,7 +34,13 @@ describe('coin menus', () => {
     expect(summary(r)).toEqual([
       ['Cast a spell', '1 available', false],
       ['Abilities', '1 available', false],
+      ['Anyone can', '1 available', false],
     ]);
+  });
+
+  it('says using something out of combat spends nothing', () => {
+    const c = tidewick();
+    expect(coinMenu(c, PC, 'a').head).toBe("Out of combat, so using something here doesn't spend the coin.");
   });
 
   it('opens a group automatically when it is the only one', () => {
@@ -43,7 +49,7 @@ describe('coin menus', () => {
   });
 
   it('keeps unavailable options listed with the reason', () => {
-    const c = tidewick();
+    const c = fighting();
     c.slotsUsed = [4, 3, 0, 0, 0, 0, 0, 0, 0];
     const spells = coinMenu(c, PC, 'a').groups.find((g) => g.key === 'spell')!;
     const mm = spells.options.find((o) => o.name === 'Magic Missile')!;
@@ -53,7 +59,7 @@ describe('coin menus', () => {
   });
 
   it('dims abilities whose resource is short', () => {
-    const c = tidewick();
+    const c = fighting();
     c.actions.push({ id: newId(), name: 'Twinned Spell', cost: 'bonus', detail: '', resId: 'sp', resCost: 4, attack: false, grants: '', desc: '' });
     const opt = coinMenu(c, PC, 'b').groups.find((g) => g.key === 'ability')!.options.find((o) => o.name === 'Twinned Spell')!;
     expect(opt.unavailable).toBe('Not enough Sorcery points left.');
@@ -61,13 +67,13 @@ describe('coin menus', () => {
   });
 
   it('leaves unprepared spells out', () => {
-    const c = tidewick();
+    const c = fighting();
     spell(c, 'Misty Step').prepared = false;
     expect(coinMenu(c, PC, 'b').groups.map((g) => g.key)).toEqual(['ability', 'item']);
   });
 
   it('shows only "Free it up" on a spent coin', () => {
-    const c = tidewick();
+    const c = fighting();
     spendCoin(c, PC, 'action');
     const m = coinMenu(c, PC, 'a');
     expect(m.groups).toEqual([]);
@@ -77,7 +83,7 @@ describe('coin menus', () => {
   });
 
   it('opens Attack in the middle of an Attack action and dims everything else', () => {
-    const c = tidewick();
+    const c = fighting();
     c.attacks = 2;
     useAbility(c, ability(c, 'Dagger').id);
     const m = coinMenu(c, PC, 'a');
@@ -92,7 +98,7 @@ describe('coin menus', () => {
   });
 
   it('explains Extra Attack before the first attack', () => {
-    const c = tidewick();
+    const c = fighting();
     c.attacks = 2;
     expect(coinMenu(c, PC, 'a').head).toBe(
       'Pick one thing. The Attack action gives you 2 attacks; the coin stays lit until you have made them all.',
@@ -100,13 +106,13 @@ describe('coin menus', () => {
   });
 
   it('warns when a condition stops actions', () => {
-    const c = tidewick();
+    const c = fighting();
     c.conditions = ['Prone', 'Stunned'];
-    expect(coinMenu(c, PC, 'a').warning).toBe("You are Stunned: you can't take actions or reactions right now.");
+    expect(coinMenu(c, PC, 'a').warning).toBe("You are Stunned: you can't take actions, bonus actions or reactions right now.");
   });
 
   it("builds a companion's menu from its own actions", () => {
-    const c = tidewick();
+    const c = fighting();
     const p = pickle(c);
     const m = coinMenu(c, p.id, 'a');
     expect(m.title).toBe('Pickle: Action');
@@ -125,18 +131,20 @@ describe('coin menus', () => {
 });
 
 describe('coin views', () => {
-  it('disables a Bonus action or Reaction coin with no options, never the Action coin', () => {
-    const c = tidewick();
+  it('disables a Bonus action coin with no options, never the Action or Reaction coin', () => {
+    const c = fighting();
     const p = pickle(c);
     expect(hasOptions(c, p.id, 'b')).toBe(false);
     expect(coinView(c, p.id, 'b')).toMatchObject({ state: 'none', sub: 'None available' });
-    expect(coinView(c, p.id, 'r').state).toBe('none');
+    // Anyone can make an Opportunity Attack.
+    expect(hasOptions(c, p.id, 'r')).toBe(true);
+    expect(coinView(c, p.id, 'r').state).toBe('lit');
     const blank = blankCharacter();
     expect(coinView(blank, PC, 'a')).toMatchObject({ state: 'lit', sub: 'See options', letter: 'A', label: 'Action' });
   });
 
   it('falls back to the character when the actor is gone', () => {
-    const c = tidewick();
+    const c = fighting();
     expect(coinMenu(c, 'nobody', 'a').title).toBe('Tidewick: Action');
   });
 });

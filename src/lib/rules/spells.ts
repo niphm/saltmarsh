@@ -13,26 +13,32 @@ export function spellStats(c: Character): { dc: number; attack: number } | null 
   return { dc: 8 + c.prof + m, attack: c.prof + m };
 }
 
+const NUMBER_WORDS: Record<string, number> = {
+  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  twelve: 12, twenty: 20, thirty: 30,
+};
+const DURATION =
+  /\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|thirty)\s*(rounds?|turns?|minutes?|mins?|hours?|hrs?|days?)\b/;
+
 /**
  * A spell's duration in rounds: 0 for instantaneous, null when it can't be read
- * (tracked with no countdown). 1 minute = 10 rounds, 10 minutes = 100, 1 hour = 600.
+ * (tracked with no countdown). 1 minute = 10 rounds, 10 minutes = 100, 1 hour = 600, 1 day = 14400.
+ * "Until the end of your next turn" is 1 round.
  */
 export function durationToRounds(duration: string): number | null {
   const d = duration.toLowerCase();
-  if (!d.trim() || /instant/.test(d)) return 0;
-  const m = d.match(/(\d+)\s*(round|min|hour|day)/);
-  if (!m) return null;
-  const n = Number(m[1]);
-  switch (m[2]) {
-    case 'round':
-      return n;
-    case 'min':
-      return n * 10;
-    case 'hour':
-      return n * 600;
-    default:
-      return n * 14400;
+  const m = d.match(DURATION);
+  if (m) {
+    const n = /\d/.test(m[1] as string) ? Number(m[1]) : (NUMBER_WORDS[m[1] as string] ?? 1);
+    const unit = m[2] as string;
+    if (unit.startsWith('min')) return n * 10;
+    if (unit.startsWith('h')) return n * 600;
+    if (unit.startsWith('day')) return n * 14400;
+    return n; // rounds or turns
   }
+  if (/next turn/.test(d)) return 1;
+  if (!d.trim() || /instant/.test(d)) return 0;
+  return null;
 }
 
 export const slotsLeft = (c: Character, level: number): number =>
@@ -118,7 +124,8 @@ export function castWarnings(c: Character, s: Spell, level: CastLevel, cost: Cos
     );
   }
   // 2024: one spell slot per turn. Reaction spells are exempt: the app can't tell whose turn it is.
-  if (s.level > 0 && level !== 'ritual' && takes !== 'reaction' && c.turn.slotSpell) {
+  // Out of combat there are no turns.
+  if (s.level > 0 && level !== 'ritual' && takes !== 'reaction' && c.round > 0 && c.turn.slotSpell) {
     w.push(
       `You already spent a spell slot on ${c.turn.slotSpell} this turn. Under the 2024 rules you can spend only one spell slot per turn.`,
     );
@@ -144,7 +151,7 @@ export function castSpell(c: Character, spellId: string, level: CastLevel, cost:
   let via = '';
   if (usesSlot) {
     c.slotsUsed[slot - 1] = (c.slotsUsed[slot - 1] ?? 0) + 1;
-    if (takes !== 'reaction') c.turn.slotSpell = s.name;
+    if (takes !== 'reaction' && c.round > 0) c.turn.slotSpell = s.name;
     via = `, ${ordinal(slot)} level slot`;
   } else if (ritual) via = ', ritual';
   let msg = `Cast ${s.name}${via}.`;
@@ -177,7 +184,11 @@ export function effectLabel(e: Effect): string {
   let t = e.name + (e.conc ? ' · concentration' : '');
   if (e.rounds !== null) {
     const r = e.rounds;
-    t += ' · ' + (r <= 20 ? `${r} round${r === 1 ? '' : 's'}` : `${Math.round(r / 10)} min`) + ' left';
+    const hours = Math.round(r / 600);
+    t +=
+      ' · ' +
+      (r <= 20 ? `${r} round${r === 1 ? '' : 's'}` : r < 600 ? `${Math.round(r / 10)} min` : `${hours} hour${hours === 1 ? '' : 's'}`) +
+      ' left';
   }
   return t;
 }
