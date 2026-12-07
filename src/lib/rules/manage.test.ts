@@ -10,6 +10,7 @@ import {
   setBodySize,
   setPortrait,
   setSkin,
+  swapPortrait,
   skinChoices,
   toggleSave,
   toggleSkill,
@@ -90,6 +91,17 @@ describe('portraits', () => {
   });
 });
 
+describe('uploaded pictures', () => {
+  it('swaps a data URL for its Storage path wherever it is used', () => {
+    const c = tidewick();
+    c.portrait = 'data:image/jpeg;base64,AAAA';
+    pickle(c).portrait = 'data:image/jpeg;base64,AAAA';
+    expect(swapPortrait(c, 'data:image/jpeg;base64,AAAA', 'u/c/pc-1.jpg')).toEqual({ ok: true });
+    expect([c.portrait, pickle(c).portrait]).toEqual(['u/c/pc-1.jpg', 'u/c/pc-1.jpg']);
+    expect(swapPortrait(c, 'data:image/jpeg;base64,AAAA', 'x').ok).toBe(false);
+  });
+});
+
 describe('new and deleted characters', () => {
   it('makes a blank character in the current theme', () => {
     const c = tidewick();
@@ -102,7 +114,7 @@ describe('new and deleted characters', () => {
   it('warns before deleting', () => {
     expect(deleteCharacterWarning(tidewick())).toEqual({
       title: 'Delete Tidewick Greyholt?',
-      message: 'This removes the character and its companions from this device. It cannot be undone.',
+      message: 'This removes the character and its companions from your account, on every device. It cannot be undone.',
       confirmLabel: 'Delete for good',
     });
   });
