@@ -18,6 +18,6 @@
   <p>{d.message}</p>
   <div class="dbtn">
     <button class="btn" type="button" onclick={() => app.closeDialog(d)}>Cancel</button>
-    <button class="btn pri" type="button" onclick={confirm}>{d.confirmLabel}</button>
+    <button class="btn" class:pri={!d.danger} class:danger={d.danger} type="button" onclick={confirm}>{d.confirmLabel}</button>
   </div>
 </Modal>

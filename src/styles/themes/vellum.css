@@ -1,5 +1,6 @@
 /* Vellum: light parchment, oxblood. */
-body[data-skin='vellum'] {
+body[data-skin='vellum'],
+.swatch[data-skin='vellum'] {
   --bg: #ece3cf;
   --panel: #f8f2e2;
   --panel2: #e6dabf;

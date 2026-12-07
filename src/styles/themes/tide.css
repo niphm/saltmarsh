@@ -1,6 +1,7 @@
 /* Tidewater: dark teal, brass. The default theme. */
 :root,
-body[data-skin='tide'] {
+body[data-skin='tide'],
+.swatch[data-skin='tide'] {
   --bg: #0d1f24;
   --panel: #14303a;
   --panel2: #1b3d49;

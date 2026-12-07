@@ -37,25 +37,45 @@
   </div>
 </div>
 
+{#snippet hint()}
+  {#if app.edit}<span class="hint">(tap to mark proficient)</span>{/if}
+{/snippet}
+
 <div class="two">
   <div class="sec">
-    <h2>Saving throws</h2>
+    <h2>Saving throws {@render hint()}</h2>
     <ul class="list">
       {#each v.saves as s (s.key)}
-        <li class="li" class:on={s.proficient}>
-          <i aria-hidden="true"></i>{s.name}{#if s.proficient}<span class="visually-hidden"> (proficient)</span>{/if}<b>{s.bonus}</b>
+        <li>
+          {#if app.edit}
+            <button type="button" class="li" class:on={s.proficient} aria-pressed={s.proficient} onclick={() => app.toggleSave(s.key)}>
+              <i aria-hidden="true"></i>{s.name}<b>{s.bonus}</b>
+            </button>
+          {:else}
+            <div class="li" class:on={s.proficient}>
+              <i aria-hidden="true"></i>{s.name}{#if s.proficient}<span class="visually-hidden"> (proficient)</span>{/if}<b>{s.bonus}</b>
+            </div>
+          {/if}
         </li>
       {/each}
     </ul>
   </div>
   <div class="sec">
-    <h2>Skills</h2>
+    <h2>Skills {@render hint()}</h2>
     <ul class="list sk">
       {#each v.skills as s (s.name)}
-        <li class="li" class:on={s.proficient}>
-          <i aria-hidden="true"></i>{s.name}<span class="meta">{s.ability}</span>{#if s.proficient}<span class="visually-hidden">
-              (proficient)</span
-            >{/if}<b>{s.bonus}</b>
+        <li>
+          {#if app.edit}
+            <button type="button" class="li" class:on={s.proficient} aria-pressed={s.proficient} onclick={() => app.toggleSkill(s.name)}>
+              <i aria-hidden="true"></i>{s.name}<span class="meta">{s.ability}</span><b>{s.bonus}</b>
+            </button>
+          {:else}
+            <div class="li" class:on={s.proficient}>
+              <i aria-hidden="true"></i>{s.name}<span class="meta">{s.ability}</span>{#if s.proficient}<span class="visually-hidden">
+                  (proficient)</span
+                >{/if}<b>{s.bonus}</b>
+            </div>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -63,12 +83,21 @@
 </div>
 
 <div class="sec">
-  <h2>Features and traits</h2>
+  <h2>
+    Features and traits
+    {#if app.edit}<button class="btn sm hit" type="button" onclick={() => app.openEdit({ kind: 'feature' })}>Add feature</button>{/if}
+  </h2>
   <div class="rows">
     {#each v.features as f (f.id)}
       <Row desc={f.desc}>
         {#snippet summary()}<b>{f.name}</b>{/snippet}
-        {#snippet actions()}{/snippet}
+        {#snippet actions()}
+          {#if app.edit}
+            <button class="btn sm ghost hit" type="button" aria-label="Edit {f.name}" onclick={() => app.openEdit({ kind: 'feature', id: f.id })}
+              >Edit</button
+            >
+          {/if}
+        {/snippet}
       </Row>
     {:else}
       <div class="empty">No features yet.</div>
@@ -80,6 +109,13 @@
   <h2><label for="notes">Notes</label></h2>
   <textarea id="notes" class="notes" value={c.notes} oninput={typed} onchange={flush}></textarea>
 </div>
+
+{#if app.edit}
+  <div class="sec">
+    <h2>Danger zone</h2>
+    <button class="btn danger" type="button" onclick={() => app.deleteCharacter()}>Delete {c.name}</button>
+  </div>
+{/if}
 
 <style>
   .grid6 {
@@ -131,6 +167,24 @@
     padding: 3px 4px;
     position: relative;
   }
+  /* In edit mode each line is a toggle button that looks the same, with a finger-sized hit area. */
+  button.li {
+    width: 100%;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    text-align: left;
+    cursor: pointer;
+    min-height: 32px;
+  }
+  button.li:hover {
+    background: var(--panel);
+  }
+  .hint {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+  }
   .li i {
     width: 10px;
     height: 10px;
@@ -162,6 +216,9 @@
     resize: vertical;
   }
   @media (max-width: 640px) {
+    button.li {
+      min-height: 44px;
+    }
     .grid6 {
       grid-template-columns: repeat(3, 1fr);
     }

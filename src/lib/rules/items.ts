@@ -76,7 +76,7 @@ export function adjustItemQty(c: Character, id: string, delta: number): Result {
 /* ---------- equipping ---------- */
 
 /** Put an item on a spot (or 'other', equipped with no body spot). One item per body spot. */
-function wear(c: Character, x: Item, spot: Exclude<BodySpot, ''>): Item | undefined {
+export function wear(c: Character, x: Item, spot: Exclude<BodySpot, ''>): Item | undefined {
   const old = spot === 'other' ? undefined : c.items.find((i) => i !== x && i.slot === spot);
   if (old) old.slot = '';
   x.slot = spot;

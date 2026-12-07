@@ -1,6 +1,8 @@
 <script lang="ts">
   import { app } from '../lib/state/app.svelte';
   import { conditionOptions, headerView, hpAmount, hpView, type HpChange } from '../lib/rules';
+  import { PC } from '../lib/model/types';
+  import Portrait from './Portrait.svelte';
 
   const c = $derived(app.current);
   const v = $derived(headerView(c));
@@ -24,9 +26,7 @@
 </script>
 
 <section class="hero" aria-label={c.name}>
-  <div class="port" aria-hidden="true">
-    {#if c.portrait}<img src={c.portrait} alt="" />{:else}{c.name.trim()[0] ?? '?'}{/if}
-  </div>
+  <Portrait src={c.portrait} name={c.name} target={PC} kind="pc" />
   <div class="body">
     <h1>{c.name}</h1>
     <div class="sub">{v.subtitle}</div>
@@ -83,7 +83,7 @@
     grid-template-columns: auto 1fr;
     gap: 16px;
   }
-  .hero .port {
+  .hero :global(.port) {
     width: 176px;
     height: auto;
     min-height: 235px;
@@ -164,7 +164,7 @@
     .body {
       display: contents;
     }
-    .hero .port {
+    .hero :global(.port) {
       width: 112px;
       min-height: 150px;
       grid-row: 1 / span 3;

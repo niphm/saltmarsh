@@ -4,6 +4,7 @@
   import ChooseDialog from './ChooseDialog.svelte';
   import CoinMenuDialog from './CoinMenuDialog.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
+  import FormDialog from './FormDialog.svelte';
 
   const d = $derived(app.dialog);
 </script>
@@ -16,4 +17,6 @@
   {#key d}<ConfirmDialog {d} />{/key}
 {:else if d?.kind === 'choose'}
   {#key d}<ChooseDialog {d} />{/key}
+{:else if d?.kind === 'form'}
+  {#key d}<FormDialog {d} />{/key}
 {/if}

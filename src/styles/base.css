@@ -192,6 +192,14 @@ textarea {
   height: 1px;
   background: var(--line);
 }
+/* Edit mode's Add buttons sit at the end of a section heading, after its rule line. */
+.sec h2 .btn {
+  order: 2;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--ink);
+}
 .rows {
   display: flex;
   flex-direction: column;
@@ -233,6 +241,7 @@ textarea {
 
 /* ---------- portraits ---------- */
 .port {
+  position: relative;
   width: 64px;
   height: 64px;
   border-radius: 10px;

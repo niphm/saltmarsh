@@ -1,5 +1,6 @@
 /* Feywild: plum, mint. */
-body[data-skin='fey'] {
+body[data-skin='fey'],
+.swatch[data-skin='fey'] {
   --bg: #171326;
   --panel: #221c38;
   --panel2: #2d2549;

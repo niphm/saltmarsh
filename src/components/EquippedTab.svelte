@@ -1,15 +1,30 @@
 <script lang="ts">
   import { app } from '../lib/state/app.svelte';
-  import { bodyView } from '../lib/rules';
+  import { bodyChoices, bodyView } from '../lib/rules';
   import Row from './Row.svelte';
 
   const c = $derived(app.current);
   const v = $derived(bodyView(c));
+  const body = $derived(bodyChoices(c));
 </script>
 
 <div class="sec">
   <h2>Equipped on {c.name}</h2>
   <div class="meta hint">Tap a spot to equip, swap or remove gear.</div>
+  {#if app.edit}
+    <div class="switches">
+      <span class="seg" role="group" aria-label="Body">
+        {#each body.sex as o (o.value)}
+          <button type="button" aria-pressed={o.on} onclick={() => app.setBodySex(o.value)}>{o.label}</button>
+        {/each}
+      </span>
+      <span class="seg" role="group" aria-label="Size category">
+        {#each body.size as o (o.value)}
+          <button type="button" aria-pressed={o.on} onclick={() => app.setBodySize(o.value)}>{o.label}</button>
+        {/each}
+      </span>
+    </div>
+  {/if}
   <div class="dollwrap">
     <div class="doll">
       <svg viewBox="0 0 720 600" aria-hidden="true">
@@ -58,6 +73,15 @@
 <style>
   .hint {
     margin-bottom: 8px;
+  }
+  .switches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .seg button {
+    min-height: 44px;
   }
   /* On a phone the figure scrolls sideways rather than shrinking. */
   .dollwrap {
