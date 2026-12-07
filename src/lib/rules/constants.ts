@@ -44,6 +44,15 @@ export const UNIVERSAL_REACTIONS: { name: string; help: string }[] = [
   { name: 'Opportunity attack', help: 'When a creature you can see leaves your reach, make one melee attack against it.' },
 ];
 
+/**
+ * What anyone can do with an action or a reaction, leaving out any the character (or companion) already
+ * has as an ability of the same name, such as an Opportunity attack written up with its weapon.
+ */
+export function anyoneCan(cost: 'action' | 'reaction', own: { name: string }[]): { name: string; help: string }[] {
+  const mine = new Set(own.map((x) => x.name.trim().toLowerCase()));
+  return (cost === 'action' ? UNIVERSAL_ACTIONS : UNIVERSAL_REACTIONS).filter((u) => !mine.has(u.name.toLowerCase()));
+}
+
 /** 2024 proficiency bonus by character level: +2 at 1st, +3 at 5th, +4 at 9th, +5 at 13th, +6 at 17th. */
 export const profForLevel = (level: number): number => 2 + Math.floor((Math.max(1, Math.min(20, level)) - 1) / 4);
 

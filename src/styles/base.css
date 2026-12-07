@@ -18,6 +18,11 @@ html,
 body {
   margin: 0;
 }
+/* Keep a focused control clear of the sticky combat card and the toast when the page scrolls to it. */
+html {
+  scroll-padding-top: 200px;
+  scroll-padding-bottom: 80px;
+}
 body {
   background: var(--bg);
   color: var(--ink);
@@ -79,22 +84,26 @@ textarea {
   cursor: not-allowed;
 }
 
-/* Small controls keep their compact look but get a finger-sized hit area. */
+/* Small controls keep their compact look but get a finger-sized hit area: at least 44 by 44, centred. */
 .hit {
   position: relative;
 }
 .hit::after {
   content: '';
   position: absolute;
-  inset: -8px -3px;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 /* ---------- segmented switch ---------- */
+/* No overflow clipping, so the buttons' hit areas and focus rings aren't cut off. */
 .seg {
   display: flex;
   border: 1px solid var(--line);
   border-radius: 6px;
-  overflow: hidden;
   flex-wrap: wrap;
 }
 .seg button {
@@ -102,6 +111,16 @@ textarea {
   border: 0;
   padding: 4px 12px;
   cursor: pointer;
+}
+.seg button:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.seg button:last-child {
+  border-radius: 0 5px 5px 0;
+}
+.seg button:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -4px;
 }
 .seg button[aria-pressed='true'] {
   background: var(--accent);
@@ -226,16 +245,20 @@ textarea {
 .bar i.low {
   background: var(--bad);
 }
+/* The label sits on a pill of the page colour, so it reads the same over any fill. */
 .bar em {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 8px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
   font-style: normal;
   font-weight: 700;
   font-size: 14px;
+  line-height: 18px;
   white-space: nowrap;
-  text-shadow: 0 0 3px var(--bg);
   font-variant-numeric: tabular-nums;
 }
 
@@ -261,10 +284,14 @@ textarea {
   display: block;
 }
 
-/* Words dropped at phone width, e.g. "Bonus action" reads "Bonus". */
+/* Words dropped at phone width, e.g. "Bonus action" reads "Bonus". Boxes are finger-sized. */
 @media (max-width: 640px) {
   .xs {
     display: none;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select {
+    min-height: 44px;
   }
 }
 

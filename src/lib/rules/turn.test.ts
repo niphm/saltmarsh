@@ -79,6 +79,11 @@ describe('Extra Attack', () => {
 });
 
 describe('out of combat', () => {
+  it('has nothing to mark spent', () => {
+    const c = tidewick();
+    expect(toggleCoin(c, PC, 'a').ok).toBe(false);
+  });
+
   it('spends no coins, since there are no turns', () => {
     const c = tidewick();
     expect(spendCoin(c, PC, 'action')).toBeNull();
@@ -147,6 +152,13 @@ describe('granting actions back', () => {
     useUniversal(c, PC, 'Dodge');
     expect(c.turn.a).toBe(true);
     expect(useUniversal(c, PC, 'Dodge').ok).toBe(false);
+  });
+
+  it('marking the action spent hands over to the extra action', () => {
+    const c = fighting();
+    surge(c)();
+    expect(toggleCoin(c, PC, 'a')).toEqual({ ok: true, message: "Tidewick's action is marked spent." });
+    expect(c.turn).toMatchObject({ a: false, extra: 0 });
   });
 
   it('"Done attacking" hands over to the extra action', () => {

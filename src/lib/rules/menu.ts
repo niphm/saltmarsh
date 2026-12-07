@@ -5,8 +5,7 @@ import {
   COIN_LETTER,
   COST_LABEL,
   NO_ACTION_CONDITIONS,
-  UNIVERSAL_ACTIONS,
-  UNIVERSAL_REACTIONS,
+  anyoneCan,
   ordinal,
 } from './constants';
 import { slotsLeftFor } from './spells';
@@ -49,7 +48,8 @@ export interface CoinMenu {
   groups: MenuGroup[];
   /** Shown when there are no groups and the coin isn't spent. */
   empty: string;
-  footer: { label: string; action: 'toggle' | 'doneAttacking' };
+  /** The button at the bottom left; none out of combat, where there's nothing to mark spent. */
+  footer: { label: string; action: 'toggle' | 'doneAttacking' } | null;
 }
 
 export interface CoinView {
@@ -164,7 +164,8 @@ export function coinMenu(c: Character, actorId: string, k: CoinKey): CoinMenu {
     }
   }
   if (k === 'a' || k === 'r') {
-    universal = (k === 'a' ? UNIVERSAL_ACTIONS : UNIVERSAL_REACTIONS).map((u) => ({
+    const own = a.companion ? a.companion.actions : c.actions;
+    universal = anyoneCan(k === 'a' ? 'action' : 'reaction', own.filter((x) => x.cost === cost)).map((u) => ({
       key: u.name,
       name: u.name,
       detail: u.help,
@@ -228,6 +229,8 @@ export function coinMenu(c: Character, actorId: string, k: CoinKey): CoinMenu {
       ? { label: 'Free it up', action: 'toggle' }
       : more
         ? { label: 'Done attacking', action: 'doneAttacking' }
-        : { label: 'Mark spent without choosing', action: 'toggle' },
+        : c.round === 0
+          ? null
+          : { label: 'Mark spent without choosing', action: 'toggle' },
   };
 }

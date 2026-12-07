@@ -43,7 +43,10 @@
   {#if m.empty}<div class="empty">{m.empty}</div>{/if}
 
   <div class="dbtn">
-    <button class="btn l" type="button" onclick={() => app.menuFooter(d.actorId, d.coin, m.footer.action)}>{m.footer.label}</button>
+    {#if m.footer}
+      {@const action = m.footer.action}
+      <button class="btn l" type="button" onclick={() => app.menuFooter(d.actorId, d.coin, action)}>{m.footer.label}</button>
+    {/if}
     <button class="btn" type="button" onclick={() => app.closeDialog(d)}>Close</button>
   </div>
 </Modal>
@@ -102,8 +105,12 @@
     gap: 10px;
     align-items: center;
   }
+  /* Unavailable: the name is muted and the border dashed, but the reason stays readable. */
   .opt.dim {
-    opacity: 0.55;
+    border-style: dashed;
+  }
+  .opt.dim b {
+    color: var(--mute);
   }
   .txt {
     flex: 1;

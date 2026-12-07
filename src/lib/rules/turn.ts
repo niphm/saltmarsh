@@ -52,10 +52,13 @@ export function grantCoin(c: Character, actorId: string, k: CoinKey): void {
 export function toggleCoin(c: Character, actorId: string, k: CoinKey): Result {
   const a = findActor(c, actorId);
   if (!a) return fail('That companion is gone.');
+  if (!a.turn[k] && c.round === 0) return fail("Out of combat there are no turns, so there's nothing to mark spent.");
   a.turn[k] = !a.turn[k];
   if (k === 'a') a.turn.atk = 0;
+  const marked = a.turn[k];
+  if (k === 'a') settleAction(a);
   const what = `${a.name}'s ${COST_LABEL[COIN_COST[k]].toLowerCase()}`;
-  return ok(a.turn[k] ? `${what} is marked spent.` : `${what} is free again.`);
+  return ok(marked ? `${what} is marked spent.` : `${what} is free again.`);
 }
 
 /** End an Attack action early ("Done attacking"). */

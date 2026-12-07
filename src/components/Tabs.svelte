@@ -87,6 +87,10 @@
     color: var(--ink);
     border-bottom-color: var(--accent);
   }
+  /* The tab strip scrolls sideways, which clips anything drawn outside a tab. */
+  button:focus-visible {
+    outline-offset: -4px;
+  }
   .panel {
     display: flex;
     flex-direction: column;

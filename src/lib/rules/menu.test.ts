@@ -31,16 +31,22 @@ describe('coin menus', () => {
     ]);
     const r = coinMenu(c, PC, 'r');
     expect(r.head).toBe("One reaction per round, usually on someone else's turn.");
+    // Tidewick has an Opportunity attack written up with his dagger, so the plain one isn't repeated.
     expect(summary(r)).toEqual([
       ['Cast a spell', '1 available', false],
       ['Abilities', '1 available', false],
-      ['Anyone can', '1 available', false],
+    ]);
+    const p = pickle(c);
+    expect(coinMenu(c, p.id, 'r').groups.map((g) => [g.title, g.options.map((o) => o.name)])).toEqual([
+      ['Anyone can', ['Opportunity attack']],
     ]);
   });
 
-  it('says using something out of combat spends nothing', () => {
+  it('says using something out of combat spends nothing, and offers nothing to mark spent', () => {
     const c = tidewick();
-    expect(coinMenu(c, PC, 'a').head).toBe("Out of combat, so using something here doesn't spend the coin.");
+    const m = coinMenu(c, PC, 'a');
+    expect(m.head).toBe("Out of combat, so using something here doesn't spend the coin.");
+    expect(m.footer).toBeNull();
   });
 
   it('opens a group automatically when it is the only one', () => {
@@ -119,7 +125,7 @@ describe('coin menus', () => {
     expect(summary(m)).toEqual([
       ['Attack', '1 available', false],
       ['Abilities', '2 available', false],
-      ['Anyone can', '10 available', false],
+      ['Anyone can', '9 available', false], // Pickle's own Help replaces the plain one
     ]);
     expect(m.groups[0]!.options[0]!.command).toEqual({ type: 'companionAction', companionId: p.id, actionId: p.actions[0]!.id });
   });

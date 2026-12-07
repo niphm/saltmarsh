@@ -73,7 +73,7 @@
   .spent .coin {
     background: transparent;
     color: var(--mute);
-    border: 2px dashed var(--line);
+    border: 2px dashed var(--mute);
     box-shadow: none;
   }
   .spent .txt b {

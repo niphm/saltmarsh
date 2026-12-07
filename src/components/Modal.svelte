@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** What opened the first of a chain of dialogs (a menu that opens the cast dialog, say). */
+  let chainOpener: HTMLElement | null = null;
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
@@ -8,14 +13,20 @@
 
   // App state decides which dialog is open. The native close event (Escape) tells the app; closing
   // during teardown must not, or the late event would close whatever dialog opened next.
+  // Closing from a button removes the dialog before close() runs, so the browser doesn't put focus
+  // back; do it here. A dialog opened from inside another returns focus to whatever opened the first.
   let tearingDown = false;
   $effect(() => {
     const d = el;
     if (!d) return;
+    const active = document.activeElement;
+    const opener = active instanceof HTMLElement && active !== document.body && !active.closest('dialog') ? active : chainOpener;
+    chainOpener = opener;
     d.showModal();
     return () => {
       tearingDown = true;
       if (d.open) d.close();
+      if (opener?.isConnected && !document.querySelector('dialog[open]')) opener.focus();
     };
   });
 

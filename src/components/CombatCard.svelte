@@ -14,10 +14,10 @@
 <section class="trk" class:petturn={!!pet} aria-label="Combat">
   <div class="card">
     {#if pet}
-      <div class="who">
+      <h1 class="who">
         Companion turn: {pet.name}
         <span class="who-more">· {pet.kind || 'Companion'} · {pet.hp.cur}/{pet.hp.max} HP · Armor {pet.ac}</span>
-      </div>
+      </h1>
     {/if}
     <div class="grid">
     <span class="round">{roundTitle(c)}</span>
@@ -38,20 +38,22 @@
 
     <div class="rbtns">
       {#if c.round}
-        <button class="btn pri" type="button" onclick={() => app.nextRound()}>Next round</button>
-        <button class="btn sm ghost hit" type="button" onclick={() => app.endCombat()}>End<span class="xs">{' '}combat</span></button>
+        <button class="btn pri hit" type="button" onclick={() => app.nextRound()}>Next round</button>
+        <button class="btn sm ghost hit" type="button" aria-label="End combat" onclick={() => app.endCombat()}
+          >End<span class="xs">{' '}combat</span></button
+        >
       {:else}
-        <button class="btn pri" type="button" onclick={() => app.nextRound()}>Start combat</button>
+        <button class="btn pri hit" type="button" onclick={() => app.nextRound()}>Start combat</button>
       {/if}
     </div>
 
     <div class="mv">
-      <button class="btn sm hit" type="button" disabled={!mv.canSpend} aria-label="Move 5 feet" onclick={() => app.move(5)}>− 5 ft</button>
+      <button class="btn sm hit" type="button" disabled={!mv.canSpend} aria-label="Move 5 ft" onclick={() => app.move(5)}>− 5 ft</button>
       <div class="bar mvbar" role="img" aria-label={mv.label}>
         <i style:width="{mv.percent}%"></i>
         <em>{mv.label}</em>
       </div>
-      <button class="btn sm hit" type="button" disabled={!mv.canTakeBack} aria-label="Take back 5 feet" onclick={() => app.move(-5)}>+ 5 ft</button>
+      <button class="btn sm hit" type="button" disabled={!mv.canTakeBack} aria-label="Take back 5 ft" onclick={() => app.move(-5)}>+ 5 ft</button>
     </div>
 
     {#if !pet && c.effects.length}
@@ -114,7 +116,9 @@
     box-shadow: none;
   }
   .who {
-    margin-bottom: 6px;
+    margin: 0 0 6px;
+    font-family: var(--body);
+    line-height: 1.4;
     font-size: 14px;
     font-weight: 700;
     color: var(--pet);

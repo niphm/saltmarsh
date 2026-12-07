@@ -101,7 +101,7 @@ export const SAVE_LABEL: Record<SaveStatus, string> = {
   device: "Couldn't save on this device",
 };
 
-const TOAST_MS = { undo: 7000, plain: 4500 };
+const TOAST_MS = { undo: 10000, plain: 6000 };
 
 /**
  * App state. Characters are plain objects held raw and replaced on every change (never deep-mutated),
@@ -130,6 +130,7 @@ class AppState {
   private sync: CloudSync | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private toastSeq = 0;
+  private toastHeld = false;
 
   constructor() {
     let list = loadCharacters();
@@ -170,7 +171,7 @@ class AppState {
     if (!prev) return;
     this.undoSnapshot = null;
     this.replace(prev);
-    this.hideToast();
+    this.showToast('Undone.', false);
   }
 
   private replace(c: Character): void {
@@ -342,14 +343,25 @@ class AppState {
   /* ---------- toast ---------- */
 
   showToast(message: string, undo: boolean): void {
-    clearTimeout(this.toastTimer);
     this.toast = { id: ++this.toastSeq, message, undo };
-    this.toastTimer = setTimeout(() => this.hideToast(), undo ? TOAST_MS.undo : TOAST_MS.plain);
+    this.startToastTimer();
   }
 
   hideToast(): void {
     clearTimeout(this.toastTimer);
     this.toast = null;
+  }
+
+  /** The pointer or keyboard focus is on the message: keep it up, then give it its full time again. */
+  holdToast(held: boolean): void {
+    this.toastHeld = held;
+    this.startToastTimer();
+  }
+
+  private startToastTimer(): void {
+    clearTimeout(this.toastTimer);
+    if (!this.toast || this.toastHeld) return;
+    this.toastTimer = setTimeout(() => this.hideToast(), this.toast.undo ? TOAST_MS.undo : TOAST_MS.plain);
   }
 
   /* ---------- dialogs ---------- */
@@ -377,7 +389,8 @@ class AppState {
 
   setActor(id: string): void {
     this.actorId = id;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
   }
 
   openCoin(coin: CoinKey): void {

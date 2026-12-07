@@ -1,6 +1,6 @@
 /* View models for the character header and the Actions and Spellbook tabs. Components only display these. */
 import type { Character, Cost } from '../model/types';
-import { COST_LABEL, UNIVERSAL_ACTIONS, UNIVERSAL_REACTIONS, ordinal, signed } from './constants';
+import { COST_LABEL, anyoneCan, ordinal, signed } from './constants';
 import { abilityMod, slotsLeft, spellStats } from './spells';
 
 /* ---------- header ---------- */
@@ -66,21 +66,17 @@ const GROUP_TITLE: Record<Cost, string> = {
   long: 'Longer than a turn',
 };
 
-const ANYONE: Partial<Record<Cost, { name: string; help: string }[]>> = {
-  action: UNIVERSAL_ACTIONS,
-  reaction: UNIVERSAL_REACTIONS,
-};
-
 /** Abilities grouped by cost. Actions and Reactions always show (anyone can do something with them). */
 export function abilityGroups(c: Character): AbilityGroup[] {
   return GROUP_ORDER.flatMap((cost) => {
     const list = c.actions.filter((x) => x.cost === cost);
-    if (!list.length && !ANYONE[cost]) return [];
+    const anyone = cost === 'action' || cost === 'reaction';
+    if (!list.length && !anyone) return [];
     const rows = list.map((x) => {
       const r = c.resources.find((res) => res.id === x.resId);
       return { id: x.id, name: x.name, detail: x.detail, desc: x.desc, resource: r ? `${r.name} ${r.max - r.used}/${r.max}` : '' };
     });
-    return [{ cost, title: GROUP_TITLE[cost], rows, universal: ANYONE[cost] ?? [] }];
+    return [{ cost, title: GROUP_TITLE[cost], rows, universal: anyone ? anyoneCan(cost, list) : [] }];
   });
 }
 
