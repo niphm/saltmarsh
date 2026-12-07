@@ -29,4 +29,12 @@ SOFTWARE.
 
 ## Fonts
 
-Source Serif 4 and Alegreya Sans are loaded from Google Fonts under the SIL Open Font License.
+The fonts are served with the app, from the Fontsource packages `@fontsource/alegreya-sans` and
+`@fontsource-variable/source-serif-4` (https://fontsource.org). Both are licensed under the
+SIL Open Font License, Version 1.1 (https://openfontlicense.org); the full licence text is in each
+package's `LICENSE` file under `node_modules`.
+
+- Alegreya Sans: Copyright 2013 The Alegreya Sans Project Authors
+  (https://github.com/huertatipografica/Alegreya-Sans).
+- Source Serif 4: Copyright Adobe (http://www.adobe.com/), with Reserved Font Name
+  'Source'. Source is a trademark of Adobe in the United States and/or other countries.

@@ -5,7 +5,7 @@
 @import './themes/vellum.css';
 
 :root {
-  --disp: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --disp: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
   --body: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
 }
 

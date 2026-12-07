@@ -44,8 +44,11 @@
     };
   });
 
+  // The theme, and the browser bar in the theme's page colour.
   $effect(() => {
     document.body.dataset.skin = c.skin;
+    const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+    if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
   });
   $effect(() => {
     document.body.toggleAttribute('data-edit', app.edit);
