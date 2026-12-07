@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { signed } from './constants';
+import { spell, tidewick } from './fixtures';
+import { abilityGroups, headerView, spellbookView } from './views';
+
+describe('character header', () => {
+  it('builds the subtitle and the stats, with spell DC and attack from the casting ability', () => {
+    const v = headerView(tidewick());
+    expect(v.subtitle).toBe('Human · Divine Soul Sorcerer · level 4 · Sailor');
+    expect(v.stats.map((s) => `${s.label} ${s.value}`)).toEqual([
+      'Armor 13',
+      'Initiative +2',
+      'Speed 30',
+      'Prof. +2',
+      'Spell DC 14',
+      'Spell atk +6',
+    ]);
+  });
+
+  it('adds the initiative bonus, skips blank parts and drops spell stats without a casting ability', () => {
+    const c = tidewick();
+    c.initBonus = -3;
+    c.background = '';
+    c.spellAbility = '';
+    const v = headerView(c);
+    expect(v.subtitle).toBe('Human · Divine Soul Sorcerer · level 4');
+    expect(v.stats.find((s) => s.label === 'Initiative')?.value).toBe('−1');
+    expect(v.stats.map((s) => s.label)).not.toContain('Spell DC');
+  });
+
+  it('signs numbers with a typographic minus', () => {
+    expect(signed(0)).toBe('+0');
+    expect(signed(3)).toBe('+3');
+    expect(signed(-2)).toBe('−2');
+  });
+});
+
+describe('Actions tab', () => {
+  it('groups abilities by cost and puts the universal actions under Actions', () => {
+    const groups = abilityGroups(tidewick());
+    expect(groups.map((g) => g.title)).toEqual(['Actions', 'Bonus actions', 'Reactions', 'No action needed']);
+    const [actions, bonus, , free] = groups;
+    expect(actions?.rows.map((r) => r.name)).toEqual(['Dagger', 'Light crossbow']);
+    expect(actions?.universal.map((u) => u.name)).toContain('Dash');
+    expect(bonus?.universal).toEqual([]);
+    expect(bonus?.rows[0]?.name).toBe('Create spell slot');
+    expect(free?.rows.map((r) => `${r.name}: ${r.resource}`)).toEqual([
+      'Quickened Spell: Sorcery points 3/4',
+      'Favored by the Gods: Favored by the Gods 1/1',
+    ]);
+  });
+
+  it('always shows Actions, even with no abilities', () => {
+    const c = tidewick();
+    c.actions = [];
+    const groups = abilityGroups(c);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ title: 'Actions', rows: [] });
+  });
+});
+
+describe('Spellbook tab', () => {
+  it('groups spells by level with slots left, and the DC heading', () => {
+    const v = spellbookView(tidewick());
+    expect(v.heading).toBe('Spell save DC 14 · attack +6');
+    expect(v.groups.map((g) => g.title)).toEqual(['Cantrips', '1st level · 3 of 4 slots left', '2nd level · 3 of 3 slots left']);
+    const bless = v.groups[1]?.rows.find((r) => r.name === 'Bless');
+    expect(bless).toMatchObject({ costLabel: 'Action', conc: true, ritual: false, meta: '30 ft · 1 minute', prepared: true });
+  });
+
+  it('marks unprepared spells and falls back to "Spells" without a casting ability', () => {
+    const c = tidewick();
+    spell(c, 'Magic Missile').prepared = false;
+    c.spellAbility = '';
+    const v = spellbookView(c);
+    expect(v.heading).toBe('Spells');
+    expect(v.groups[1]?.rows.find((r) => r.name === 'Magic Missile')?.prepared).toBe(false);
+  });
+
+  it('has no groups for an empty spellbook', () => {
+    const c = tidewick();
+    c.spells = [];
+    expect(spellbookView(c).groups).toEqual([]);
+  });
+});

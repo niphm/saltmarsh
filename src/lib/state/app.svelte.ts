@@ -1,17 +1,20 @@
 import { exampleCharacter } from '../model/example';
 import { PC, type Character, type CoinKey, type Cost } from '../model/types';
 import {
+  addCondition,
   adjustCompanionHp,
   adjustPool,
   castPlan,
   castSpell,
   castWarnings,
+  changeHp,
   coinView,
   doneAttacking,
   endCombat,
   endEffect,
   move,
   nextRound,
+  removeCondition,
   resolveActor,
   rest,
   restWarning,
@@ -21,6 +24,7 @@ import {
   useItem,
   useUniversal,
   type CastLevel,
+  type HpChange,
   type MenuCommand,
   type PoolView,
   type RestKind,
@@ -32,6 +36,9 @@ export type Dialog =
   | { kind: 'menu'; actorId: string; coin: CoinKey }
   | { kind: 'cast'; spellId: string }
   | { kind: 'confirm'; title: string; message: string; confirmLabel: string; onConfirm: () => void };
+
+/** Tabs under the header. Inventory, Equipped and Sheet arrive in Phase 3. */
+export type TabId = 'actions' | 'spells' | 'companions';
 
 export interface Toast {
   id: number;
@@ -59,6 +66,7 @@ class AppState {
   dialog = $state.raw<Dialog | null>(null);
   toast = $state.raw<Toast | null>(null);
   saveStatus = $state<SaveStatus>('local');
+  tab = $state<TabId>('actions');
 
   current: Character = $derived(this.characters.find((c) => c.id === this.currentId) ?? (this.characters[0] as Character));
   actor = $derived(resolveActor(this.current, this.actorId));
@@ -210,6 +218,31 @@ class AppState {
 
   useCompanionAction(companionId: string, actionId: string): void {
     this.run((c) => useCompanionAction(c, companionId, actionId), { actor: companionId });
+  }
+
+  /* ---------- header ---------- */
+
+  /** Damage, Heal or Temp. Returns true when it changed something (so the amount box can clear). */
+  changeHp(kind: HpChange, amount: number): boolean {
+    return this.run((c) => changeHp(c, kind, amount));
+  }
+
+  addCondition(name: string): void {
+    this.run((c) => addCondition(c, name));
+  }
+
+  removeCondition(name: string): void {
+    this.run((c) => removeCondition(c, name));
+  }
+
+  /* ---------- Actions tab ---------- */
+
+  useAbility(id: string): void {
+    this.run((c) => useAbility(c, id));
+  }
+
+  useUniversal(name: string): void {
+    this.run((c) => useUniversal(c, PC, name));
   }
 
   /* ---------- casting ---------- */

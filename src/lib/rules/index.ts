@@ -1,6 +1,8 @@
 export * from './actors';
 export * from './companions';
+export * from './conditions';
 export * from './constants';
+export * from './hp';
 export * from './menu';
 export * from './resources';
 export * from './rest';
@@ -8,3 +10,4 @@ export * from './result';
 export * from './spells';
 export * from './turn';
 export * from './use';
+export * from './views';
