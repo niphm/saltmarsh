@@ -3,15 +3,14 @@
   import { COMPANION_HP_STEPS, COST_LABEL, hpBand, hpPercent } from '../lib/rules';
   import type { Companion } from '../lib/model/types';
   import Row from './Row.svelte';
+  import Portrait from './Portrait.svelte';
 
   let { p, docked = false }: { p: Companion; docked?: boolean } = $props();
 </script>
 
 <article class="pet" class:docked aria-label={p.name}>
   <div class="pethead">
-    <div class="port" aria-hidden="true">
-      {#if p.portrait}<img src={p.portrait} alt="" />{:else}{p.name.trim()[0] ?? '?'}{/if}
-    </div>
+    <Portrait src={p.portrait} name={p.name} target={p.id} kind="companion" />
     <div>
       <h3>{p.name}</h3>
       <div class="meta">{p.kind || 'Companion'}</div>
@@ -21,6 +20,11 @@
     <span class="sp"></span>
     {#if !docked}
       <button class="btn sm hit" type="button" onclick={() => app.setActor(p.id)}>Show turn</button>
+    {/if}
+    {#if app.edit}
+      <button class="btn sm ghost hit" type="button" aria-label="Edit {p.name}" onclick={() => app.openEdit({ kind: 'companion', id: p.id })}
+        >Edit</button
+      >
     {/if}
   </div>
 
@@ -42,7 +46,12 @@
   {#if p.desc}<div class="desc">{p.desc}</div>{/if}
 
   <div class="sec">
-    <h2>{p.name}'s actions</h2>
+    <h2>
+      {p.name}'s actions
+      {#if app.edit}
+        <button class="btn sm hit" type="button" onclick={() => app.openEdit({ kind: 'companionAction', companionId: p.id })}>Add action</button>
+      {/if}
+    </h2>
     <div class="rows">
       {#each p.actions as x (x.id)}
         <Row desc={x.desc}>
@@ -51,6 +60,14 @@
           {/snippet}
           {#snippet actions()}
             <button class="btn pri sm hit" type="button" aria-label="Use {x.name}" onclick={() => app.useCompanionAction(p.id, x.id)}>Use</button>
+            {#if app.edit}
+              <button
+                class="btn sm ghost hit"
+                type="button"
+                aria-label="Edit {x.name}"
+                onclick={() => app.openEdit({ kind: 'companionAction', companionId: p.id, id: x.id })}>Edit</button
+              >
+            {/if}
           {/snippet}
         </Row>
       {:else}

@@ -15,6 +15,9 @@
   $effect(() => {
     document.body.dataset.skin = c.skin;
   });
+  $effect(() => {
+    document.body.toggleAttribute('data-edit', app.edit);
+  });
 </script>
 
 <div class="wrap">
@@ -22,7 +25,11 @@
 
   {#if c.example}
     <div class="note">
-      <span><b>Example character.</b> The stats, spells and otter are made up so you can try everything.</span>
+      <span
+        ><b>Example character.</b> The stats, spells and otter are made up so you can try everything. Edit them, or start a new
+        character.</span
+      >
+      <button class="btn sm hit" type="button" onclick={() => app.keepCharacter()}>Keep as mine</button>
     </div>
   {/if}
 
@@ -42,7 +49,7 @@
   {:else}
     <ResourcesStrip />
     <Tabs />
-    <p class="later">Edit mode, new characters, themes and portraits arrive in the next phase.</p>
+    <p class="later">Characters are saved on this device for now. Sign-in and cloud save arrive in the next phase.</p>
   {/if}
 </div>
 
@@ -59,6 +66,11 @@
     gap: 12px;
   }
   .note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
     background: var(--panel);
     border: 1px dashed var(--accent);
     border-radius: 8px;

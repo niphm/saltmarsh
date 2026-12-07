@@ -25,7 +25,7 @@ describe('themes', () => {
       ['Feywild', false],
       ['Vellum', false],
     ]);
-    expect(setSkin(c, 'vellum')).toEqual({ ok: true });
+    expect(setSkin(c, 'vellum')).toEqual({ ok: true, message: 'Vellum theme.' });
     expect(c.skin).toBe('vellum');
   });
 
@@ -38,17 +38,17 @@ describe('themes', () => {
 describe('proficiency toggles', () => {
   it('toggles a saving throw, keeping them in ability order', () => {
     const c = tidewick(); // con, cha
-    toggleSave(c, 'str');
+    expect(toggleSave(c, 'str')).toEqual({ ok: true, message: 'Proficient in Strength saving throws.' });
     expect(c.saves).toEqual(['str', 'con', 'cha']);
-    toggleSave(c, 'con');
+    expect(toggleSave(c, 'con')).toEqual({ ok: true, message: 'No longer proficient in Constitution saving throws.' });
     expect(c.saves).toEqual(['str', 'cha']);
   });
 
   it('toggles a skill', () => {
     const c = tidewick();
-    toggleSkill(c, 'Stealth');
+    expect(toggleSkill(c, 'Stealth')).toEqual({ ok: true, message: 'Proficient in Stealth.' });
     expect(c.skills).toContain('Stealth');
-    toggleSkill(c, 'Arcana');
+    expect(toggleSkill(c, 'Arcana')).toEqual({ ok: true, message: 'No longer proficient in Arcana.' });
     expect(c.skills).not.toContain('Arcana');
     expect(toggleSkill(c, 'Juggling').ok).toBe(false);
   });
@@ -60,8 +60,8 @@ describe('body figure', () => {
     const v = bodyChoices(c);
     expect(v.sex.filter((x) => x.on).map((x) => x.label)).toEqual(['Male']);
     expect(v.size.filter((x) => x.on).map((x) => x.label)).toEqual(['Small']);
-    setBodySex(c, 'f');
-    setBodySize(c, 'l');
+    expect(setBodySex(c, 'f')).toEqual({ ok: true, message: 'Body: female.' });
+    expect(setBodySize(c, 'l')).toEqual({ ok: true, message: 'Size: Large.' });
     expect([c.bodySex, c.bodySize]).toEqual(['f', 'l']);
   });
 });

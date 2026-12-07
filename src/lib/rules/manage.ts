@@ -1,7 +1,7 @@
 /* Edit mode's other controls: themes, proficiency, the body figure, portraits, and new or deleted characters. */
 import { ABILITY_KEYS, blankCharacter } from '../model/character';
 import { PC, type AbilityKey, type Character, type SkinId } from '../model/types';
-import { SKILLS } from './constants';
+import { ABILITY_NAMES, SKILLS } from './constants';
 import { fail, ok, type Result } from './result';
 
 /* ---------- themes ---------- */
@@ -17,11 +17,11 @@ export const SKINS: { id: SkinId; name: string }[] = [
 export const skinChoices = (c: Character): { id: SkinId; name: string; on: boolean }[] =>
   SKINS.map((s) => ({ ...s, on: s.id === c.skin }));
 
-/** Change theme. Quiet: the change is plain to see and one tap undoes it. */
 export function setSkin(c: Character, skin: SkinId): Result {
-  if (!SKINS.some((s) => s.id === skin)) return fail('That theme is not available.');
+  const s = SKINS.find((x) => x.id === skin);
+  if (!s) return fail('That theme is not available.');
   c.skin = skin;
-  return ok();
+  return ok(`${s.name} theme.`);
 }
 
 /** "Keep as mine" on the example character. Any change does the same (app state clears `example`). */
@@ -31,14 +31,16 @@ export const keepCharacter = (): Result => ok();
 
 export function toggleSave(c: Character, key: AbilityKey): Result {
   if (!ABILITY_KEYS.includes(key)) return fail('No such saving throw.');
-  c.saves = c.saves.includes(key) ? c.saves.filter((k) => k !== key) : ABILITY_KEYS.filter((k) => k === key || c.saves.includes(k));
-  return ok();
+  const on = !c.saves.includes(key);
+  c.saves = on ? ABILITY_KEYS.filter((k) => k === key || c.saves.includes(k)) : c.saves.filter((k) => k !== key);
+  return ok(`${on ? 'Proficient' : 'No longer proficient'} in ${ABILITY_NAMES[key]} saving throws.`);
 }
 
 export function toggleSkill(c: Character, name: string): Result {
   if (!SKILLS.some(([n]) => n === name)) return fail('No such skill.');
-  c.skills = c.skills.includes(name) ? c.skills.filter((n) => n !== name) : SKILLS.map(([n]) => n).filter((n) => n === name || c.skills.includes(n));
-  return ok();
+  const on = !c.skills.includes(name);
+  c.skills = on ? SKILLS.map(([n]) => n).filter((n) => n === name || c.skills.includes(n)) : c.skills.filter((n) => n !== name);
+  return ok(`${on ? 'Proficient' : 'No longer proficient'} in ${name}.`);
 }
 
 /* ---------- the body figure on the Equipped tab ---------- */
@@ -49,34 +51,26 @@ export interface BodyChoice<T extends string> {
   on: boolean;
 }
 
+const SEX_LABEL = { m: 'Male', f: 'Female' } as const;
+const SIZE_LABEL = { s: 'Small', m: 'Medium', l: 'Large' } as const;
+
 export function bodyChoices(c: Character): { sex: BodyChoice<'m' | 'f'>[]; size: BodyChoice<'s' | 'm' | 'l'>[] } {
   return {
-    sex: (
-      [
-        ['m', 'Male'],
-        ['f', 'Female'],
-      ] as const
-    ).map(([value, label]) => ({ value, label, on: c.bodySex === value })),
-    size: (
-      [
-        ['s', 'Small'],
-        ['m', 'Medium'],
-        ['l', 'Large'],
-      ] as const
-    ).map(([value, label]) => ({ value, label, on: c.bodySize === value })),
+    sex: (['m', 'f'] as const).map((value) => ({ value, label: SEX_LABEL[value], on: c.bodySex === value })),
+    size: (['s', 'm', 'l'] as const).map((value) => ({ value, label: SIZE_LABEL[value], on: c.bodySize === value })),
   };
 }
 
 export function setBodySex(c: Character, sex: 'm' | 'f'): Result {
-  if (sex !== 'm' && sex !== 'f') return fail('No such body.');
+  if (!(sex in SEX_LABEL)) return fail('No such body.');
   c.bodySex = sex;
-  return ok();
+  return ok(`Body: ${SEX_LABEL[sex].toLowerCase()}.`);
 }
 
 export function setBodySize(c: Character, size: 's' | 'm' | 'l'): Result {
-  if (!['s', 'm', 'l'].includes(size)) return fail('No such size.');
+  if (!(size in SIZE_LABEL)) return fail('No such size.');
   c.bodySize = size;
-  return ok();
+  return ok(`Size: ${SIZE_LABEL[size]}.`);
 }
 
 /* ---------- portraits ---------- */
@@ -84,6 +78,7 @@ export function setBodySize(c: Character, size: 's' | 'm' | 'l'): Result {
 /** Pictures are cropped to these sizes: the character 3:4, companions square. */
 export const PORTRAIT_SIZE = { pc: { w: 420, h: 560 }, companion: { w: 256, h: 256 } } as const;
 export const PORTRAIT_QUALITY = 0.82;
+export const PORTRAIT_UNREADABLE = 'That file could not be read as an image. Try a JPEG or PNG.';
 
 /**
  * The part of a picture to keep: as much as fits the target shape, centred across and biased towards
@@ -98,7 +93,7 @@ export function portraitCrop(imgW: number, imgH: number, w: number, h: number): 
 
 /** Set the picture for the character (PC) or a companion, as an image data URL. */
 export function setPortrait(c: Character, target: string, dataUrl: string): Result {
-  if (!dataUrl.startsWith('data:image/')) return fail('That file could not be read as an image. Try a JPEG or PNG.');
+  if (!dataUrl.startsWith('data:image/')) return fail(PORTRAIT_UNREADABLE);
   if (target === PC) c.portrait = dataUrl;
   else {
     const p = c.companions.find((x) => x.id === target);

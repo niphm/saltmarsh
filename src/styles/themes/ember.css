@@ -1,5 +1,6 @@
 /* Ember: charcoal, orange. */
-body[data-skin='ember'] {
+body[data-skin='ember'],
+.swatch[data-skin='ember'] {
   --bg: #1c1414;
   --panel: #2a1c1b;
   --panel2: #382422;

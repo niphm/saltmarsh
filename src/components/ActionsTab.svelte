@@ -8,7 +8,12 @@
 
 {#each groups as g (g.cost)}
   <div class="sec">
-    <h2>{g.title}</h2>
+    <h2>
+      {g.title}
+      {#if app.edit && g.cost === 'action'}
+        <button class="btn sm hit" type="button" onclick={() => app.openEdit({ kind: 'ability' })}>Add ability</button>
+      {/if}
+    </h2>
     <div class="rows">
       {#each g.rows as x (x.id)}
         <Row desc={x.desc}>
@@ -19,6 +24,11 @@
           {/snippet}
           {#snippet actions()}
             <button class="btn pri sm hit" type="button" aria-label="Use {x.name}" onclick={() => app.useAbility(x.id)}>Use</button>
+            {#if app.edit}
+              <button class="btn sm ghost hit" type="button" aria-label="Edit {x.name}" onclick={() => app.openEdit({ kind: 'ability', id: x.id })}
+                >Edit</button
+              >
+            {/if}
           {/snippet}
         </Row>
       {:else}

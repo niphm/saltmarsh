@@ -39,6 +39,9 @@
           onclick={() => app.toggleEquip(x.id)}>{x.equipped ? 'Unequip' : 'Equip'}</button
         >
       {/if}
+      {#if app.edit}
+        <button class="btn sm ghost hit" type="button" aria-label="Edit {x.name}" onclick={() => app.openEdit({ kind: 'item', id: x.id })}>Edit</button>
+      {/if}
     {/snippet}
   </Row>
 {/snippet}
@@ -64,7 +67,12 @@
 </div>
 
 <div class="sec">
-  <h2>Consumables</h2>
+  <h2>
+    Consumables
+    {#if app.edit}
+      <button class="btn sm hit" type="button" onclick={() => app.openEdit({ kind: 'item', consumable: true })}>Add consumable</button>
+    {/if}
+  </h2>
   <div class="rows">
     {#each v.consumables as x (x.id)}
       {@render itemRow(x)}
@@ -75,7 +83,10 @@
 </div>
 
 <div class="sec">
-  <h2>Gear</h2>
+  <h2>
+    Gear
+    {#if app.edit}<button class="btn sm hit" type="button" onclick={() => app.openEdit({ kind: 'item' })}>Add item</button>{/if}
+  </h2>
   <div class="rows">
     {#each v.gear as x (x.id)}
       {@render itemRow(x)}

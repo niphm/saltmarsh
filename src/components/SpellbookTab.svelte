@@ -6,7 +6,12 @@
   const v = $derived(spellbookView(app.current));
 </script>
 
-<div class="sec"><h2>{v.heading}</h2></div>
+<div class="sec">
+  <h2>
+    {v.heading}
+    {#if app.edit}<button class="btn sm hit" type="button" onclick={() => app.openEdit({ kind: 'spell' })}>Add spell</button>{/if}
+  </h2>
+</div>
 
 {#each v.groups as g (g.level)}
   <div class="sec">
@@ -31,6 +36,11 @@
               aria-label="Cast {s.name}"
               onclick={() => app.requestCast(s.id, false)}>Cast</button
             >
+            {#if app.edit}
+              <button class="btn sm ghost hit" type="button" aria-label="Edit {s.name}" onclick={() => app.openEdit({ kind: 'spell', id: s.id })}
+                >Edit</button
+              >
+            {/if}
           {/snippet}
         </Row>
       {/each}

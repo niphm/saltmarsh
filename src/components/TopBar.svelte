@@ -1,5 +1,8 @@
 <script lang="ts">
   import { SAVE_LABEL, app } from '../lib/state/app.svelte';
+  import { skinChoices } from '../lib/rules';
+
+  const skins = $derived(skinChoices(app.current));
 </script>
 
 <header class="top">
@@ -8,10 +11,28 @@
       <option value={ch.id}>{ch.name}</option>
     {/each}
   </select>
+  {#if app.edit}
+    <button class="btn sm hit" type="button" onclick={() => app.newCharacter()}>New character</button>
+  {/if}
   <span class="sync" data-s={app.saveStatus}>{SAVE_LABEL[app.saveStatus]}</span>
   <span class="sp"></span>
+  {#if app.edit}
+    <span class="skins" role="group" aria-label="Theme">
+      {#each skins as s (s.id)}
+        <button type="button" class="skin" aria-pressed={s.on} aria-label="{s.name} theme" title="{s.name} theme" onclick={() => app.setSkin(s.id)}>
+          <span class="swatch" data-skin={s.id}></span>
+        </button>
+      {/each}
+    </span>
+  {/if}
   <button class="btn sm hit" type="button" onclick={() => app.rest('short')}>Short rest</button>
   <button class="btn sm hit" type="button" onclick={() => app.rest('long')}>Long rest</button>
+  {#if app.edit}
+    <button class="btn sm hit" type="button" onclick={() => app.openEdit({ kind: 'character' })}>Character details</button>
+  {/if}
+  <button class="btn sm hit" class:pri={app.edit} type="button" aria-pressed={app.edit} onclick={() => app.toggleEdit()}
+    >{app.edit ? 'Done editing' : 'Edit'}</button
+  >
 </header>
 
 <style>
@@ -20,6 +41,14 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+    border: 1px dashed transparent;
+    border-radius: 8px;
+  }
+  /* Edit mode is plain to see: the bar is tinted and outlined. */
+  :global(body[data-edit]) .top {
+    background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+    border-color: var(--accent);
+    padding: 6px 8px;
   }
   select {
     background: var(--panel);
@@ -48,6 +77,35 @@
   }
   .sync[data-s='error']::before {
     background: var(--bad);
+  }
+  /* Small circles with a finger-sized button around each. The negative margin keeps the bar's height. */
+  .skins {
+    display: flex;
+    margin: -10px 0;
+  }
+  .skin {
+    --ring: var(--line);
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .skin:hover {
+    --ring: var(--accent);
+  }
+  .skin[aria-pressed='true'] {
+    --ring: var(--ink);
+  }
+  .swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--bg) 50%, var(--accent) 50%);
+    box-shadow: 0 0 0 2px var(--ring);
   }
   @media (max-width: 640px) {
     .sp {

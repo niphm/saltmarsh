@@ -78,7 +78,8 @@ const SPELL_ABILITIES: { value: AbilityKey | ''; label: string }[] = [
   { value: 'wis', label: ABILITY_NAMES.wis },
   { value: 'cha', label: ABILITY_NAMES.cha },
 ];
-const ITEM_SPOTS: BodySpot[] = ['', ...BODY_SPOTS.map((s) => s.key), 'other'];
+/** Not equipped, the body spots from head to feet, then equipped with no body spot. */
+const ITEM_SPOTS: BodySpot[] = ['', ...[...BODY_SPOTS].sort((a, b) => a.y - b.y).map((s) => s.key), 'other'];
 const ITEM_SPOT_OPTIONS = ITEM_SPOTS.map((k) => ({
   value: k,
   label: k === '' ? 'Not equipped' : k === 'other' ? 'Equipped, no body spot' : spotLabel(k),

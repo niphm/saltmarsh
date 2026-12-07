@@ -27,10 +27,22 @@
         <b class="count">{p.left}/{p.max}</b>
         <button class="btn sm hit" type="button" aria-label="{p.unit}: restore one" onclick={() => app.adjustPool(p.kind, p.key, -1)}>+</button>
       {/if}
+      {#if app.edit && p.kind === 'resource'}
+        <button class="btn sm ghost hit" type="button" aria-label="Edit {p.label}" onclick={() => app.openEdit({ kind: 'resource', id: p.key })}
+          >Edit</button
+        >
+      {/if}
     </div>
   {:else}
     <span class="empty">No spell slots or resources yet.</span>
   {/each}
+  {#if app.edit}
+    <span class="sp"></span>
+    <span class="add">
+      <button class="btn sm ghost hit" type="button" onclick={() => app.openEdit({ kind: 'slots' })}>Spell slots</button>
+      <button class="btn sm ghost hit" type="button" onclick={() => app.openEdit({ kind: 'resource' })}>Add resource</button>
+    </span>
+  {/if}
 </section>
 
 <style>
@@ -79,6 +91,13 @@
   .pip.used {
     background: transparent;
     border-color: var(--line);
+  }
+  .sp {
+    flex: 1;
+  }
+  .add {
+    display: flex;
+    gap: 8px;
   }
   .count {
     font: 700 18px var(--disp);

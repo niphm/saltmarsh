@@ -137,6 +137,13 @@ describe('items', () => {
     expect(item(c, 'Light crossbow').slot).toBe('');
   });
 
+  it('lists the body spots from head to feet', () => {
+    const f = form(editForm(tidewick(), { kind: 'item' }));
+    expect(f.fields.find((x) => x.key === 'slot')?.options?.map((o) => o.value)).toEqual([
+      '', 'head', 'neck', 'back', 'body', 'hands', 'waist', 'main', 'off', 'ring1', 'ring2', 'feet', 'other',
+    ]);
+  });
+
   it('never wears a consumable', () => {
     const c = tidewick();
     fill(c, { kind: 'item', id: item(c, 'Dagger').id }, { consumable: true });

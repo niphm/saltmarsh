@@ -1,5 +1,5 @@
 import { exampleCharacter } from '../model/example';
-import { PC, type Character, type CoinKey, type Cost } from '../model/types';
+import { PC, type AbilityKey, type Character, type CoinKey, type Cost, type SkinId } from '../model/types';
 import {
   addCondition,
   adjustCompanionHp,
@@ -11,30 +11,46 @@ import {
   changeCoins,
   changeHp,
   coinView,
+  deleteCharacterWarning,
+  deleteEdit,
   doneAttacking,
+  editForm,
   endCombat,
   endEffect,
   equipChoices,
   equipItem,
+  keepCharacter,
   move,
+  newCharacter,
   nextRound,
   removeCondition,
   resolveActor,
   rest,
   restWarning,
+  saveEdit,
+  setBodySex,
+  setBodySize,
   setNotes,
+  setPortrait,
+  setSkin,
   setSpot,
   spotChoices,
   spotLabel,
   toggleCoin,
+  toggleSave,
+  toggleSkill,
   unequipItem,
   useAbility,
   useCompanionAction,
   useItem,
   useUniversal,
+  withoutCharacter,
   type CastLevel,
   type ChoiceOption,
   type CoinType,
+  type EditForm,
+  type EditTarget,
+  type FormValues,
   type HpChange,
   type MenuCommand,
   type PoolView,
@@ -47,8 +63,9 @@ import { loadCharacters, loadCurrentId, saveCharacters, saveCurrentId } from './
 export type Dialog =
   | { kind: 'menu'; actorId: string; coin: CoinKey }
   | { kind: 'cast'; spellId: string }
-  | { kind: 'confirm'; title: string; message: string; confirmLabel: string; onConfirm: () => void }
-  | { kind: 'choose'; title: string; message: string; options: ChoiceOption[]; onChoose: (value: string) => void };
+  | { kind: 'confirm'; title: string; message: string; confirmLabel: string; onConfirm: () => void; danger?: boolean }
+  | { kind: 'choose'; title: string; message: string; options: ChoiceOption[]; onChoose: (value: string) => void }
+  | { kind: 'form'; target: EditTarget; form: EditForm };
 
 /** Tabs under the header. */
 export type TabId = 'actions' | 'spells' | 'items' | 'gear' | 'companions' | 'sheet';
@@ -80,6 +97,8 @@ class AppState {
   toast = $state.raw<Toast | null>(null);
   saveStatus = $state<SaveStatus>('local');
   tab = $state<TabId>('actions');
+  /** Edit mode: Add and Edit buttons, themes, portraits, proficiency and the body switches. */
+  edit = $state(false);
 
   current: Character = $derived(this.characters.find((c) => c.id === this.currentId) ?? (this.characters[0] as Character));
   actor = $derived(resolveActor(this.current, this.actorId));
@@ -99,20 +118,24 @@ class AppState {
   /* ---------- core: run a rules function on a copy, commit on success ---------- */
 
   run(fn: (draft: Character) => Result, opts: { actor?: string } = {}): boolean {
+    const r = this.apply(fn, opts);
+    if (!r.ok) this.showToast(r.error, false);
+    return r.ok;
+  }
+
+  /** As run, but a failure is returned for the caller to show (a form shows it beside its buttons). */
+  private apply(fn: (draft: Character) => Result, opts: { actor?: string } = {}): Result {
     const prev = this.current;
     const draft = structuredClone(prev);
     const r = fn(draft);
-    if (!r.ok) {
-      this.showToast(r.error, false);
-      return false;
-    }
+    if (!r.ok) return r;
     draft.example = false;
     this.replace(draft);
     this.undoSnapshot = prev;
     if (opts.actor !== undefined) this.actorId = opts.actor;
     if (r.message) this.showToast(r.message, true);
     else this.hideToast(); // a silent change: don't leave an Undo on screen that would undo it instead
-    return true;
+    return r;
   }
 
   undo(): void {
@@ -153,8 +176,9 @@ class AppState {
     if (which === undefined || this.dialog === which) this.dialog = null;
   }
 
-  confirm(title: string, message: string, confirmLabel: string, onConfirm: () => void): void {
-    this.dialog = { kind: 'confirm', title, message, confirmLabel, onConfirm };
+  /** Ask before doing something. `danger` marks a confirm button that destroys something. */
+  confirm(title: string, message: string, confirmLabel: string, onConfirm: () => void, danger = false): void {
+    this.dialog = { kind: 'confirm', title, message, confirmLabel, onConfirm, danger };
   }
 
   selectCharacter(id: string): void {
@@ -327,6 +351,93 @@ class AppState {
       this.closeDialog();
       go();
     }
+  }
+
+  /* ---------- edit mode ---------- */
+
+  toggleEdit(): void {
+    this.edit = !this.edit;
+  }
+
+  /** Open the Add or Edit form for something. */
+  openEdit(target: EditTarget): void {
+    const form = editForm(this.current, target);
+    if (!form) {
+      this.showToast("That's gone.", false);
+      return;
+    }
+    this.dialog = { kind: 'form', target, form };
+  }
+
+  /** Save a form. Returns the problem to show in the form, or '' when saved (and the form closes). */
+  saveForm(d: Extract<Dialog, { kind: 'form' }>, values: FormValues): string {
+    const r = this.apply((c) => saveEdit(c, d.target, values));
+    if (!r.ok) return r.error;
+    this.closeDialog(d);
+    return '';
+  }
+
+  deleteFromForm(d: Extract<Dialog, { kind: 'form' }>): void {
+    this.closeDialog(d);
+    const t = d.target;
+    // Removing the companion whose turn is showing goes back to the character.
+    const back = t.kind === 'companion' && t.id === this.actorId ? { actor: PC } : {};
+    this.run((c) => deleteEdit(c, t), back);
+  }
+
+  setSkin(skin: SkinId): void {
+    if (skin !== this.current.skin) this.run((c) => setSkin(c, skin));
+  }
+
+  keepCharacter(): void {
+    this.run(keepCharacter);
+  }
+
+  toggleSave(key: AbilityKey): void {
+    this.run((c) => toggleSave(c, key));
+  }
+
+  toggleSkill(name: string): void {
+    this.run((c) => toggleSkill(c, name));
+  }
+
+  setBodySex(sex: 'm' | 'f'): void {
+    if (sex !== this.current.bodySex) this.run((c) => setBodySex(c, sex));
+  }
+
+  setBodySize(size: 's' | 'm' | 'l'): void {
+    if (size !== this.current.bodySize) this.run((c) => setBodySize(c, size));
+  }
+
+  /** A picture for the character (PC) or a companion, already cropped to a data URL. */
+  setPortrait(target: string, dataUrl: string): void {
+    this.run((c) => setPortrait(c, target, dataUrl));
+  }
+
+  /** A new blank character, in edit mode, with its details form open. */
+  newCharacter(): void {
+    const c = newCharacter(this.current);
+    this.characters = [...this.characters, c];
+    this.selectCharacter(c.id);
+    this.persist();
+    this.edit = true;
+    this.tab = 'actions';
+    this.openEdit({ kind: 'character' });
+  }
+
+  /** Delete the character on screen, after asking. There is no Undo for this. */
+  deleteCharacter(): void {
+    const c = this.current;
+    const w = deleteCharacterWarning(c);
+    this.confirm(w.title, w.message, w.confirmLabel, () => {
+      const list = withoutCharacter(this.characters, c.id);
+      this.characters = list;
+      this.currentId = (list[0] as Character).id;
+      this.actorId = PC;
+      this.undoSnapshot = null;
+      this.persist();
+      this.showToast(`Deleted ${c.name}.`, false);
+    }, true);
   }
 
   /* ---------- rests ---------- */
