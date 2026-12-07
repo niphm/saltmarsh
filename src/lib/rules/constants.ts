@@ -39,7 +39,32 @@ export const UNIVERSAL_ACTIONS: { name: string; help: string }[] = [
   { name: 'Utilize', help: 'Use a nonmagical object.' },
 ];
 
-/** Conditions under which a creature can't take actions or reactions, and can't concentrate. */
-export const NO_ACTION_CONDITIONS = ['Incapacitated', 'Paralyzed', 'Stunned', 'Unconscious'];
+/** The 2024 conditions, for the header's picker. Exhaustion is tracked as on or off (no levels). */
+export const CONDITIONS = [
+  'Blinded',
+  'Charmed',
+  'Deafened',
+  'Exhaustion',
+  'Frightened',
+  'Grappled',
+  'Incapacitated',
+  'Invisible',
+  'Paralyzed',
+  'Petrified',
+  'Poisoned',
+  'Prone',
+  'Restrained',
+  'Stunned',
+  'Unconscious',
+];
+
+/**
+ * Conditions under which a creature can't take actions or reactions, and so can't concentrate:
+ * Incapacitated itself and the four that include it (2024).
+ */
+export const NO_ACTION_CONDITIONS = ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'];
+
+/** "+2", "−1" (typographic minus, matching the − buttons). */
+export const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 
 export const ROUND_LOG_LIMIT = 12;

@@ -182,6 +182,14 @@ export function effectLabel(e: Effect): string {
   return t;
 }
 
+/** End concentration and its effect. Returns the spell's name, or '' if there was nothing to drop. */
+export function dropConcentration(c: Character): string {
+  const name = c.concentration;
+  c.concentration = '';
+  c.effects = c.effects.filter((e) => !e.conc);
+  return name;
+}
+
 export function endEffect(c: Character, effectId: string): Result {
   const e = c.effects.find((x) => x.id === effectId);
   if (!e) return fail('That effect has already ended.');
