@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/state/app.svelte';
   import CastDialog from './CastDialog.svelte';
+  import ChooseDialog from './ChooseDialog.svelte';
   import CoinMenuDialog from './CoinMenuDialog.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
 
@@ -13,4 +14,6 @@
   {#key d}<CastDialog {d} />{/key}
 {:else if d?.kind === 'confirm'}
   {#key d}<ConfirmDialog {d} />{/key}
+{:else if d?.kind === 'choose'}
+  {#key d}<ChooseDialog {d} />{/key}
 {/if}

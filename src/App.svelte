@@ -42,7 +42,7 @@
   {:else}
     <ResourcesStrip />
     <Tabs />
-    <p class="later">Inventory and the coin purse, the Equipped body view, the Sheet and editing arrive in the next phases.</p>
+    <p class="later">Edit mode, new characters, themes and portraits arrive in the next phase.</p>
   {/if}
 </div>
 

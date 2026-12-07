@@ -3,42 +3,55 @@ import { PC, type Character, type CoinKey, type Cost } from '../model/types';
 import {
   addCondition,
   adjustCompanionHp,
+  adjustItemQty,
   adjustPool,
   castPlan,
   castSpell,
   castWarnings,
+  changeCoins,
   changeHp,
   coinView,
   doneAttacking,
   endCombat,
   endEffect,
+  equipChoices,
+  equipItem,
   move,
   nextRound,
   removeCondition,
   resolveActor,
   rest,
   restWarning,
+  setNotes,
+  setSpot,
+  spotChoices,
+  spotLabel,
   toggleCoin,
+  unequipItem,
   useAbility,
   useCompanionAction,
   useItem,
   useUniversal,
   type CastLevel,
+  type ChoiceOption,
+  type CoinType,
   type HpChange,
   type MenuCommand,
   type PoolView,
   type RestKind,
   type Result,
 } from '../rules';
+import type { BodySpotKey } from '../data/bodies';
 import { loadCharacters, loadCurrentId, saveCharacters, saveCurrentId } from './storage';
 
 export type Dialog =
   | { kind: 'menu'; actorId: string; coin: CoinKey }
   | { kind: 'cast'; spellId: string }
-  | { kind: 'confirm'; title: string; message: string; confirmLabel: string; onConfirm: () => void };
+  | { kind: 'confirm'; title: string; message: string; confirmLabel: string; onConfirm: () => void }
+  | { kind: 'choose'; title: string; message: string; options: ChoiceOption[]; onChoose: (value: string) => void };
 
-/** Tabs under the header. Inventory, Equipped and Sheet arrive in Phase 3. */
-export type TabId = 'actions' | 'spells' | 'companions';
+/** Tabs under the header. */
+export type TabId = 'actions' | 'spells' | 'items' | 'gear' | 'companions' | 'sheet';
 
 export interface Toast {
   id: number;
@@ -243,6 +256,53 @@ class AppState {
 
   useUniversal(name: string): void {
     this.run((c) => useUniversal(c, PC, name));
+  }
+
+  /* ---------- Inventory, Equipped and Sheet tabs ---------- */
+
+  /** Add or Spend in the coin purse. Returns true when it changed something (so the amount box can clear). */
+  changeCoins(kind: 'add' | 'spend', amount: number, type: CoinType): boolean {
+    return this.run((c) => changeCoins(c, kind, amount, type));
+  }
+
+  adjustItemQty(id: string, delta: number): void {
+    this.run((c) => adjustItemQty(c, id, delta));
+  }
+
+  useItem(id: string): void {
+    this.run((c) => useItem(c, id));
+  }
+
+  /** Equip or Unequip from the Inventory. Equipping asks where it goes. */
+  toggleEquip(id: string): void {
+    const x = this.current.items.find((i) => i.id === id);
+    if (!x) return;
+    if (x.slot) {
+      this.run((c) => unequipItem(c, id));
+      return;
+    }
+    this.dialog = {
+      kind: 'choose',
+      title: `Equip ${x.name}`,
+      message: 'Where is it worn or held?',
+      options: equipChoices(this.current, id),
+      onChoose: (spot) => this.run((c) => equipItem(c, id, spot as BodySpotKey | 'other')),
+    };
+  }
+
+  /** A spot on the body: choose what goes there. */
+  pickSpot(spot: BodySpotKey): void {
+    this.dialog = {
+      kind: 'choose',
+      title: spotLabel(spot),
+      message: 'Choose what goes here. An item worn somewhere else moves to this spot.',
+      options: spotChoices(this.current, spot),
+      onChoose: (itemId) => this.run((c) => setSpot(c, spot, itemId)),
+    };
+  }
+
+  setNotes(notes: string): void {
+    if (notes !== this.current.notes) this.run((c) => setNotes(c, notes));
   }
 
   /* ---------- casting ---------- */
