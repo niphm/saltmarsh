@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnwise</title>
+<meta name="claude:search" content="Turnwise is a tabletop RPG character tracker for use during play. A player spends their action, bonus action, reaction and movement each round, casts spells straight from the spellbook using spell slots, tracks hit points, resources, consumables and inventory, runs pets or companions alongside the character, and sees equipped gear placed on a body outline. Characters save to the cloud per signed-in person. Dark nautical look with brass coin tokens and switchable color themes; a D&D 5e digital character sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a sticky round tracker of brass coins sits above everything; the sheet below is tabs of rows that spend those coins. */
+:root{--bg:#0d1f24;--panel:#14303a;--panel2:#1b3d49;--line:#2c5360;--ink:#e6efe9;--mute:#8fb0b0;--accent:#d9a441;--accent-ink:#1a1405;--pet:#5fd0c8;--pet-ink:#06201e;--good:#6fcf97;--warn:#e8b84a;--bad:#e2665c;--disp:"Source Serif 4",Georgia,"Times New Roman",serif;--body:"Alegreya Sans","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+body[data-skin="ember"]{--bg:#1c1414;--panel:#2a1c1b;--panel2:#382422;--line:#523430;--ink:#f3e6dc;--mute:#b89a8c;--accent:#f0803c;--accent-ink:#1d0d03;--pet:#7cc4f0;--pet-ink:#04202f}
+body[data-skin="fey"]{--bg:#171326;--panel:#221c38;--panel2:#2d2549;--line:#453a6b;--ink:#ebe6f7;--mute:#a79fc4;--accent:#7fe0b5;--accent-ink:#06241a;--pet:#f5a3cf;--pet-ink:#2d0a1f}
+body[data-skin="vellum"]{--bg:#ece3cf;--panel:#f8f2e2;--panel2:#e6dabf;--line:#c9b88f;--ink:#2b2318;--mute:#6f6047;--accent:#8a2f1f;--accent-ink:#fff6ec;--pet:#1f5f6b;--pet-ink:#f1fbfc;--good:#2e7d4f;--warn:#9a6b00;--bad:#b3261e;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 var(--body)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-skin="tide">
+<style>
+.wrap{max-width:1080px;margin:0 auto;padding:12px 16px 80px;display:flex;flex-direction:column;gap:12px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn.sm{padding:2px 8px;font-size:14px}
+.btn.ghost{background:transparent}
+.btn.danger{border-color:var(--bad);color:var(--bad);background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.top select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+.top .sp{flex:1}
+#sync{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:6px}
+#sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
+#sync[data-s="cloud"]::before{background:var(--good)}
+#sync[data-s="saving"]::before{background:var(--warn)}
+#sync[data-s="error"]::before{background:var(--bad)}
+.skins{display:flex;gap:6px}
+.skin{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.skin.on{border-color:var(--ink)}
+.note{background:var(--panel);border:1px dashed var(--accent);border-radius:8px;padding:8px 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:15px}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:auto 1fr;gap:16px}
+.port{width:112px;height:112px;border-radius:14px;border:2px solid var(--accent);background:var(--panel2);overflow:hidden;cursor:pointer;padding:0;display:grid;place-items:center;font:700 44px var(--disp);color:var(--accent);position:relative}
+.port img{width:100%;height:100%;object-fit:cover;display:block}
+.port small{position:absolute;bottom:0;left:0;right:0;font:12px var(--body);background:rgba(0,0,0,.6);color:#fff;padding:1px 0;opacity:0}
+.port:hover small,.port:focus-visible small{opacity:1}
+.port.s{width:64px;height:64px;font-size:26px;border-radius:10px}
+.hero .port{width:176px;height:auto;min-height:235px;align-self:stretch;font-size:72px}
+.hero h1{font:700 40px/1 var(--disp);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--mute);margin:2px 0 10px}
+.vit{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end}
+.stat{display:flex;flex-direction:column;min-width:44px}
+.stat b{font:700 24px/1.1 var(--disp);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.hp{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hpbar{flex:1 1 180px;height:22px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;position:relative;overflow:hidden;min-width:140px}
+.hpbar i{position:absolute;inset:0 auto 0 0;background:var(--good)}
+.hpbar i.mid{background:var(--warn)}.hpbar i.low{background:var(--bad)}
+.hpbar em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;text-shadow:0 0 3px var(--bg);font-variant-numeric:tabular-nums}
+.hp input{width:64px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 6px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.chip{border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:14px;background:transparent;cursor:pointer}
+.chip.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.chip.conc{border-color:var(--accent);color:var(--accent);cursor:default}
+.chip.conc button{background:none;border:0;color:inherit;cursor:pointer;padding:0 0 0 6px;font-weight:700}
+.trk{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.trkin{background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.trkhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.round{font:700 24px/1 var(--disp);margin-right:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:transparent;border:0;padding:4px 12px;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.toks{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.tok{background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:8px;padding:2px;text-align:left}
+.coin{width:52px;height:52px;border-radius:50%;border:2px solid var(--accent);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent));color:var(--accent-ink);font:700 28px/1 var(--disp);display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.tok.spent .coin{background:transparent;color:var(--mute);border:2px dashed var(--line);box-shadow:none}
+.tok.flip .coin{animation:flip .45s ease-out}
+@keyframes flip{from{transform:rotateY(180deg) scale(1.15)}to{transform:none}}
+.tok span b{display:block;line-height:1.1}
+.tok span small{color:var(--mute);font-size:13px}
+.tok.spent span b{text-decoration:line-through;color:var(--mute)}
+.mv{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.mv b{font:700 22px var(--disp);font-variant-numeric:tabular-nums}
+.rlog{font-size:14px;color:var(--mute)}
+.strip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.pool{display:flex;align-items:center;gap:8px}
+.pool>span{font-size:14px;color:var(--mute)}
+.pips{display:flex;gap:5px;flex-wrap:wrap}
+.pip{width:16px;height:16px;transform:rotate(45deg);border:2px solid var(--accent);background:var(--accent);padding:0;cursor:pointer;border-radius:2px;margin:3px}
+.pip.used{background:transparent;border-color:var(--line)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;font-weight:500;font-size:17px;white-space:nowrap;color:var(--mute)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{display:flex;flex-direction:column;gap:14px}
+.sec h2{font:700 13px var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--mute);margin:0 0 6px;display:flex;align-items:center;gap:10px}
+.sec h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.sec h2 .btn{order:2;text-transform:none;letter-spacing:0;font-weight:400}
+.rows{display:flex;flex-direction:column;gap:6px}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;gap:10px;align-items:flex-start}
+.row.dim{opacity:.55}
+.row details{flex:1;min-width:0}
+.row summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.row summary::-webkit-details-marker{display:none}
+.row summary b{font-size:17px}
+.meta{color:var(--mute);font-size:14px}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.tag.c{border-color:var(--accent);color:var(--accent)}
+.desc{margin:6px 0 2px;color:var(--ink);opacity:.9;white-space:pre-wrap;max-width:65ch}
+.rb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.qty{font:700 18px var(--disp);min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+.common{display:flex;flex-wrap:wrap;gap:6px}
+.coins{display:flex;flex-wrap:wrap;gap:10px}
+.coins label{display:flex;align-items:center;gap:6px;color:var(--mute)}
+.coins input{width:80px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.pet{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pethead{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pethead h3{font:700 26px/1 var(--disp);margin:0}
+.grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.ab{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center}
+.ab b{font:700 26px/1 var(--disp);display:block}
+.ab span{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.ab small{color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 2fr;gap:14px}
+.list{display:grid;gap:2px}
+.two .list.sk{grid-template-columns:1fr 1fr;column-gap:14px}
+.li{display:flex;gap:8px;align-items:center;background:none;border:0;padding:3px 4px;cursor:pointer;text-align:left;border-radius:4px}
+.li:hover{background:var(--panel)}
+.li i{width:10px;height:10px;border-radius:50%;border:2px solid var(--mute);flex:none}
+.li.on i{background:var(--accent);border-color:var(--accent)}
+.li b{margin-left:auto;font-variant-numeric:tabular-nums}
+.dollwrap{overflow-x:auto}
+.doll{position:relative;aspect-ratio:6/5;min-width:520px;max-width:780px;margin:0 auto}
+.doll svg{position:absolute;inset:0;width:100%;height:100%}
+.doll .fig{fill:var(--panel);stroke:var(--mute);stroke-width:2.5;stroke-linejoin:round}
+.doll .ln{stroke:var(--line);stroke-width:1.5;fill:none}.doll .ln.on{stroke:var(--accent)}
+.doll .dot{fill:var(--bg);stroke:var(--mute);stroke-width:2}.doll .dot.on{fill:var(--accent);stroke:var(--accent)}
+.slotc{position:absolute;width:29%;transform:translateY(-50%);background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:4px 10px;text-align:left;cursor:pointer;line-height:1.2;min-height:44px}
+.slotc:hover{border-color:var(--accent)}
+.slotc.on{border:1px solid var(--accent)}
+.slotc span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.slotc b{display:block;font-size:15px;overflow-wrap:anywhere}
+.slotc:not(.on) b{font-weight:400;color:var(--mute);font-style:italic}
+textarea.notes{width:100%;min-height:120px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+.empty{color:var(--mute);font-style:italic;padding:4px 2px}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:12px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog form{padding:18px;display:flex;flex-direction:column;gap:12px}
+dialog h3{font:700 28px/1 var(--disp);margin:0}
+.ff{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ff label{display:flex;flex-direction:column;gap:3px;font-size:14px;color:var(--mute)}
+.ff label.w{grid-column:1/-1}
+.ff label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:16px}
+.ff input:not([type=checkbox]),.ff select,.ff textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--ink);width:100%}
+.ff textarea{min-height:90px;resize:vertical}
+.dbtn{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.dbtn .l{margin-right:auto}
+.castopts{display:flex;flex-direction:column;gap:6px}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;display:none;gap:12px;align-items:center;max-width:calc(100vw - 32px);z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#toast.on{display:flex}
+#toast button{background:none;border:1px solid currentColor;border-radius:5px;color:inherit;cursor:pointer;padding:1px 8px;font-weight:700}
+@media (max-width:640px){
+ .hero{grid-template-columns:1fr}.hero h1{font-size:32px}
+ .hero .port{width:150px;min-height:200px;align-self:start}
+ .grid6{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr}
+ .ff{grid-template-columns:1fr}.mv{margin-left:0}
+ .coin{width:36px;height:36px;font-size:20px}.tok span small,.rlog,.mv .meta{display:none}.toks{gap:6px 12px}.trkin{padding:8px 10px;gap:6px}.round{font-size:20px}
+ .row{flex-direction:column}.rb{justify-content:flex-start}
+}
+</style>
+<style>
+body:not([data-edit]) :is(.ed,.skins,[data-act^="edit"],[data-act="newChar"],[data-act="delChar"],.seg:has([data-act="body"]),.port small){display:none!important}
+body:not([data-edit]) :is(.port,.li){pointer-events:none;cursor:default}
+body[data-edit] .top{background:color-mix(in srgb,var(--accent) 14%,var(--bg));border:1px dashed var(--accent);border-radius:8px;padding:6px 8px}
+.xs{display:inline}
+.trk.petturn .trkin{--accent:var(--pet);--accent-ink:var(--pet-ink);background:color-mix(in srgb,var(--pet) 12%,var(--panel))}
+.who{font-size:14px;font-weight:700;color:var(--pet);text-transform:uppercase;letter-spacing:.06em}
+.who span{display:none}
+.hero.off,.strip.off{display:none}
+.mv{flex:1 1 260px;max-width:420px}
+.mvbar{flex:1;min-width:110px;height:24px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden}
+.mvbar i{position:absolute;inset:0 auto 0 0;background:var(--accent);opacity:.55;transition:width .2s}
+.mvbar em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.trkin .mv{flex:1 1 100%;max-width:none}.trkin .trkhead .btn.ghost{order:5;margin-left:0}.trkin .tok{width:48px}}
+.trk.petturn .trkin{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.grp{border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.grp summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:17px}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary::before{content:"+";font-weight:700;color:var(--accent);width:14px;text-align:center}
+.grp[open] summary::before{content:"\2212"}
+.grp summary .meta{margin-left:auto}
+.grp[open] summary{border-bottom:1px solid var(--line)}
+.grp .rows{padding:8px}
+.fx{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fx::before{content:"Active";font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.fx .chip button{background:none;border:0;color:inherit;cursor:pointer;padding:0 0 0 6px;font-weight:700}
+.trkin .fx{order:8;flex:0 0 100%}
+.tok.none{cursor:default;opacity:.4}
+.tok.none .coin{background:transparent;border:2px dotted var(--line);color:var(--mute);box-shadow:none}
+.tok.none span b{color:var(--mute)}
+.trk.petturn{padding-bottom:0}
+.trk.petturn .trkin{box-shadow:none}
+.dock{margin-top:-12px}
+.dock .pet{border:1px solid var(--pet);border-top:0;border-radius:0 0 10px 10px;background:color-mix(in srgb,var(--pet) 6%,var(--panel))}
+.dock .pet .port{border-color:var(--pet);color:var(--pet)}
+.dock .pet .btn.pri{background:var(--pet);border-color:var(--pet);color:var(--pet-ink)}
+.dock [data-act="actor"]{display:none}
+@media (max-width:640px){
+ .xs{display:none}
+ .who{order:0;flex:0 0 100%}
+ .hero{grid-template-columns:112px 1fr;gap:4px 12px;padding:12px;align-items:start}
+ .hero>div{display:contents}
+ .hero .port{width:112px;height:auto;min-height:150px;grid-row:1/span 3;align-self:stretch;font-size:48px}
+ .hero h1{font-size:26px;grid-column:2;align-self:end}
+ .hero .sub{grid-column:2;margin:0;font-size:14px;line-height:1.25}
+ .hero .vit{grid-column:2;display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:6px 12px;margin-top:4px}
+ .hero .stat{min-width:0}.hero .stat b{font-size:19px}.hero .stat span{font-size:10px}
+ .hero .hp,.hero .chips{grid-column:1/-1}
+ .hero .hp{margin-top:8px;flex-wrap:wrap}.hero .hpbar{flex:1 1 100%}.hero .hp input{flex:1 1 56px;width:auto;min-width:56px}.hero .hp .btn{flex:1 1 auto;padding:6px 8px;font-size:16px}
+ .hero .chips{margin-top:4px}
+ .trkin{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px}
+ .trkhead,.toks{display:contents}
+ .round{order:1;font-size:19px;margin:0}
+ .seg{order:2;margin-left:auto;font-size:14px}.seg button{padding:3px 9px}
+ .trkhead>span[style]{order:3;flex:0 0 100%!important;height:0;margin-top:-6px}
+ .tok{order:4;flex-direction:column;gap:1px;width:52px;align-items:center;text-align:center;padding:0}
+ .tok span b{font-size:11px;font-weight:500}
+ .tok.more span small{display:block;font-size:10px;line-height:1}
+ .trkhead .btn.pri{order:5;margin-left:auto}
+ .mv{order:6;margin:0;gap:5px}.mv b{font-size:19px}
+ .trkhead .btn.ghost{order:7;margin-left:auto}
+ .strip{padding:8px 10px;gap:6px 14px}
+ .tabs button{padding:8px 9px;font-size:15px}
+ .row{flex-direction:row;flex-wrap:wrap;padding:7px 9px}.row details{flex:1 1 130px}.rb{justify-content:flex-end;margin-left:auto}
+ .row summary b{font-size:16px}
+ .sec h2{flex-wrap:wrap}
+ #toast{left:12px;right:12px;transform:none;max-width:none;justify-content:space-between}
+}
+</style>
+<div class="wrap" id="app"></div>
+<script src="bodies.js"></script>
+<dialog id="dlg"><form id="dlgForm"></form></dialog>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const rid=()=>Math.random().toString(36).slice(2,10);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const ABIL=['str','dex','con','int','wis','cha'];
+const ABN={str:'Strength',dex:'Dexterity',con:'Constitution',int:'Intelligence',wis:'Wisdom',cha:'Charisma'};
+const SKILLS=[['Acrobatics','dex'],['Animal Handling','wis'],['Arcana','int'],['Athletics','str'],['Deception','cha'],['History','int'],['Insight','wis'],['Intimidation','cha'],['Investigation','int'],['Medicine','wis'],['Nature','int'],['Perception','wis'],['Performance','cha'],['Persuasion','cha'],['Religion','int'],['Sleight of Hand','dex'],['Stealth','dex'],['Survival','wis']];
+const COSTS={action:'Action',bonus:'Bonus action',reaction:'Reaction',free:'No action',long:'Longer than a turn'};
+const COSTOPT=Object.entries(COSTS);
+const CONDS=['Blinded','Charmed','Deafened','Frightened','Grappled','Incapacitated','Invisible','Paralyzed','Poisoned','Prone','Restrained','Stunned','Unconscious','Exhaustion'];
+const COMMON=['Dash','Disengage','Dodge','Help','Hide','Influence','Ready','Search','Study','Utilize'];
+const LVL=['Cantrips','1st level','2nd level','3rd level','4th level','5th level','6th level','7th level','8th level','9th level'];
+const ORD=['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th'];
+const SKINS=[['tide','Tidewater','#d9a441','#0d1f24'],['ember','Ember','#f0803c','#1c1414'],['fey','Feywild','#7fe0b5','#171326'],['vellum','Vellum','#8a2f1f','#ece3cf']];
+const SLOTS=[['head','Head','L',50,345,60],['back','Back / cloak','L',145,312,128],['hands','Hands / arms','L',240,283,250],['main','Main hand','L',335,256,332],['ring1','Ring, left','L',430,262,346],['feet','Feet','L',535,325,556],
+ ['neck','Neck','R',95,360,108],['body','Armor / body','R',190,382,200],['waist','Waist','R',285,388,300],['off','Off hand','R',380,464,332],['ring2','Ring, right','R',475,458,346]];
+const slotLabel=k=>k==='other'?'Equipped':(SLOTS.find(s=>s[0]===k)||[0,'Equipped'])[1];
+const newTurn=()=>({a:0,b:0,r:0,moved:0,atk:0,bsp:'',lsp:''});
+const NOACT=/^(Incapacitated|Paralyzed|Stunned|Unconscious)$/;
+const COMMON_HELP={Dash:'Double your movement this turn.',Disengage:'Your movement provokes no opportunity attacks this turn.',Dodge:'Attacks against you have disadvantage, and you have advantage on Dexterity saves.',Help:'Give an ally advantage on a check or their next attack.',Hide:'Make a Stealth check to become hidden.',Ready:'Set a trigger now and respond to it with your reaction.',Search:'Make a Wisdom check (Insight, Medicine, Perception or Survival) to notice something.',Influence:'Make a Charisma or Wisdom check to change a creature\'s attitude.',Study:'Make an Intelligence check to recall or work something out.',Utilize:'Use a nonmagical object.'};
+const mod=s=>Math.floor(((+s||10)-10)/2);
+const sg=n=>(n>=0?'+':'')+n;
+
+function blank(){return{id:rid(),name:'New character',race:'',cls:'',level:1,background:'',skin:'tide',portrait:'',example:false,
+ hp:{cur:10,max:10,temp:0},ac:10,speed:30,initBonus:0,prof:2,abil:{str:10,dex:10,con:10,int:10,wis:10,cha:10},saves:[],skills:[],spellAbil:'',
+ slots:[0,0,0,0,0,0,0,0,0],slotsUsed:[0,0,0,0,0,0,0,0,0],resources:[],actions:[],spells:[],items:[],coins:{gp:0,sp:0,cp:0},
+ conditions:[],conc:'',effects:[],features:[],notes:'',pets:[],turn:newTurn(),round:0,roundLog:[]}}
+function norm(d){const b=blank();const c=Object.assign(b,d||{});
+ c.hp=Object.assign({cur:10,max:10,temp:0},c.hp);c.abil=Object.assign({str:10,dex:10,con:10,int:10,wis:10,cha:10},c.abil);
+ c.coins=Object.assign({gp:0,sp:0,cp:0},c.coins);c.turn=Object.assign(newTurn(),c.turn);
+ for(const k of['saves','skills','resources','actions','spells','items','conditions','features','pets','roundLog','effects'])if(!Array.isArray(c[k]))c[k]=[];
+ for(const k of['slots','slotsUsed']){if(!Array.isArray(c[k]))c[k]=[];for(let i=0;i<9;i++)c[k][i]=+c[k][i]||0}
+ if(c.conc&&!c.effects.some(e=>e.conc))c.effects.push({id:rid(),name:c.conc,conc:true,rounds:null});
+ c.items.forEach(x=>{if(x.equipped&&!x.slot)x.slot='other';x.equipped=!!x.slot});
+ const fa=x=>{if(x.attack===undefined)x.attack=/to hit/i.test(x.detail||'')};c.actions.forEach(fa);c.pets.forEach(p=>(p.actions||[]).forEach(fa));
+ c.pets.forEach(p=>{p.turn=Object.assign(newTurn(),p.turn);p.hp=Object.assign({cur:1,max:1},p.hp);if(!Array.isArray(p.actions))p.actions=[]});
+ return c}
+
+/* Example character. Stats are made up for the demo. */
+function sample(){const c=blank();Object.assign(c,{name:'Tidewick Greyholt',race:'Human',cls:'Divine Soul Sorcerer',level:4,background:'Sailor',example:true,bodySex:'m',bodySize:'s',
+ hp:{cur:22,max:26,temp:0},ac:13,speed:30,prof:2,abil:{str:8,dex:14,con:14,int:10,wis:12,cha:18},saves:['con','cha'],skills:['Arcana','Athletics','Perception','Persuasion'],spellAbil:'cha',
+ slots:[4,3,0,0,0,0,0,0,0],slotsUsed:[1,0,0,0,0,0,0,0,0],
+ resources:[{id:'sp',name:'Sorcery points',max:4,used:1,reset:'long',desc:'Fuel for metamagic, or convert to and from spell slots.'},{id:'fav',name:'Favored by the Gods',max:1,used:0,reset:'short',desc:'Add 2d4 to a failed save or missed attack.'}],
+ actions:[
+  {id:rid(),name:'Dagger',attack:true,cost:'action',detail:'+4 to hit, 1d4+2 piercing',resId:'',desc:'Finesse, light, thrown (20/60 ft).'},
+  {id:rid(),name:'Light crossbow',attack:true,cost:'action',detail:'+4 to hit, 1d8+2 piercing',resId:'',desc:'Range 80/320 ft. Uses one bolt from inventory.'},
+  {id:rid(),name:'Quickened Spell',cost:'free',detail:'2 sorcery points',resId:'sp',resCost:2,desc:'Cast a spell that takes an action as a bonus action instead. Pick "Bonus action" in the cast window.'},
+  {id:rid(),name:'Create spell slot',cost:'bonus',detail:'2 pts for 1st, 3 pts for 2nd',resId:'',desc:'Turn sorcery points into a slot. Adjust the points and slot diamonds by hand.'},
+  {id:rid(),name:'Favored by the Gods',cost:'free',detail:'+2d4 to the roll',resId:'fav',desc:'When you fail a saving throw or miss with an attack, add 2d4 to the total.'},
+  {id:rid(),name:'Opportunity attack',cost:'reaction',detail:'Dagger: +4, 1d4+2',resId:'',desc:'When a creature you can see leaves your reach.'}],
+ spells:[
+  {id:rid(),name:'Fire Bolt',level:0,cost:'action',range:'120 ft',duration:'Instant',detail:'+6 to hit, 1d10 fire',conc:false,ritual:false,prepared:true,desc:'Ranged spell attack. Unattended flammable objects ignite.'},
+  {id:rid(),name:'Sacred Flame',level:0,cost:'action',range:'60 ft',duration:'Instant',detail:'Dex save DC 14, 1d8 radiant',conc:false,ritual:false,prepared:true,desc:'The target gets no benefit from cover on this save.'},
+  {id:rid(),name:'Ray of Frost',level:0,cost:'action',range:'60 ft',duration:'Instant',detail:'+6 to hit, 1d8 cold',conc:false,ritual:false,prepared:true,desc:'On a hit, the target loses 10 ft of speed until your next turn.'},
+  {id:rid(),name:'Mage Hand',level:0,cost:'action',range:'30 ft',duration:'1 minute',detail:'',conc:false,ritual:false,prepared:true,desc:'A spectral hand that can carry up to 10 lb, open doors and containers, and fetch things.'},
+  {id:rid(),name:'Light',level:0,cost:'action',range:'Touch',duration:'1 hour',detail:'',conc:false,ritual:false,prepared:true,desc:'An object sheds bright light for 20 ft and dim light for 20 more.'},
+  {id:rid(),name:'Cure Wounds',level:1,cost:'action',range:'Touch',duration:'Instant',detail:'Heal 1d8+4, +1d8 per slot level above 1st',conc:false,ritual:false,prepared:true,desc:'No effect on undead or constructs.'},
+  {id:rid(),name:'Bless',level:1,cost:'action',range:'30 ft',duration:'1 minute',detail:'Up to 3 creatures add 1d4 to attacks and saves',conc:true,ritual:false,prepared:true,desc:'One more creature per slot level above 1st.'},
+  {id:rid(),name:'Shield',level:1,cost:'reaction',range:'Self',duration:'1 round',detail:'+5 AC until your next turn',conc:false,ritual:false,prepared:true,desc:'Cast when you are hit by an attack or targeted by Magic Missile. Includes the triggering attack.'},
+  {id:rid(),name:'Magic Missile',level:1,cost:'action',range:'120 ft',duration:'Instant',detail:'3 darts, 1d4+1 force each',conc:false,ritual:false,prepared:true,desc:'Darts hit automatically. One more dart per slot level above 1st.'},
+  {id:rid(),name:'Misty Step',level:2,cost:'bonus',range:'Self',duration:'Instant',detail:'Teleport 30 ft',conc:false,ritual:false,prepared:true,desc:'Teleport to an unoccupied space you can see.'},
+  {id:rid(),name:'Hold Person',level:2,cost:'action',range:'60 ft',duration:'1 minute',detail:'Wis save DC 14 or paralyzed',conc:true,ritual:false,prepared:true,desc:'A humanoid repeats the save at the end of each of its turns. One more target per slot level above 2nd.'}],
+ items:[
+  {id:rid(),name:'Potion of Healing',qty:2,consumable:true,cost:'bonus',equipped:false,desc:'Regain 2d4+2 hit points.'},
+  {id:rid(),name:'Crossbow bolts',qty:18,consumable:true,cost:'free',equipped:false,desc:'Ammunition for the light crossbow.'},
+  {id:rid(),name:'Rations',qty:5,consumable:true,cost:'long',equipped:false,desc:'One day of food.'},
+  {id:rid(),name:'Light crossbow',qty:1,consumable:false,cost:'action',equipped:true,slot:'main',desc:''},
+  {id:rid(),name:'Dagger',qty:2,consumable:false,cost:'action',equipped:true,slot:'off',desc:''},
+  {id:rid(),name:'Component pouch',qty:1,consumable:false,cost:'action',equipped:true,slot:'waist',desc:'Holds material components that have no listed cost.'},
+  {id:rid(),name:'Oilskin sea coat',qty:1,consumable:false,cost:'action',equipped:true,slot:'body',desc:'No armor value. Keeps the spray off.'},
+  {id:rid(),name:'Sea boots',qty:1,consumable:false,cost:'action',equipped:true,slot:'feet',desc:''},
+  {id:rid(),name:'Lucky gull feather',qty:1,consumable:false,cost:'action',equipped:true,slot:'other',desc:'Tucked in a hatband he does not own yet.'},
+  {id:rid(),name:'Silk rope',qty:1,consumable:false,cost:'action',equipped:false,desc:'50 ft.'}],
+ coins:{gp:48,sp:5,cp:0},conc:'Bless',effects:[{id:'fx1',name:'Bless',conc:true,rounds:8}],
+ features:[{id:rid(),name:'Divine Magic',desc:'Learn spells from the cleric list as well as the sorcerer list. Cure Wounds comes free from your affinity.'},{id:rid(),name:'Metamagic',desc:'Quickened Spell and Twinned Spell.'},{id:rid(),name:'Font of Magic',desc:'Sorcery points equal to your sorcerer level.'}],
+ notes:'Saltmarsh. Ask the harbormaster about the lights seen at the old house on the cliff.',
+ pets:[{id:rid(),name:'Pickle',kind:'River otter',portrait:'',hp:{cur:5,max:5},ac:12,speed:30,desc:'Swim 30 ft. Keen smell. Will steal anything shiny.',turn:newTurn(),
+  actions:[{id:rid(),name:'Bite',cost:'action',detail:'+4 to hit, 1 piercing',desc:''},{id:rid(),name:'Help',cost:'action',detail:'Give an ally advantage',desc:'Distract a foe within 5 ft so an ally has advantage on their next attack against it.'},{id:rid(),name:'Fetch',cost:'action',detail:'Grab a small object',desc:'Retrieve an unattended object weighing 2 lb or less.'}]}]});
+ return c}
+
+/* ---------- state ---------- */
+let chars=[sample()],curId=chars[0].id,col=null,undoState=null;
+const ui={tab:'actions',actor:'pc',hpAmt:'',open:new Set(),flip:'',sync:'connecting',portTarget:'pc'};
+const cur=()=>chars.find(c=>c.id===curId)||chars[0];
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+/* ---------- saving ---------- */
+const SYNC={connecting:'Connecting to cloud save',cloud:'Saved to cloud',saving:'Saving',local:'Saved on this device only',error:'Cloud save failed. Changes kept on this device'};
+function setSync(s){ui.sync=s;const el=$('#sync');if(el){el.dataset.s=s;el.textContent=SYNC[s]}}
+let saveTimer=0,saving=false;const dirty=new Set();
+function localSave(){lsSet('turnwise.chars',JSON.stringify(chars))}
+function save(id){dirty.add(id||cur().id);if(col){setSync('saving');clearTimeout(saveTimer);saveTimer=setTimeout(flush,700)}else{localSave();if(ui.sync!=='connecting')setSync('local')}}
+async function flush(){if(!col||saving)return;saving=true;let ok=true;
+ while(dirty.size&&ok){const id=dirty.values().next().value;dirty.delete(id);const c=chars.find(x=>x.id===id);if(!c)continue;
+  try{await col.doc('c_'+id).set(clone(c))}catch(e){ok=false;dirty.add(id);localSave();setSync('error')}}
+ saving=false;if(ok){if(dirty.size)flush();else setSync('cloud')}}
+
+function toast(msg,undo){const t=$('#toast');$('#toastMsg').textContent=msg;$('#toastUndo').hidden=!undo;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),undo?7000:4500)}
+function mut(label,fn){const c=cur(),prev=JSON.stringify(c);const r=fn(c);if(r===false)return false;if(typeof r==='string')label=r;
+ c.example=c.example&&false;undoState={id:c.id,prev};render();save(c.id);if(label)toast(label,true);return true}
+function quiet(fn){const c=cur();fn(c);save(c.id)}
+
+/* ---------- rules helpers ---------- */
+const actors=c=>[{id:'pc',name:c.name.split(' ')[0]||'Character',speed:c.speed,turn:c.turn},...c.pets.map(p=>({id:p.id,name:p.name,speed:p.speed,turn:p.turn}))];
+const actor=c=>actors(c).find(a=>a.id===ui.actor)||actors(c)[0];
+function trySpend(c,aid,cost,atk){const a=actors(c).find(x=>x.id===aid);const k={action:'a',bonus:'b',reaction:'r'}[cost];if(!a||!k)return null;
+ if(k==='a'&&atk&&a.turn.a&&a.turn.atk>0){a.turn.atk--;ui.actor=aid;return null}
+ if(a.turn[k])return `${a.name}'s ${COSTS[cost].toLowerCase()} is already spent this round. Tap its coin to free it.`;a.turn[k]=1;
+ if(k==='a')a.turn.atk=atk?Math.max(0,(+((aid==='pc'?c:c.pets.find(p=>p.id===aid))||{}).attacks||1)-1):0;ui.flip=aid+k;ui.actor=aid;return null}
+function log(c,t){c.roundLog.push(t);if(c.roundLog.length>12)c.roundLog.shift()}
+const costNote=cost=>cost==='action'||cost==='bonus'||cost==='reaction'?` (${COSTS[cost].toLowerCase()})`:'';
+function durRounds(d){d=String(d||'').toLowerCase();if(!d||/instant/.test(d))return 0;const m=d.match(/(\d+)\s*(round|min|hour|day)/);if(!m)return null;const n=+m[1];return m[2]==='round'?n:m[2]==='min'?n*10:m[2]==='hour'?n*600:n*14400}
+function spellStats(c){if(!c.spellAbil)return null;const m=mod(c.abil[c.spellAbil]);return{dc:8+c.prof+m,atk:c.prof+m}}
+
+/* ---------- render ---------- */
+function pips(max,used,act,id,name){let h='<span class="pips">';for(let i=0;i<max;i++){const u=i>=max-used;h+=`<button type="button" class="pip${u?' used':''}" data-act="${act}" data-id="${esc(id)}" data-arg="${u?'restore':'use'}" aria-label="${esc(name)}: ${u?'restore one':'spend one'}"></button>`}return h+'</span>'}
+function portrait(src,name,target,small){return `<button type="button" class="port${small?' s':''}" data-act="portrait" data-id="${esc(target)}" aria-label="Change picture for ${esc(name)}">${src?`<img src="${esc(src)}" alt="">`:esc((name||'?').trim()[0]||'?')}<small>Change</small></button>`}
+function det(oid,sum,desc,right,cls){return `<div class="row${cls||''}"><details data-oid="${esc(oid)}"${ui.open.has(oid)?' open':''}><summary>${sum}</summary>${desc?`<div class="desc">${esc(desc)}</div>`:'<div class="desc meta">No description yet.</div>'}</details><div class="rb">${right}</div></div>`}
+
+function render(){const c=cur();document.body.dataset.skin=c.skin||'tide';if(ui.edit)document.body.dataset.edit='1';else delete document.body.dataset.edit;ui.actor=actor(c).id;
+ const st=spellStats(c),ratio=c.hp.max?c.hp.cur/c.hp.max:0,a=actor(c),left=Math.max(0,(+a.speed||0)-a.turn.moved);
+ let h=`<div class="top"><select id="charSel" aria-label="Character">${chars.map(x=>`<option value="${esc(x.id)}"${x.id===c.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+ <button class="btn sm" data-act="newChar">New character</button><span id="sync" data-s="${ui.sync}">${SYNC[ui.sync]}</span><span class="sp"></span>
+ <span class="skins">${SKINS.map(s=>`<button type="button" class="skin${c.skin===s[0]?' on':''}" style="background:linear-gradient(135deg,${s[3]} 50%,${s[2]} 50%)" data-act="skin" data-id="${s[0]}" title="${s[1]} theme" aria-label="${s[1]} theme"></button>`).join('')}</span>
+ <button class="btn sm" data-act="rest" data-id="short">Short rest</button><button class="btn sm" data-act="rest" data-id="long">Long rest</button><button class="btn sm" data-act="editChar">Character details</button><button class="btn sm${ui.edit?' pri':''}" data-act="toggleEdit" aria-pressed="${ui.edit?'true':'false'}">${ui.edit?'Done editing':'Edit'}</button></div>`;
+ if(c.example)h+=`<div class="note"><span><b>Example character.</b> The stats, spells and otter are made up so you can try everything. Edit them, or start a new character.</span><button class="btn sm" data-act="dismissExample">Keep as mine</button></div>`;
+ h+=`<section class="hero${a.id!=='pc'?' off':''}">${portrait(c.portrait,c.name,'pc')}<div><h1>${esc(c.name)}</h1>
+ <div class="sub">${esc([c.race,c.cls,'level '+c.level].filter(Boolean).join(' · '))}${c.background?' · '+esc(c.background):''}</div>
+ <div class="vit"><div class="stat"><b>${c.ac}</b><span>Armor</span></div><div class="stat"><b>${sg(mod(c.abil.dex)+(+c.initBonus||0))}</b><span>Initiative</span></div><div class="stat"><b>${c.speed}</b><span>Speed</span></div><div class="stat"><b>${sg(c.prof)}</b><span>Prof.</span></div>
+ ${st?`<div class="stat"><b>${st.dc}</b><span>Spell DC</span></div><div class="stat"><b>${sg(st.atk)}</b><span>Spell atk</span></div>`:''}</div>
+ <div class="hp"><div class="hpbar" role="img" aria-label="Hit points ${c.hp.cur} of ${c.hp.max}"><i class="${ratio<=.25?'low':ratio<=.5?'mid':''}" style="width:${Math.min(100,ratio*100)}%"></i><em>${c.hp.cur} / ${c.hp.max} HP${c.hp.temp?` +${c.hp.temp} temp`:''}</em></div>
+ <input id="hpAmt" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Hit point amount" value="${esc(ui.hpAmt)}">
+ <button class="btn sm" data-act="hp" data-id="dmg">Damage</button><button class="btn sm" data-act="hp" data-id="heal">Heal</button><button class="btn sm" data-act="hp" data-id="temp">Temp</button></div>
+ <div class="chips">
+ ${c.conditions.map(n=>`<button type="button" class="chip on" data-act="cond" data-id="${esc(n)}" title="Remove">${esc(n)} ×</button>`).join('')}
+ <select id="condAdd" class="chip" aria-label="Add condition"><option value="">+ Condition</option>${CONDS.filter(n=>!c.conditions.includes(n)).map(n=>`<option>${n}</option>`).join('')}</select></div></div></section>`;
+ /* round tracker */
+ const tk=(k,L,name)=>{if(k!=='a'&&!hasOpts(c,a.id,k))return `<span class="tok none"><span class="coin">${L}</span><span><b>${name}</b><small>None available</small></span></span>`;const more=k==='a'&&a.turn.a&&a.turn.atk>0,sp=a.turn[k]&&!more;return `<button type="button" class="tok${sp?' spent':''}${more?' more':''}${ui.flip===a.id+k?' flip':''}" data-act="tok" data-id="${k}" aria-haspopup="dialog"><span class="coin">${L}</span><span><b>${name}</b><small>${more?`${a.turn.atk} more attack${a.turn.atk>1?'s':''}`:sp?'Spent':'See options'}</small></span></button>`};
+ const acts=actors(c);
+ h+=`<section class="trk${a.id!=='pc'?' petturn':''}"><div class="trkin">${a.id!=='pc'?(p=>p?`<div class="who">Companion turn: ${esc(p.name)} <span>· ${esc(p.kind||'Companion')} · ${p.hp.cur}/${p.hp.max} HP · Armor ${p.ac}</span></div>`:'')(c.pets.find(p=>p.id===a.id)):''}<div class="trkhead"><span class="round">${c.round?'Round '+c.round:'Out of combat'}</span>
+ ${acts.length>1?`<span class="seg" role="group" aria-label="Whose turn">${acts.map(x=>`<button type="button" class="${x.id===a.id?'on':''}" data-act="actor" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</span>`:''}
+ <span style="flex:1"></span>${c.round?`<button class="btn pri" data-act="nextRound">Next round</button><button class="btn sm ghost" data-act="endCombat">End<span class="xs"> combat</span></button>`:`<button class="btn pri" data-act="nextRound">Start combat</button>`}</div>
+ <div class="toks">${tk('a','A','Action')}${tk('b','B','Bonus<span class="xs"> action</span>')}${tk('r','R','Reaction')}
+ <div class="mv"><button class="btn sm" data-act="move" data-id="5"${left<5?' disabled':''} aria-label="Move 5 feet">− 5 ft</button><div class="mvbar" role="img" aria-label="${left} feet of movement left"><i style="width:${left/Math.max(1,+a.speed||0,left)*100}%"></i><em>${left} ft of movement left</em></div><button class="btn sm" data-act="move" data-id="-5"${a.turn.moved<=(a.turn.moved<0?-(+a.speed||0):0)?' disabled':''} aria-label="Take back 5 feet">+ 5 ft</button></div></div>
+ ${a.id==='pc'&&c.effects.length?`<div class="fx">${c.effects.map(e=>`<span class="chip${e.conc?' conc':''}" style="cursor:default">${esc(e.name)}${e.conc?' · concentration':''}${e.rounds!=null?' · '+(e.rounds<=20?e.rounds+(e.rounds===1?' round':' rounds'):Math.round(e.rounds/10)+' min')+' left':''}<button type="button" data-act="endEffect" data-id="${esc(e.id)}" aria-label="End ${esc(e.name)}">×</button></span>`).join('')}</div>`:''}<div class="rlog">${c.roundLog.length?'This round: '+esc(c.roundLog.join(' · ')):'Nothing used yet this round. Use an ability, cast a spell or tap a coin.'}</div></div></section>`;
+ /* resources strip */
+ const sl=c.slots.map((m,i)=>m>0?`<div class="pool"><span>${ORD[i+1]} slots</span>${pips(m,Math.min(m,c.slotsUsed[i]),'slot',i,ORD[i+1]+' level slot')}</div>`:'').join('');
+ const rs=c.resources.map(r=>`<div class="pool"><span>${esc(r.name)}</span>${r.max<=12?pips(r.max,Math.min(r.max,r.used),'res',r.id,r.name):`<button class="btn sm" data-act="res" data-id="${esc(r.id)}" data-arg="use">−</button><b>${r.max-r.used}/${r.max}</b><button class="btn sm" data-act="res" data-id="${esc(r.id)}" data-arg="restore">+</button>`}<button class="btn sm ghost" data-act="editRes" data-id="${esc(r.id)}" aria-label="Edit ${esc(r.name)}">Edit</button></div>`).join('');
+ if(a.id!=='pc'){const p=c.pets.find(p=>p.id===a.id);if(p)h+=`<div class="dock">${petCard(p)}</div><div><button class="btn" data-act="actor" data-id="pc">Back to ${esc(c.name)}</button></div>`}
+ h+=`<section class="strip${a.id!=='pc'?' off':''}">${sl}${rs}${!sl&&!rs?'<span class="empty">No spell slots or resources yet.</span>':''}<span style="flex:1"></span><button class="btn sm ghost" data-act="editSlots">Spell slots</button><button class="btn sm ghost" data-act="editRes">Add resource</button></section>`;
+ const tabs=[['actions','Actions'],['spells','Spellbook'],['items','Inventory'],['gear','Equipped'],['pets','Companions'+(c.pets.length?` (${c.pets.length})`:'')],['sheet','Sheet']];
+ if(a.id==='pc')h+=`<nav class="tabs" role="tablist">${tabs.map(t=>`<button type="button" role="tab" aria-selected="${ui.tab===t[0]}" class="${ui.tab===t[0]?'on':''}" data-act="tab" data-id="${t[0]}">${t[1]}</button>`).join('')}</nav><div class="panel">${({actions:tabActions,spells:tabSpells,items:tabItems,gear:tabGear,pets:tabPets,sheet:tabSheet}[ui.tab]||tabActions)(c)}</div>`;
+ $('#app').innerHTML=h;ui.flip=''}
+
+function tabActions(c){let h='';
+ for(const[k,L]of COSTOPT){const list=c.actions.filter(x=>(x.cost||'action')===k);if(!list.length&&k!=='action')continue;
+  h+=`<div class="sec"><h2>${k==='free'?'No action needed':k==='long'?L:L+'s'}${k==='action'?'<button class="btn sm" data-act="editAction">Add ability</button>':''}</h2><div class="rows">`;
+  h+=list.map(x=>{const r=c.resources.find(r=>r.id===x.resId);return det('ac_'+x.id,`<b>${esc(x.name)}</b><span class="meta">${esc(x.detail)}</span>${r?`<span class="tag c">${esc(r.name)} ${r.max-r.used}/${r.max}</span>`:''}`,x.desc,`<button class="btn pri sm" data-act="useAction" data-id="${esc(x.id)}">Use</button><button class="btn sm ghost" data-act="editAction" data-id="${esc(x.id)}">Edit</button>`)}).join('')||'<div class="empty">Nothing here yet.</div>';
+  h+='</div>';if(k==='action')h+=`<div class="common" style="margin-top:8px">${COMMON.map(n=>`<button class="btn sm" data-act="common" data-id="${n}">${n}</button>`).join('')}</div>`;h+='</div>'}
+ return h}
+
+function tabSpells(c){const st=spellStats(c);let h=`<div class="sec"><h2>${st?`Spell save DC ${st.dc} · attack ${sg(st.atk)}`:'Spells'}<button class="btn sm" data-act="editSpell">Add spell</button></h2></div>`;
+ if(!c.spells.length)return h+'<div class="empty">The spellbook is empty. Add a spell to cast it from here.</div>';
+ for(let L=0;L<=9;L++){const list=c.spells.filter(s=>(+s.level||0)===L);if(!list.length)continue;
+  const m=L?c.slots[L-1]:0,u=L?c.slotsUsed[L-1]:0;
+  h+=`<div class="sec"><h2>${LVL[L]}${L?` · ${Math.max(0,m-u)} of ${m} slots left`:''}</h2><div class="rows">`+list.map(s=>det('sp_'+s.id,
+   `<b>${esc(s.name)}</b><span class="tag">${esc(COSTS[s.cost]||'Action')}</span>${s.conc?'<span class="tag c">Concentration</span>':''}${s.ritual?'<span class="tag">Ritual</span>':''}<span class="meta">${esc([s.range,s.duration].filter(Boolean).join(' · '))}</span>${s.detail?`<span class="meta">${esc(s.detail)}</span>`:''}`,
+   s.desc,`<button class="btn pri sm" data-act="cast" data-id="${esc(s.id)}"${s.prepared===false?' disabled title="Not prepared"':''}>Cast</button><button class="btn sm ghost" data-act="editSpell" data-id="${esc(s.id)}">Edit</button>`,s.prepared===false?' dim':'')).join('')+'</div></div>'}
+ return h}
+
+function tabItems(c){const row=x=>det('it_'+x.id,`<b>${esc(x.name)}</b>${x.slot?`<span class="tag c">${esc(slotLabel(x.slot))}</span>`:''}`,x.desc,
+  `<button class="btn sm" data-act="itemQty" data-id="${esc(x.id)}" data-arg="-1" aria-label="One fewer ${esc(x.name)}">−</button><span class="qty">${+x.qty||0}</span><button class="btn sm" data-act="itemQty" data-id="${esc(x.id)}" data-arg="1" aria-label="One more ${esc(x.name)}">+</button>${x.consumable?`<button class="btn pri sm" data-act="useItem" data-id="${esc(x.id)}"${(+x.qty||0)<1?' disabled':''}>Use</button>`:`<button class="btn sm${x.slot?'':' pri'}" data-act="equipItem" data-id="${esc(x.id)}">${x.slot?'Unequip':'Equip'}</button>`}<button class="btn sm ghost" data-act="editItem" data-id="${esc(x.id)}">Edit</button>`,(x.consumable&&(+x.qty||0)<1)?' dim':'');
+ const con=c.items.filter(x=>x.consumable),gear=c.items.filter(x=>!x.consumable);
+ return `<div class="sec"><h2>Coin</h2><div class="coins" style="align-items:flex-end;gap:10px 18px"><div class="vit">${[['gp','Gold'],['sp','Silver'],['cp','Copper']].map(([k,L])=>`<div class="stat"><b>${+c.coins[k]||0}</b><span>${L}</span></div>`).join('')}</div>
+ <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><input type="number" min="0" step="1" inputmode="numeric" id="coinAmt" placeholder="0" aria-label="Coin amount"><select id="coinType" aria-label="Coin type" style="background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 6px">${[['100','gold'],['10','silver'],['1','copper']].map(([v,L])=>`<option value="${v}"${(ui.coinType||'100')===v?' selected':''}>${L}</option>`).join('')}</select><button class="btn sm pri" data-act="coin" data-id="add">Add</button><button class="btn sm" data-act="coin" data-id="spend">Spend</button></div></div><div class="meta" style="margin-top:6px">The purse converts by itself: 10 copper to a silver, 10 silver to a gold.</div></div>
+ <div class="sec"><h2>Consumables<button class="btn sm" data-act="editItem" data-arg="con">Add consumable</button></h2><div class="rows">${con.map(row).join('')||'<div class="empty">No consumables.</div>'}</div></div>
+ <div class="sec"><h2>Gear<button class="btn sm" data-act="editItem">Add item</button></h2><div class="rows">${gear.map(row).join('')||'<div class="empty">No gear.</div>'}</div></div>`}
+
+function bodyShape(sex,size){const f=sex==='f',i={s:0,m:1,l:2}[size]??1,pick=(m,w)=>(f?w:m)[i];
+ const sh=pick([54,62,72],[46,52,60]),wa=pick([36,44,58],[29,35,50]),hip=pick([42,52,64],[45,54,68]),at=pick([13,16,20],[11,13,17]),ah=pick([10,12,15],[9,10,13]),cx=i===2?36:32,hx=sh+40,nk=f?10:12;
+ const R=[[nk,102],[sh,122],[hx-2,300],[hx+6,325],[hx,348],[hx-14,346],[hx-2-at,300],[sh-6,170],[wa,f?245:290],[hip,320],[cx+ah,540],[cx+ah+16,566],[cx-ah-4,566],[cx-ah,540],[0,345]];
+ const ax=Math.round(sh+(hx-2-sh)*128/178-at/2);
+ return{R,A:{back:[360-(sh-14),128],hands:[360-ax,250],main:[360-hx-2,332],ring1:[360-hx+4,346],feet:[360-cx-3,556],waist:[Math.round(360+wa*.64),300],off:[360+hx+2,332],ring2:[360+hx-4,346]}}}
+function newBody(c){const W=window.BODIES;if(!W)return null;const b=W[c.bodySex==='f'?'f':'m'],k={s:.62,m:.8,l:1}[c.bodySize]||.8,s=548*k/b.bb[3],tx=360-b.cx*s,ty=300-(b.bb[1]+b.bb[3]/2)*s,A={};
+ for(const key in b.a)A[key]=[Math.round(tx+b.a[key][0]*s),Math.round(ty+b.a[key][1]*s)];
+ const[hx,hy]=A.head,r=Math.round(b.hr*s);
+ return{A,svg:`<g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${s.toFixed(4)})">${b.d.map(d=>`<path class="fig" vector-effect="non-scaling-stroke" d="${d}"/>`).join('')}</g>`}}
+function wear(c,it){it.equipped=!!it.slot;if(it.slot&&it.slot!=='other')c.items.forEach(i=>{if(i!==it&&i.slot===it.slot){i.slot='';i.equipped=false}})}
+function tabGear(c){const B=bodyShape(c.bodySex,c.bodySize),N=newBody(c),R=(N&&(B.A=N.A),B.R),bsx=c.bodySex==='f'?'f':'m',bsz=c.bodySize||'m';
+ const d='M'+R.map(p=>(360+p[0])+' '+p[1]).join('L')+'L'+R.slice(0,-1).reverse().map(p=>(360-p[0])+' '+p[1]).join('L')+'Z';
+ const by=k=>c.items.find(i=>i.slot===k);let lines='',dots='',cards='';
+ for(const[k,L,side,y,px0,py0]of SLOTS){const[px,py]=B.A[k]||[px0,py0],it=by(k),on=it?' on':'';
+  lines+=`<path class="ln${on}" d="M${side==='L'?209:511} ${y}L${px} ${py}"/>`;dots+=`<circle class="dot${on}" cx="${px}" cy="${py}" r="5"/>`;
+  cards+=`<button type="button" class="slotc${on}" style="top:${y/6}%;${side==='L'?'left:0':'right:0'}" data-act="pickSlot" data-id="${k}"><span>${L}</span><b>${it?esc(it.name):'Empty'}</b></button>`}
+ const other=c.items.filter(i=>i.slot==='other');
+ return `<div class="sec"><h2>Equipped on ${esc(c.name)}</h2><div class="meta" style="margin-bottom:8px">Tap a spot to equip, swap or remove gear.</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="seg" style="margin:0" role="group" aria-label="Body">${[['m','Male'],['f','Female']].map(([v,L])=>`<button type="button" class="${bsx===v?'on':''}" data-act="body" data-id="bodySex" data-arg="${v}">${L}</button>`).join('')}</span><span class="seg" style="margin:0" role="group" aria-label="Size category">${[['s','Small'],['m','Medium'],['l','Large']].map(([v,L])=>`<button type="button" class="${bsz===v?'on':''}" data-act="body" data-id="bodySize" data-arg="${v}">${L}</button>`).join('')}</span></div>
+ <div class="dollwrap"><div class="doll"><svg viewBox="0 0 720 600" aria-hidden="true"><defs><clipPath id="hd"><circle cx="360" cy="64" r="36"/></clipPath></defs>
+ ${N?N.svg:''}<g${N?' display="none"':''}><path class="fig" d="${d}"/>${c.portrait?`<image href="${esc(c.portrait)}" x="324" y="28" width="72" height="72" clip-path="url(#hd)" preserveAspectRatio="xMidYMid slice"/><circle cx="360" cy="64" r="36" fill="none" stroke="var(--accent)" stroke-width="2.5"/>`:'<circle class="fig" cx="360" cy="64" r="36"/>'}</g>
+ ${lines}${dots}</svg>${cards}</div></div></div>
+ <div class="sec"><h2>Equipped, no body slot</h2><div class="rows">${other.map(x=>det('it_'+x.id,`<b>${esc(x.name)}</b>`,x.desc,`<button class="btn sm ghost" data-act="editItem" data-id="${esc(x.id)}">Edit</button>`)).join('')||'<div class="empty">Nothing. Items marked equipped without a body slot show up here.</div>'}</div></div>`}
+
+function tabPets(c){let h=`<div class="sec"><h2>Pets and companions<button class="btn sm" data-act="editPet">Add companion</button></h2></div>`;
+ if(!c.pets.length)return h+'<div class="empty">No companions yet. Add a familiar, mount, beast or sidekick and it gets its own hit points, actions and turn.</div>';
+ return h+c.pets.map(petCard).join('')}
+function petCard(p){const r=p.hp.max?p.hp.cur/p.hp.max:0;return `<article class="pet"><div class="pethead">${portrait(p.portrait,p.name,p.id,true)}<div><h3>${esc(p.name)}</h3><div class="meta">${esc(p.kind||'Companion')}</div></div>
+ <div class="stat"><b>${p.ac}</b><span>Armor</span></div><div class="stat"><b>${p.speed}</b><span>Speed</span></div><span style="flex:1"></span>
+ <button class="btn sm" data-act="actor" data-id="${esc(p.id)}">Show turn</button><button class="btn sm ghost" data-act="editPet" data-id="${esc(p.id)}">Edit</button></div>
+ <div class="hp" style="margin:0"><div class="hpbar"><i class="${r<=.25?'low':r<=.5?'mid':''}" style="width:${Math.min(100,r*100)}%"></i><em>${p.hp.cur} / ${p.hp.max} HP</em></div>
+ ${[-5,-1,1,5].map(n=>`<button class="btn sm" data-act="petHp" data-id="${esc(p.id)}" data-arg="${n}">${n>0?'+'+n:'−'+(-n)}</button>`).join('')}</div>
+ ${p.desc?`<div class="desc" style="margin:0">${esc(p.desc)}</div>`:''}
+ <div class="sec"><h2>${esc(p.name)}'s actions<button class="btn sm" data-act="editPetAction" data-id="${esc(p.id)}">Add action</button></h2><div class="rows">${p.actions.map(x=>det('pa_'+x.id,`<b>${esc(x.name)}</b><span class="tag">${esc(COSTS[x.cost]||'Action')}</span><span class="meta">${esc(x.detail)}</span>`,x.desc,`<button class="btn pri sm" data-act="usePetAction" data-id="${esc(p.id)}" data-arg="${esc(x.id)}">Use</button><button class="btn sm ghost" data-act="editPetAction" data-id="${esc(p.id)}" data-arg="${esc(x.id)}">Edit</button>`)).join('')||'<div class="empty">No actions yet.</div>'}</div></div></article>`}
+
+function tabSheet(c){return `<div class="sec"><h2>Abilities</h2><div class="grid6">${ABIL.map(k=>`<div class="ab"><span>${k}</span><b>${sg(mod(c.abil[k]))}</b><small>${c.abil[k]}</small></div>`).join('')}</div></div>
+ <div class="two"><div class="sec"><h2>Saving throws<span class="ed">&nbsp;(tap to mark proficient)</span></h2><div class="list">${ABIL.map(k=>{const on=c.saves.includes(k);return `<button type="button" class="li${on?' on':''}" data-act="save" data-id="${k}" aria-pressed="${on}"><i></i>${ABN[k]}<b>${sg(mod(c.abil[k])+(on?c.prof:0))}</b></button>`}).join('')}</div></div>
+ <div class="sec"><h2>Skills<span class="ed">&nbsp;(tap to mark proficient)</span></h2><div class="list sk">${SKILLS.map(([n,k])=>{const on=c.skills.includes(n);return `<button type="button" class="li${on?' on':''}" data-act="skill" data-id="${n}" aria-pressed="${on}"><i></i>${n} <span class="meta">${k}</span><b>${sg(mod(c.abil[k])+(on?c.prof:0))}</b></button>`}).join('')}</div></div></div>
+ <div class="sec"><h2>Features and traits<button class="btn sm" data-act="editFeature">Add feature</button></h2><div class="rows">${c.features.map(f=>det('ft_'+f.id,`<b>${esc(f.name)}</b>`,f.desc,`<button class="btn sm ghost" data-act="editFeature" data-id="${esc(f.id)}">Edit</button>`)).join('')||'<div class="empty">No features yet.</div>'}</div></div>
+ <div class="sec"><h2>Notes</h2><textarea class="notes" id="notes" aria-label="Notes">${esc(c.notes)}</textarea></div>
+ <div class="sec ed"><h2>Danger zone</h2><button class="btn danger" data-act="delChar">Delete ${esc(c.name)}</button></div>`}
+
+/* ---------- dialog ---------- */
+let dlgCb=null;
+function openForm({title,message,fields=[],values={},onSave,onDelete,saveLabel='Save'}){
+ const f=fields.map(x=>{const v=values[x.k],id='f_'+x.k;
+  if(x.t==='check')return `<label class="ck"><input type="checkbox" id="${id}"${v?' checked':''}>${esc(x.l)}</label>`;
+  if(x.t==='select')return `<label>${esc(x.l)}<select id="${id}">${x.o.map(([ov,ol])=>`<option value="${esc(ov)}"${String(v??'')===String(ov)?' selected':''}>${esc(ol)}</option>`).join('')}</select></label>`;
+  if(x.t==='textarea')return `<label class="w">${esc(x.l)}<textarea id="${id}">${esc(v)}</textarea></label>`;
+  return `<label${x.w?' class="w"':''}>${esc(x.l)}<input id="${id}" type="${x.t==='number'?'number':'text'}" value="${esc(v??(x.t==='number'?0:''))}"${x.req?' required':''}></label>`}).join('');
+ $('#dlgForm').innerHTML=`<h3>${esc(title)}</h3>${message?`<p style="margin:0">${esc(message)}</p>`:''}${f?`<div class="ff">${f}</div>`:''}<div class="dbtn">${onDelete?'<button type="button" class="btn danger l" data-dlg="delete">Delete</button>':''}<button type="button" class="btn" data-dlg="cancel">Cancel</button><button type="submit" class="btn pri">${esc(saveLabel)}</button></div>`;
+ dlgCb={fields,onSave,onDelete};$('#dlg').showModal()}
+function closeDlg(){dlgCb=null;if($('#dlg').open)$('#dlg').close()}
+$('#dlgForm').addEventListener('submit',e=>{e.preventDefault();if(!dlgCb||!dlgCb.onSave)return;const v={};
+ for(const x of dlgCb.fields){const el=$('#f_'+x.k);v[x.k]=x.t==='check'?el.checked:x.t==='number'?(Number(el.value)||0):el.value.trim()}
+ const cb=dlgCb.onSave;closeDlg();cb(v)});
+$('#dlgForm').addEventListener('click',e=>{const b=e.target.closest('[data-dlg]');if(!b)return;const k=b.dataset.dlg;
+ if(k==='take'){const f=ACT[b.dataset.fn],x=b.dataset.id,y=b.dataset.arg;closeDlg();f(x,y)}else if(k==='cancel')closeDlg();else if(k==='delete'){const cb=dlgCb.onDelete;closeDlg();cb()}
+ else if(k==='cast'){const id=b.dataset.id,lv=b.dataset.lv,cost=$('#castAs').value;closeDlg();doCast(id,lv,cost)}});
+
+function listEdit(title,arr,id,fields,defaults,after){const ex=id?arr(cur()).find(x=>x.id===id):null;
+ openForm({title:(ex?'Edit ':'Add ')+title,fields,values:ex||defaults,
+  onSave:v=>mut(null,c=>{const a=arr(c);let t=a.find(x=>x.id===id);if(t)Object.assign(t,v);else{t=Object.assign({id:rid()},defaults,v);a.push(t)}if(after)after(c,t)}),
+  onDelete:ex?()=>mut(`Deleted ${ex.name}.`,c=>{const a=arr(c);a.splice(a.findIndex(x=>x.id===id),1)}):null})}
+const F={
+ action:c=>[{k:'name',l:'Name',t:'text',req:1},{k:'cost',l:'Uses your',t:'select',o:COSTOPT},{k:'detail',l:'Roll or effect, e.g. +5 to hit, 1d8+3',t:'text',w:1},{k:'resId',l:'Spends a resource',t:'select',o:[['','None'],...c.resources.map(r=>[r.id,r.name])]},{k:'resCost',l:'How many it spends',t:'number'},{k:'attack',l:'This is an attack (counts toward attacks per action)',t:'check'},{k:'grants',l:'Using it gives you back',t:'select',o:[['','Nothing'],['a','Your action (Action Surge)'],['b','Your bonus action'],['r','Your reaction']]},{k:'desc',l:'Description',t:'textarea'}],
+ petAction:[{k:'name',l:'Name',t:'text',req:1},{k:'cost',l:'Uses its',t:'select',o:COSTOPT},{k:'attack',l:'This is an attack',t:'check'},{k:'detail',l:'Roll or effect',t:'text',w:1},{k:'desc',l:'Description',t:'textarea'}],
+ spell:[{k:'name',l:'Name',t:'text',req:1},{k:'level',l:'Level (0 for a cantrip)',t:'number'},{k:'cost',l:'Casting time',t:'select',o:COSTOPT},{k:'range',l:'Range',t:'text'},{k:'duration',l:'Duration',t:'text'},{k:'detail',l:'Roll or effect',t:'text'},{k:'conc',l:'Needs concentration',t:'check'},{k:'ritual',l:'Can be cast as a ritual',t:'check'},{k:'prepared',l:'Prepared or known',t:'check'},{k:'desc',l:'Description',t:'textarea'}],
+ item:[{k:'name',l:'Name',t:'text',req:1},{k:'qty',l:'Quantity',t:'number'},{k:'consumable',l:'Consumable (gets a Use button)',t:'check'},{k:'cost',l:'Using it takes',t:'select',o:COSTOPT},{k:'slot',l:'Worn or held on',t:'select',o:[['','Not equipped'],...SLOTS.map(s=>[s[0],s[1]]),['other','Equipped, no body slot']]},{k:'desc',l:'Description',t:'textarea'}],
+ res:[{k:'name',l:'Name',t:'text',req:1},{k:'max',l:'Maximum',t:'number'},{k:'reset',l:'Comes back on',t:'select',o:[['short','Short or long rest'],['long','Long rest'],['none','Never (manual)']]},{k:'desc',l:'Description',t:'textarea'}],
+ feature:[{k:'name',l:'Name',t:'text',req:1},{k:'desc',l:'Description',t:'textarea'}]};
+
+function castDialog(c,s){const L=+s.level||0;let opts='';
+ for(let i=L;i<=9;i++){const m=c.slots[i-1],left=m-c.slotsUsed[i-1];if(m>0)opts+=`<button type="button" class="btn${left>0?' pri':''}" data-dlg="cast" data-id="${esc(s.id)}" data-lv="${i}"${left>0?'':' disabled'}>Use a ${ORD[i]} level slot${i>L?' (upcast)':''} · ${Math.max(0,left)} left</button>`}
+ if(s.ritual)opts+=`<button type="button" class="btn" data-dlg="cast" data-id="${esc(s.id)}" data-lv="ritual">Cast as a ritual (no slot, 10 minutes longer)</button>`;
+ if(!opts)opts=`<p style="margin:0">No spell slots of ${ORD[L]} level or higher. Set them with the Spell slots button.</p>`;
+ $('#dlgForm').innerHTML=`<h3>Cast ${esc(s.name)}</h3>${s.detail?`<p style="margin:0" class="meta">${esc(s.detail)}</p>`:''}
+ <details><summary class="meta" style="cursor:pointer">Change casting time</summary><div class="ff" style="margin-top:6px"><label class="w">Cast using your<select id="castAs">${COSTOPT.map(([k,l])=>`<option value="${k}"${(s.cost||'action')===k?' selected':''}>${l}</option>`).join('')}</select></label></div></details>
+ <div class="castopts">${opts}</div><div class="dbtn"><button type="button" class="btn" data-dlg="cancel">Cancel</button></div>`;
+ dlgCb={};$('#dlg').showModal()}
+function doCast(id,lv,cost,ok){
+ if(!ok){const c=cur(),s=c.spells.find(x=>x.id===id);if(s){const w=[],L=+s.level||0,k=lv==='ritual'?'long':cost,t=c.turn;
+  if(c.conc&&c.conc!==s.name&&s.conc)w.push(`Casting ${s.name} ends your concentration on ${c.conc}.`);
+  else if(c.conc&&k==='long')w.push(`A spell that takes longer than one action needs your concentration while you cast it, so this ends ${c.conc}.`);
+  if(L&&lv!=='ritual'&&k!=='reaction'&&t.lsp)w.push(`You already spent a spell slot on ${t.lsp} this turn. Under the 2024 rules you can spend only one spell slot per turn.`);
+  if(w.length)return openForm({title:'Before you cast',message:w.join(' '),saveLabel:'Cast anyway',onSave:()=>doCast(id,lv,cost,true)})}}
+ mut(null,c=>{const s=c.spells.find(x=>x.id===id);if(!s)return false;const L=+s.level||0;let via='';
+ if(L&&lv!=='ritual'){const i=+lv-1;if(!(c.slots[i]-c.slotsUsed[i]>0)){toast(`No ${ORD[i+1]} level slots left.`);return false}}
+ if(lv==='ritual')cost='long';
+ const err=trySpend(c,'pc',cost);if(err){toast(err);return false}
+ if(L&&lv!=='ritual'&&cost!=='reaction')c.turn.lsp=s.name;
+ if(L&&lv!=='ritual'){c.slotsUsed[+lv-1]++;via=`, ${ORD[+lv]} level slot`}else if(lv==='ritual')via=', ritual';
+ let msg=`Cast ${s.name}${via}.`;
+ if(s.conc){if(c.conc&&c.conc!==s.name)msg+=` Dropped ${c.conc}.`;c.conc=s.name}
+ {const r=durRounds(s.duration);if(s.conc)c.effects=c.effects.filter(e=>!e.conc);if(s.conc||r!==0){c.effects=c.effects.filter(e=>e.name!==s.name);c.effects.push({id:rid(),name:s.name,conc:!!s.conc,rounds:r===0?null:r})}}
+ log(c,s.name+costNote(cost));return msg})}
+
+/* ---------- turn menu: what can I do with this coin? ---------- */
+function hasOpts(c,aid,k){const cost={a:'action',b:'bonus',r:'reaction'}[k],is=x=>(x.cost||'action')===cost;if(aid!=='pc'){const p=c.pets.find(p=>p.id===aid);return!!p&&p.actions.some(is)}
+ return c.actions.some(is)||c.spells.some(s=>is(s)&&s.prepared!==false)||c.items.some(x=>x.consumable&&is(x))}
+function turnMenu(k){const c=cur(),a=actor(c),t=a.turn,cost={a:'action',b:'bonus',r:'reaction'}[k],pc=a.id==='pc',pet=pc?null:c.pets.find(p=>p.id===a.id);
+ const more=k==='a'&&t.a&&t.atk>0,spent=t[k]&&!more,per=+(pc?c:pet).attacks||1,busy=more?'Your action is committed to attacking this turn.':'';
+ const opt=(fn,id,arg,name,detail,why,note)=>`<div class="row${why?' dim':''}" style="flex-direction:row;align-items:center"><div style="flex:1;min-width:0"><b>${esc(name)}</b>${note?` <span class="tag c">${esc(note)}</span>`:''}<div class="meta">${esc(why||detail||'')}</div></div><button type="button" class="btn pri sm" data-dlg="take" data-fn="${fn}" data-id="${esc(id)}" data-arg="${esc(arg||'')}"${why?' disabled':''}>${fn==='cast'?'Cast':'Use'}</button></div>`;
+ const sec=(title,rows)=>{if(!rows.length)return'';const av=rows.filter(r=>!r.includes(' disabled>')).length,open=(more&&rows===atk)||[atk,sp,abil,it,com].filter(g=>g.length).length===1;return `<details class="grp"${open?' open':''}><summary><b>${title}</b><span class="meta">${av?av+' available':'none available'}</span></summary><div class="rows">${rows.join('')}</div></details>`};
+ const atk=[],abil=[],sp=[],it=[];let com=[];
+ for(const x of(pc?c.actions:pet.actions)){if((x.cost||'action')!==cost)continue;const r=pc&&c.resources.find(r=>r.id===x.resId),n=Math.max(1,+x.resCost||1);
+  const why=r&&r.max-r.used<n?`Not enough ${r.name} left.`:(!x.attack&&busy)||'';
+  (x.attack?atk:abil).push(opt(pc?'useAction':'usePetAction',pc?x.id:pet.id,pc?'':x.id,x.name,x.detail,why,r?`${r.name} ${r.max-r.used}/${r.max}`:''))}
+ if(pc){for(const s of c.spells){if((s.cost||'action')!==cost||s.prepared===false)continue;const L=+s.level||0;let left=0;for(let i=L;L&&i<=9;i++)left+=Math.max(0,c.slots[i-1]-c.slotsUsed[i-1]);
+   sp.push(opt('cast',s.id,'quick',s.name,s.detail||[s.range,s.duration].filter(Boolean).join(' · '),busy||(L&&!left&&!s.ritual?'No spell slots left for this.':''),L?`${ORD[L]} level · ${left} slot${left===1?'':'s'}${s.conc?' · conc.':''}`:'Cantrip'))}
+  for(const x of c.items){if(!x.consumable||(x.cost||'action')!==cost)continue;it.push(opt('useItem',x.id,'',x.name,x.desc,busy||((+x.qty||0)<1?'None left.':''),`×${+x.qty||0}`))}}
+ if(k==='a')com=COMMON.map(n=>opt('common',n,'',n,COMMON_HELP[n],busy));
+ const head=spent?`Spent this round. Free it up if that was a mistake, or if something gave it back.`:more?`Attack action in progress: ${t.atk} of ${per} attack${per>1?'s':''} still to make.`:k==='a'&&per>1?`Pick one thing. The Attack action gives you ${per} attacks; the coin stays lit until you have made them all.`:k==='r'?'One reaction per round, usually on someone else\'s turn.':'Pick one thing.';
+ const body=spent?'':(sec(per>1?`Attack · ${per} per action`:'Attack',atk)+sec('Cast a spell',sp)+sec('Abilities',abil)+sec('Use an item',it)+sec('Anyone can',com))||'<div class="empty">Nothing is set up for this yet. Add abilities, spells or consumables and choose what they cost to use.</div>';
+ const btn=(fn,label)=>`<button type="button" class="btn l" data-dlg="take" data-fn="${fn}" data-id="${k}">${label}</button>`;
+ $('#dlgForm').innerHTML=`<h3>${esc(a.name)}: ${COSTS[cost]}</h3>${pc&&c.conditions.some(n=>NOACT.test(n))?`<p style="margin:0;color:var(--warn);font-weight:700">You are ${esc(c.conditions.find(n=>NOACT.test(n)))}: you can't take actions or reactions right now.</p>`:''}<p style="margin:0" class="meta">${head}</p>${body}<div class="dbtn">${spent?btn('toggleTok','Free it up'):more?btn('doneAtk','Done attacking'):btn('toggleTok','Mark spent without choosing')}<button type="button" class="btn" data-dlg="cancel">Close</button></div>`;
+ dlgCb={};$('#dlg').showModal()}
+
+/* ---------- actions ---------- */
+const ACT={
+ tab(id){ui.tab=id;render()},
+ actor(id){ui.actor=id;render();window.scrollTo({top:0,behavior:'smooth'})},
+ skin(id){mut(null,c=>{c.skin=id})},
+ dismissExample(){mut(null,c=>{c.example=false})},
+ tok(k){turnMenu(k)},
+ toggleTok(k){mut(null,c=>{const t=actor(c).turn;t[k]=t[k]?0:1;if(k==='a')t.atk=0;if(t[k])ui.flip=actor(c).id+k})},
+ doneAtk(){mut(null,c=>{actor(c).turn.atk=0})},
+ move(n){mut(null,c=>{const a=actor(c),sp=+a.speed||0,lo=a.turn.moved<0?-sp:0;a.turn.moved=Math.max(lo,Math.min(sp,a.turn.moved+ +n))})},
+ nextRound(){mut(null,c=>{actors(c).forEach(a=>Object.assign(a.turn,newTurn()));const ended=[];if(c.round>0){c.effects.forEach(e=>{if(e.rounds!=null&&--e.rounds<=0)ended.push(e.name)});c.effects=c.effects.filter(e=>e.rounds==null||e.rounds>0);if(ended.includes(c.conc))c.conc=''}c.round++;c.roundLog=ended.length?['Ended: '+ended.join(', ')]:[];return c.round===1?'Combat started. Round 1.':`Round ${c.round}. Actions, bonus actions, reactions and movement are back.`})},
+ endCombat(){mut('Combat ended.',c=>{actors(c).forEach(a=>Object.assign(a.turn,newTurn()));c.round=0;c.roundLog=[]})},
+ hp(kind){const n=Math.abs(parseInt($('#hpAmt').value,10))||0;if(!n){toast('Type an amount first.');$('#hpAmt').focus();return}ui.hpAmt='';
+  mut(null,c=>{if(kind==='dmg'){let d=n;const t=Math.min(c.hp.temp,d);c.hp.temp-=t;d-=t;c.hp.cur=Math.max(0,c.hp.cur-d);let m=`Took ${n} damage.`;if(c.conc)m+=` Concentration: Con save DC ${Math.max(10,Math.floor(n/2))} to keep ${c.conc}.`;if(!c.hp.cur){m=`Took ${n} damage and dropped to 0 hit points.`;if(c.conc){m+=` Concentration on ${c.conc} ends.`;c.conc='';c.effects=c.effects.filter(e=>!e.conc)}}return m}
+   if(kind==='heal'){c.hp.cur=Math.min(c.hp.max,c.hp.cur+n);return `Healed ${n}.`}
+   c.hp.temp=Math.max(c.hp.temp,n);return `Temporary hit points: ${c.hp.temp}.`})},
+ coin(kind){const n=Math.floor(Math.abs(Number($('#coinAmt').value)))||0,unit=+$('#coinType').value||1;ui.coinType=String(unit);if(!n){toast('Type an amount first.');$('#coinAmt').focus();return}
+  const nm={100:'gold',10:'silver',1:'copper'}[unit],show=t=>[[Math.floor(t/100),'gp'],[Math.floor(t%100/10),'sp'],[t%10,'cp']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]).join(', ')||'empty';
+  mut(null,c=>{let t=(+c.coins.gp||0)*100+(+c.coins.sp||0)*10+(+c.coins.cp||0);const d=n*unit;
+   if(kind==='spend'&&d>t){toast(`Not enough coin. The purse holds ${show(t)}.`);return false}
+   t+=kind==='spend'?-d:d;c.coins={gp:Math.floor(t/100),sp:Math.floor(t%100/10),cp:t%10};return `${kind==='spend'?'Spent':'Added'} ${n} ${nm}. Purse: ${show(t)}.`})},
+ body(k,v){mut(null,c=>{c[k]=v})},
+ toggleEdit(){ui.edit=!ui.edit;render()},
+ equipItem(id){const c=cur(),it=c.items.find(i=>i.id===id);if(!it)return;if(it.slot)return mut(null,c=>{const x=c.items.find(i=>i.id===id);x.slot='';x.equipped=false;return `Unequipped ${x.name}.`});
+  openForm({title:'Equip '+it.name,saveLabel:'Equip',values:{slot:'main'},fields:[{k:'slot',l:'Worn or held on',t:'select',o:[...SLOTS.map(s=>{const o=c.items.find(i=>i.slot===s[0]);return[s[0],s[1]+(o?` (replaces ${o.name})`:'')]}),['other','No body slot']]}],
+   onSave:v=>mut(null,c=>{const x=c.items.find(i=>i.id===id);if(!x)return false;x.slot=v.slot;wear(c,x);return `${x.name}: ${slotLabel(v.slot)}.`})})},
+ endEffect(id){mut(null,c=>{const e=c.effects.find(x=>x.id===id);if(!e)return false;c.effects=c.effects.filter(x=>x.id!==id);if(e.conc)c.conc='';return `Ended ${e.name}.`})},
+ dropConc(){mut(null,c=>{const n=c.conc;c.conc='';c.effects=c.effects.filter(e=>!e.conc);return `Dropped concentration on ${n}.`})},
+ cond(n){mut(null,c=>{c.conditions=c.conditions.filter(x=>x!==n)})},
+ slot(i,arg){mut(null,c=>{i=+i;if(arg==='use')c.slotsUsed[i]=Math.min(c.slots[i],c.slotsUsed[i]+1);else c.slotsUsed[i]=Math.max(0,c.slotsUsed[i]-1)})},
+ res(id,arg){mut(null,c=>{const r=c.resources.find(x=>x.id===id);if(!r)return false;r.used=arg==='use'?Math.min(r.max,r.used+1):Math.max(0,r.used-1)})},
+ useAction(id){mut(null,c=>{const x=c.actions.find(a=>a.id===id);if(!x)return false;const r=c.resources.find(r=>r.id===x.resId),n=Math.max(1,+x.resCost||1);
+  if(r&&r.max-r.used<n){toast(`Not enough ${r.name} left.`);return false}
+  const err=trySpend(c,'pc',x.cost||'action',x.attack);if(err){toast(err);return false}
+  if(x.grants){c.turn[x.grants]=0;if(x.grants==='a')c.turn.atk=0}
+  if(r)r.used+=n;log(c,x.name+costNote(x.cost));return `Used ${x.name}${r?` (${r.max-r.used} ${r.name} left)`:''}.`})},
+ common(n){mut(null,c=>{const a=actor(c);const err=trySpend(c,a.id,'action');if(err){toast(err);return false}if(n==='Dash')a.turn.moved-=(+a.speed||0);log(c,(a.id==='pc'?'':a.name+': ')+n+' (action)');return `${a.name}: ${n}.`})},
+ usePetAction(pid,aid){mut(null,c=>{const p=c.pets.find(x=>x.id===pid),x=p&&p.actions.find(a=>a.id===aid);if(!x)return false;
+  const err=trySpend(c,pid,x.cost||'action',x.attack);if(err){toast(err);return false}log(c,`${p.name}: ${x.name}${costNote(x.cost)}`);return `${p.name} used ${x.name}.`})},
+ petHp(pid,n){mut(null,c=>{const p=c.pets.find(x=>x.id===pid);p.hp.cur=Math.max(0,Math.min(p.hp.max,p.hp.cur+ +n))})},
+ cast(id,quick){const c=cur(),s=c.spells.find(x=>x.id===id);if(!s)return;const L=+s.level||0;if(!L)return doCast(id,0,s.cost||'action');const av=[];for(let i=L;i<=9;i++)if(c.slots[i-1]-c.slotsUsed[i-1]>0)av.push(i);if(quick&&av.length===1&&!s.ritual)return doCast(id,av[0],s.cost||'action');castDialog(c,s)},
+ itemQty(id,n){mut(null,c=>{const x=c.items.find(i=>i.id===id);x.qty=Math.max(0,(+x.qty||0)+ +n)})},
+ useItem(id){mut(null,c=>{const x=c.items.find(i=>i.id===id);if(!x||(+x.qty||0)<1)return false;const err=trySpend(c,'pc',x.cost||'action');if(err){toast(err);return false}
+  x.qty--;log(c,x.name+costNote(x.cost));return `Used ${x.name}. ${x.qty} left.`})},
+ save(k){mut(null,c=>{c.saves=c.saves.includes(k)?c.saves.filter(x=>x!==k):[...c.saves,k]})},
+ skill(n){mut(null,c=>{c.skills=c.skills.includes(n)?c.skills.filter(x=>x!==n):[...c.skills,n]})},
+ rest(kind,ok){const c0=cur();if(!ok&&(c0.round>0||(kind==='long'&&c0.effects.length)))return openForm({title:kind==='long'?'Take a long rest?':'Take a short rest?',message:(c0.round>0?'Combat is still running, and resting ends it. ':'')+(kind==='long'&&c0.effects.length?'A long rest also ends '+c0.effects.map(e=>e.name).join(', ')+'.':''),saveLabel:'Rest anyway',onSave:()=>ACT.rest(kind,true)});
+  mut(null,c=>{c.resources.forEach(r=>{if(r.reset==='short'||(kind==='long'&&r.reset==='long'))r.used=0});
+  if(kind==='long'){c.slotsUsed=c.slotsUsed.map(()=>0);c.hp.cur=c.hp.max;c.hp.temp=0;c.conc='';c.effects=[];c.pets.forEach(p=>p.hp.cur=p.hp.max)}
+  actors(c).forEach(a=>Object.assign(a.turn,newTurn()));c.round=0;c.roundLog=[];
+  return kind==='long'?'Long rest: hit points, spell slots and resources restored.':'Short rest: short-rest resources restored. Spend hit dice by healing.'})},
+ editAction(id){listEdit('ability',c=>c.actions,id,F.action(cur()),{name:'',cost:'action',detail:'',resId:'',resCost:1,desc:''})},
+ editSpell(id){listEdit('spell',c=>c.spells,id,F.spell,{name:'',level:1,cost:'action',range:'',duration:'',detail:'',conc:false,ritual:false,prepared:true,desc:''})},
+ editItem(id,arg){listEdit('item',c=>c.items,id,F.item,{name:'',qty:1,consumable:arg==='con',cost:'action',slot:'',desc:''},wear)},
+ pickSlot(k){const c=cur(),now=c.items.find(i=>i.slot===k);openForm({title:slotLabel(k),message:'Choose what goes here. An item worn somewhere else moves to this spot.',values:{item:now?now.id:''},
+  fields:[{k:'item',l:'Item',t:'select',o:[['','Nothing'],...c.items.filter(i=>!i.consumable).map(i=>[i.id,i.name+(i.slot&&i.slot!==k?` (now: ${slotLabel(i.slot)})`:'')])]}],
+  onSave:v=>mut(null,c=>{const it=c.items.find(i=>i.id===v.item);c.items.forEach(i=>{if(i.slot===k){i.slot='';i.equipped=false}});if(it){it.slot=k;wear(c,it);return `${it.name}: ${slotLabel(k)}.`}})})},
+ editRes(id){const ex=id&&cur().resources.find(r=>r.id===id);openForm({title:ex?'Edit resource':'Add resource',fields:F.res,values:ex||{name:'',max:1,reset:'long',desc:''},
+  onSave:v=>mut(null,c=>{v.max=Math.max(0,v.max);const t=c.resources.find(r=>r.id===id);if(t){Object.assign(t,v);t.used=Math.min(t.used,t.max)}else c.resources.push(Object.assign({id:rid(),used:0},v))}),
+  onDelete:ex?()=>mut(`Deleted ${ex.name}.`,c=>{c.resources=c.resources.filter(r=>r.id!==id);c.actions.forEach(a=>{if(a.resId===id)a.resId=''})}):null})},
+ editFeature(id){listEdit('feature',c=>c.features,id,F.feature,{name:'',desc:''})},
+ editSlots(){const c=cur(),v={};c.slots.forEach((n,i)=>v['s'+i]=n);openForm({title:'Spell slots',message:'How many slots you have at each level after a long rest.',fields:c.slots.map((n,i)=>({k:'s'+i,l:ORD[i+1]+' level',t:'number'})),values:v,
+  onSave:v=>mut(null,c=>{for(let i=0;i<9;i++){c.slots[i]=Math.max(0,Math.min(9,v['s'+i]));c.slotsUsed[i]=Math.min(c.slotsUsed[i],c.slots[i])}})})},
+ editPet(id){const ex=id&&cur().pets.find(p=>p.id===id);
+  openForm({title:ex?'Edit companion':'Add companion',fields:[{k:'name',l:'Name',t:'text',req:1},{k:'kind',l:'Kind, e.g. Owl familiar',t:'text'},{k:'hpMax',l:'Max hit points',t:'number'},{k:'ac',l:'Armor class',t:'number'},{k:'speed',l:'Speed (ft)',t:'number'},{k:'attacks',l:'Attacks per action (Multiattack)',t:'number'},{k:'desc',l:'Senses, traits and notes',t:'textarea'}],
+   values:ex?{name:ex.name,kind:ex.kind,hpMax:ex.hp.max,ac:ex.ac,speed:ex.speed,attacks:ex.attacks||1,desc:ex.desc}:{name:'',kind:'',hpMax:5,ac:12,speed:30,attacks:1,desc:''},
+   onSave:v=>mut(null,c=>{let p=c.pets.find(x=>x.id===id);if(!p){p={id:rid(),portrait:'',hp:{cur:v.hpMax,max:v.hpMax},actions:[],turn:newTurn()};c.pets.push(p)}
+    p.attacks=Math.max(1,v.attacks||1);p.name=v.name;p.kind=v.kind;p.ac=v.ac;p.speed=v.speed;p.desc=v.desc;p.hp.max=Math.max(1,v.hpMax);p.hp.cur=Math.min(p.hp.cur,p.hp.max)}),
+   onDelete:ex?()=>mut(`Removed ${ex.name}.`,c=>{c.pets=c.pets.filter(p=>p.id!==id);ui.actor='pc'}):null})},
+ editPetAction(pid,aid){const arr=c=>(c.pets.find(p=>p.id===pid)||{actions:[]}).actions;listEdit('companion action',arr,aid,F.petAction,{name:'',cost:'action',detail:'',desc:''})},
+ editChar(){const c=cur();const v={name:c.name,race:c.race,cls:c.cls,level:c.level,background:c.background,hpMax:c.hp.max,ac:c.ac,speed:c.speed,prof:c.prof,initBonus:c.initBonus,spellAbil:c.spellAbil,attacks:c.attacks||1};ABIL.forEach(k=>v[k]=c.abil[k]);
+  openForm({title:'Edit character',values:v,fields:[{k:'name',l:'Name',t:'text',req:1},{k:'cls',l:'Class and subclass',t:'text'},{k:'race',l:'Species',t:'text'},{k:'background',l:'Background',t:'text'},{k:'level',l:'Level',t:'number'},{k:'prof',l:'Proficiency bonus',t:'number'},{k:'hpMax',l:'Max hit points',t:'number'},{k:'ac',l:'Armor class',t:'number'},{k:'speed',l:'Speed (ft)',t:'number'},{k:'initBonus',l:'Extra initiative bonus',t:'number'},{k:'attacks',l:'Attacks per Attack action (2 with Extra Attack)',t:'number',w:1},
+   ...ABIL.map(k=>({k,l:ABN[k],t:'number'})),{k:'spellAbil',l:'Spellcasting ability',t:'select',o:[['','None'],['int','Intelligence'],['wis','Wisdom'],['cha','Charisma']]}],
+   onSave:v=>mut(null,c=>{for(const k of['name','race','cls','level','background','ac','speed','prof','initBonus','spellAbil'])c[k]=v[k];c.attacks=Math.max(1,v.attacks||1);ABIL.forEach(k=>c.abil[k]=v[k]);c.hp.max=Math.max(1,v.hpMax);c.hp.cur=Math.min(c.hp.cur,c.hp.max)})})},
+ newChar(){ui.edit=true;const c=blank();c.skin=cur().skin;chars.push(c);curId=c.id;ui.actor='pc';ui.tab='actions';lsSet('turnwise.last',curId);render();save(c.id);ACT.editChar()},
+ delChar(){const c=cur();openForm({title:`Delete ${c.name}?`,message:'This removes the character and its companions from cloud save. It cannot be undone.',saveLabel:'Delete for good',onSave:async()=>{
+  chars=chars.filter(x=>x.id!==c.id);dirty.delete(c.id);if(!chars.length)chars=[blank()];curId=chars[0].id;undoState=null;render();localSave();
+  if(col){try{await col.doc('c_'+c.id).delete();toast(`Deleted ${c.name}.`)}catch(e){toast('Could not delete from cloud save. Try again.');setSync('error')}}else toast(`Deleted ${c.name}.`)}})},
+ portrait(target){ui.portTarget=target;$('#file').value='';$('#file').click()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('#app [data-act]');if(!b||b.disabled)return;if(!ui.edit&&/^(edit|newChar$|delChar$|body$|skill$|save$|portrait$|skin$)/.test(b.dataset.act))return;const f=ACT[b.dataset.act];if(f)f(b.dataset.id,b.dataset.arg)});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='charSel'){curId=t.value;ui.actor='pc';undoState=null;lsSet('turnwise.last',curId);render()}
+ else if(t.id==='condAdd'&&t.value){const n=t.value;mut(null,c=>{c.conditions.push(n);if(c.conc&&NOACT.test(n)){const x=c.conc;c.conc='';c.effects=c.effects.filter(e=>!e.conc);return `${n}: you can't concentrate, so ${x} ends.`}})}
+ else if(t.dataset.coin)quiet(c=>{c.coins[t.dataset.coin]=Math.max(0,Number(t.value)||0)})
+ else if(t.id==='notes')quiet(c=>{c.notes=t.value})});
+document.addEventListener('input',e=>{if(e.target.id==='hpAmt')ui.hpAmt=e.target.value});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.oid){d.open?ui.open.add(d.dataset.oid):ui.open.delete(d.dataset.oid)}},true);
+$('#toastUndo').addEventListener('click',()=>{if(!undoState)return;const i=chars.findIndex(c=>c.id===undoState.id);if(i<0)return;chars[i]=norm(JSON.parse(undoState.prev));undoState=null;$('#toast').classList.remove('on');render();save(chars[i].id)});
+$('#file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{const pc=ui.portTarget==='pc',W=pc?420:256,H=pc?560:256,cv=document.createElement('canvas');cv.width=W;cv.height=H;const r=Math.min(img.width/W,img.height/H),sw=W*r,sh=H*r;
+  cv.getContext('2d').drawImage(img,(img.width-sw)/2,(img.height-sh)*.2,sw,sh,0,0,W,H);URL.revokeObjectURL(url);const data=cv.toDataURL('image/jpeg',.82);
+  mut('Picture updated.',c=>{if(ui.portTarget==='pc')c.portrait=data;else{const p=c.pets.find(x=>x.id===ui.portTarget);if(p)p.portrait=data}})};
+ img.onerror=()=>{URL.revokeObjectURL(url);toast('That file could not be read as an image. Try a JPEG or PNG.')};img.src=url});
+
+/* ---------- boot ---------- */
+function adopt(list){if(!list.length)return;chars=list.sort((a,b)=>a.name.localeCompare(b.name));const last=lsGet('turnwise.last');curId=(chars.find(c=>c.id===last)||chars[0]).id}
+async function boot(){render();let db=null,user=null,uid=null;
+ try{if(window.claude&&window.claude.use){[user,db]=await Promise.all([window.claude.use('user'),window.claude.use('db')])}}catch(e){}
+ try{uid=user?await user.id():null}catch(e){}
+ if(db&&uid){try{const c=db.collection('data/users/'+uid);
+   const snap=await Promise.race([c.get(),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000))]);
+   if(!dirty.size)adopt(snap.docs.map(d=>norm(clone(d.data()))));
+   col=c;setSync('cloud');render();if(dirty.size)flush();return}catch(e){}}
+ if(!dirty.size){try{const raw=JSON.parse(lsGet('turnwise.chars')||'[]');if(Array.isArray(raw))adopt(raw.map(norm))}catch(e){}}
+ setSync('local');render()}
+boot();
+</script>
+</body>
+</html>

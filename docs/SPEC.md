@@ -1,0 +1,199 @@
+# Turnwise v2 build spec
+
+Turnwise is a D&D character tracker for use at the table, mostly on a phone. This spec was written from a working prototype that David iterated on until he signed off on the design (7 Dec 2026). The prototype is in `prototype/` and is the reference for behavior and layout. Where this spec and the prototype disagree, ask David.
+
+Rules edition: **D&D 2024** (the 2024 Player's Handbook / SRD 5.2).
+
+## 1. What to build
+
+A web app, hosted from this GitHub repo, with Supabase for sign-in and storage. Each signed-in player has their own characters. The app must work well on a phone (about 390px wide) and on desktop.
+
+Decided:
+- GitHub for code, Supabase for auth and data.
+- 2024 rules.
+- The feature set and layout in the prototype.
+
+Not decided (ask David before choosing):
+- Front-end framework. The discarded POC in this repo's history used Svelte, Vite and a PWA setup. David did not like that POC, but has not said the stack was the reason.
+- Hosting. The POC had a GitHub Actions deploy workflow (`.github/workflows/deploy.yml` in history).
+- Whether to reuse the POC's Supabase project or create a new one. Do not touch any existing Supabase project without asking.
+- Sign-in method (magic link, Google, Discord and so on). His group uses Discord.
+- Whether party members can see each other's characters. The prototype is strictly private per player.
+
+## 2. Running the prototype
+
+Open `prototype/index.html` in a browser (it loads `bodies.js` from the same folder, so serve the folder or open the file directly). Outside Claude it has no cloud storage and falls back to `localStorage`; the status light will read "Saved on this device only". It boots with an example character, Tidewick Greyholt, and his otter Pickle. Their stats are made up.
+
+The prototype is one file of plain JavaScript that re-renders the whole page on every change. That is a prototype shortcut. Do not copy the architecture; copy the behavior.
+
+## 3. Screens and behavior
+
+### 3.1 Top bar
+- Character switcher, save status light, Short rest, Long rest, Edit toggle.
+- In edit mode it also shows New character, theme swatches and Character details, and the bar gets a dashed accent highlight.
+
+### 3.2 Play mode and edit mode
+The app opens in **play mode**. Stats and setup do not change during play, so everything that changes them is hidden until the player taps **Edit**.
+
+Hidden in play mode: every Add button; every per-row Edit button; spell slot setup; Character details; New character; Delete; theme swatches; body sex and size toggles; changing a portrait; toggling skill and saving throw proficiency.
+
+Always available: spending and restoring anything (hit points, slots, resources, item counts, coins), conditions, rests, equipping and unequipping gear, switching characters, Undo.
+
+### 3.3 Character header
+- Tall portrait (3:4, cropped on upload, biased to the top of the image so faces stay in).
+- Name, species, class, level, background.
+- Armor, initiative, speed, proficiency bonus, spell save DC, spell attack bonus. DC is 8 + proficiency + casting ability modifier.
+- Hit point bar (green, amber at half, red at a quarter) with one amount box and Damage, Heal, Temp buttons. Damage uses temporary hit points first.
+- Conditions as removable chips, with a picker to add one.
+- Phone layout: portrait on the left filling the height of the name and stats; stats in a 3-column grid; hit point bar full width with its controls on one row beneath.
+
+### 3.4 Combat card (the core of the app)
+Sticky at the top while scrolling.
+
+- Round counter: "Out of combat" or "Round N". Start combat, Next round, End combat.
+- Actor switch: the character plus each companion. Each actor has its own action economy.
+- Three coins: **Action, Bonus action, Reaction**. A lit coin is available; a spent coin is hollow with a dashed edge.
+- Movement: a progress bar of feet remaining, with "− 5 ft" and "+ 5 ft" buttons. Dash doubles it.
+- **Active** row: lasting spell effects (see 3.6).
+- A one-line log of what was used this round.
+
+**Tapping a coin opens a menu** of everything that actor can do with it right now. This exists because players freeze on their turn; do not replace it with a toggle.
+- Groups, collapsed by default, each showing a count of available options: Attack, Cast a spell, Abilities, Use an item, Anyone can (the universal actions; Action coin only).
+- A group opens automatically when it is the only one, and Attack opens automatically in the middle of an Attack action.
+- Unavailable options stay listed, dimmed, with the reason (no slots, none left, not enough of a resource).
+- Footer: "Mark spent without choosing" or, on a spent coin, "Free it up".
+- A Bonus action or Reaction coin with no options at all for that actor is shown disabled and does not open. The Action coin is never disabled.
+
+**Extra Attack.** A character has "attacks per Attack action" (default 1). Abilities flagged as attacks count against it. After the first attack the Action coin stays lit and reads "1 more attack"; its menu then offers only attacks plus "Done attacking". Companions have the same field for Multiattack.
+
+**Granting actions back.** An ability can be set to give back the action, bonus action or reaction when used (Action Surge).
+
+**Next round** resets all three coins and movement for every actor and ticks effect durations.
+
+Universal actions (2024): Dash, Disengage, Dodge, Help, Hide, Influence, Ready, Search, Study, Utilize. (Attack and Magic are covered by the Attack and Cast a spell groups.)
+
+### 3.5 Resources strip
+Spell slots per level and class resources (sorcery points, etc.) as diamonds. Tap a filled diamond to spend one, a hollow one to restore it. Resources with more than 12 uses show a number with − and +. Each resource resets on short rest, long rest, or never.
+
+### 3.6 Spells
+Spellbook tab: spells grouped by level, each with casting time, concentration and ritual tags, range, duration, a roll/effect line, and an expandable description. Unprepared spells are dimmed and cannot be cast.
+
+Casting:
+- Cantrips cast immediately.
+- From a coin menu, a leveled spell casts immediately when exactly one slot level can pay for it and it is not a ritual.
+- Otherwise a dialog offers one button per usable slot level (upcasting marked), a ritual button if the spell allows it, and a folded "Change casting time" override (used for Quickened Spell).
+- Casting spends the slot and the matching coin and logs it.
+
+Lasting effects:
+- Any spell whose duration is not instantaneous is added to the combat card's Active row. Concentration spells are marked.
+- Duration text is parsed to rounds (1 round, 1 minute = 10, 10 minutes = 100, 1 hour = 600). Unparseable durations are tracked with no countdown.
+- Next round decrements each effect while in combat. Expired effects are removed and named in the round log.
+- Each effect has an × to end it early. A new concentration spell replaces the old one.
+
+### 3.7 Warnings
+Ask for confirmation before:
+- Casting a concentration spell while concentrating on another.
+- Casting a ritual or any spell longer than one action while concentrating.
+- Spending a second spell slot in the same turn (2024: one spell slot per turn). Reaction spells are exempt because the app cannot tell whose turn it is.
+- Resting while combat is running, or a long rest while effects are active.
+
+End concentration automatically, and say so:
+- Dropping to 0 hit points.
+- Gaining Incapacitated, Paralyzed, Stunned or Unconscious. With one of these, coin menus also warn that the character cannot take actions or reactions.
+
+On taking damage while concentrating, show the save DC (10 or half the damage, whichever is higher). The app does not roll or resolve the save.
+
+### 3.8 Actions tab
+Abilities grouped by cost: Actions, Bonus actions, Reactions, No action needed, Longer than a turn. Each has a name, a roll/effect line, an optional linked resource with a cost per use, an attack flag, an optional "gives back" setting and a description. Use spends the coin and the resource. Universal actions sit under Actions as buttons.
+
+### 3.9 Inventory
+- **Coin purse.** Amount, coin type (gold, silver, copper), Add or Spend. The purse always normalizes: 10 copper = 1 silver, 10 silver = 1 gold. Adding 36 copper gives 3 silver 6 copper. Spending 7 copper from 1 gp 2 sp 5 cp leaves 1 gp 1 sp 8 cp. Overspending is refused with a message. No platinum or electrum.
+- **Consumables.** Count with − and +, and Use, which spends the item's action cost and one of the item. In 2024 drinking a potion is a bonus action.
+- **Gear.** Count, Equip or Unequip, and a tag showing where it is worn.
+
+### 3.10 Equipped
+A body outline with eleven spots: head, neck, back/cloak, armor/body, hands/arms, waist, main hand, off hand, ring left, ring right, feet. Each spot is a card joined by a line to a marker on the body. Filled spots use the accent color.
+
+- Tapping a spot picks, swaps or clears the item. One item per spot.
+- Inventory and Equipped are two views of the same `slot` field on an item. Changing either updates the other.
+- Items equipped with no body spot are listed below the figure.
+- Body: male or female outline, and D&D size category Small, Medium or Large, drawn at different heights and centered vertically. No portrait is drawn on the head.
+- Outline art is from react-native-body-highlighter (MIT). See `THIRD_PARTY_NOTICES.md`. Marker positions per outline are in `prototype/bodies.js`.
+- On a phone the figure scrolls sideways rather than shrinking.
+
+### 3.11 Companions
+Each pet or companion has a portrait, kind, hit points, armor, speed, attacks per action, notes, and its own actions with costs.
+
+Selecting a companion in the combat card, or using one of its actions, switches to a **companion-only view**: the combat card recolors to the theme's companion color and reads "Companion turn: NAME", the companion's full card docks directly beneath it as one continuous frame, and the character's header, resources and tabs are hidden. A "Back to CHARACTER" button returns.
+
+### 3.12 Sheet
+Ability scores and modifiers, saving throws, skills (with proficiency), features and traits with descriptions, free-text notes, and Delete character (edit mode only).
+
+### 3.13 Rests
+- Short rest: restores short-rest resources.
+- Long rest: restores all resources and spell slots, full hit points for the character and companions, clears temporary hit points and all effects.
+- Both end combat.
+
+### 3.14 Undo
+Every change shows a confirmation message with **Undo**, which restores the character to the state before that change. One level is enough. This matters at the table; keep it.
+
+## 4. Visual design
+
+- Four themes, chosen per character: Tidewater (dark teal, brass), Ember (charcoal, orange), Feywild (plum, mint), Vellum (light parchment, oxblood). Each defines an accent and a second "companion" color. Token values are at the top of `prototype/index.html`.
+- Type: Source Serif 4 for the character name, big numbers, coin letters, round counter and dialog titles. Alegreya Sans for all body text, buttons and labels. David rejected a blackletter display face and a geometric sans.
+- Coins are the signature element: round, filled with the accent, a short flip animation when spent. Respect `prefers-reduced-motion`.
+- Rows are compact: name and details on the left, buttons on the right, description expands on tap.
+
+## 5. Data model
+
+The prototype stores one JSON document per character. Field names below are the prototype's; rename freely but keep the meaning.
+
+Character:
+- `id`, `name`, `race` (species), `cls`, `level`, `background`, `skin` (theme), `portrait`
+- `hp {cur, max, temp}`, `ac`, `speed`, `initBonus`, `prof`, `attacks`
+- `abil {str, dex, con, int, wis, cha}`, `saves [ability]`, `skills [name]`, `spellAbil`
+- `slots [9]`, `slotsUsed [9]`
+- `resources [{id, name, max, used, reset: short|long|none, desc}]`
+- `actions [{id, name, cost, detail, resId, resCost, attack, grants: a|b|r, desc}]`
+- `spells [{id, name, level, cost, range, duration, detail, conc, ritual, prepared, desc}]`
+- `items [{id, name, qty, consumable, cost, slot, desc}]`
+- `coins {gp, sp, cp}`
+- `conditions [name]`, `conc` (name of the concentration spell), `effects [{id, name, conc, rounds|null}]`
+- `features [{id, name, desc}]`, `notes`
+- `bodySex: m|f`, `bodySize: s|m|l`
+- `pets [{id, name, kind, portrait, hp {cur, max}, ac, speed, attacks, desc, actions [...], turn}]`
+- Combat state: `round`, `roundLog [text]`, `turn {a, b, r, moved, atk, lsp}`
+
+`cost` is one of `action`, `bonus`, `reaction`, `free`, `long`. In `turn`, `a`/`b`/`r` are spent flags, `moved` is feet moved (negative after Dash), `atk` is attacks left in the current Attack action, and `lsp` is the spell a slot was spent on this turn.
+
+## 6. Supabase
+
+The prototype's cloud save is storage built into the Claude page it was published on. It does not exist outside Claude. Replace it; do not port it.
+
+Suggested starting point:
+- `characters` table: `id uuid`, `owner uuid` referencing `auth.users`, `name text`, `data jsonb`, `updated_at timestamptz`. Row-level security so a user can only read and write their own rows.
+- Portraits in a Storage bucket, with the path saved on the character. The prototype embeds them as data URLs inside the document, which is a shortcut.
+- Save on change, debounced (the prototype waits 700 ms and never overlaps writes). Show save status. Keep working offline and sync when back.
+- Decide how two devices editing the same character are reconciled. The prototype is last-write-wins and loads once at startup.
+
+Whether combat state (`turn`, `round`, `roundLog`) belongs in the same document or separately is open. In the prototype it is saved with the character so a phone refresh mid-fight loses nothing.
+
+## 7. What the prototype does not do
+
+Carry these forward as known gaps, not as requirements, unless David asks:
+- No dice roller. Nothing is rolled or resolved automatically.
+- No rules database. Spells, abilities and items are typed in by hand. Level-up is manual.
+- No death saves, hit dice, exhaustion levels, inspiration or initiative order.
+- Two-Weapon Fighting, weapon masteries and similar are not enforced.
+- Reaction spells are not checked against the one-slot-per-turn rule.
+- Lasting effects are tracked for spells only, and only for the character, not companions.
+- Durations do not tick outside combat.
+- Small is a scaled-down adult outline, not halfling proportions. No species-specific bodies.
+- The size steps are compressed (Small is about three-quarters of Medium) so the figure stays tappable.
+- The sample character's class features are from the 2014 Divine Soul sorcerer.
+- Editing happens in generic forms; there is no guided character creation.
+- Multi-character, but no party or DM view.
+
+## 8. Things David said he likes about his earlier app
+
+Keep these strong: consumable, ability and inventory tracking; descriptions and character-specific information on everything; color themes; the self-converting coin purse.
