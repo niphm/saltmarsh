@@ -1,0 +1,191 @@
+import { newId } from '../model/character';
+import { PC, type Character, type Cost, type Effect, type Spell } from '../model/types';
+import { COST_LABEL, costNote, ordinal } from './constants';
+import { fail, ok, type Result } from './result';
+import { log, spendCoin } from './turn';
+
+export const abilityMod = (score: number): number => Math.floor((score - 10) / 2);
+
+/** Spell save DC (8 + proficiency + casting modifier) and spell attack bonus, or null with no casting ability. */
+export function spellStats(c: Character): { dc: number; attack: number } | null {
+  if (!c.spellAbility) return null;
+  const m = abilityMod(c.abilities[c.spellAbility]);
+  return { dc: 8 + c.prof + m, attack: c.prof + m };
+}
+
+/**
+ * A spell's duration in rounds: 0 for instantaneous, null when it can't be read
+ * (tracked with no countdown). 1 minute = 10 rounds, 10 minutes = 100, 1 hour = 600.
+ */
+export function durationToRounds(duration: string): number | null {
+  const d = duration.toLowerCase();
+  if (!d.trim() || /instant/.test(d)) return 0;
+  const m = d.match(/(\d+)\s*(round|min|hour|day)/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  switch (m[2]) {
+    case 'round':
+      return n;
+    case 'min':
+      return n * 10;
+    case 'hour':
+      return n * 600;
+    default:
+      return n * 14400;
+  }
+}
+
+export const slotsLeft = (c: Character, level: number): number =>
+  Math.max(0, (c.slots[level - 1] ?? 0) - (c.slotsUsed[level - 1] ?? 0));
+
+/** Slots left at the spell's level or higher. */
+export function slotsLeftFor(c: Character, s: Spell): number {
+  let left = 0;
+  for (let i = Math.max(1, s.level); i <= 9; i++) left += slotsLeft(c, i);
+  return left;
+}
+
+/** What the cast dialog offers. `level` is a slot level, or 'ritual'. */
+export type CastLevel = number | 'ritual';
+
+export interface CastOption {
+  level: CastLevel;
+  label: string;
+  available: boolean;
+}
+
+export interface CastDialogView {
+  title: string;
+  detail: string;
+  options: CastOption[];
+  /** Shown instead of options when there is nothing to pick. */
+  empty: string;
+  /** For the folded "Change casting time" override. */
+  defaultCost: Cost;
+  costChoices: { value: Cost; label: string }[];
+}
+
+export function castDialog(c: Character, s: Spell): CastDialogView {
+  const options: CastOption[] = [];
+  for (let i = s.level; i <= 9; i++) {
+    const max = c.slots[i - 1] ?? 0;
+    if (max <= 0) continue;
+    const left = slotsLeft(c, i);
+    options.push({
+      level: i,
+      label: `Use a ${ordinal(i)} level slot${i > s.level ? ' (upcast)' : ''} · ${left} left`,
+      available: left > 0,
+    });
+  }
+  if (s.ritual) options.push({ level: 'ritual', label: 'Cast as a ritual (no slot, 10 minutes longer)', available: true });
+  return {
+    title: `Cast ${s.name}`,
+    detail: s.detail,
+    options,
+    empty: options.length ? '' : `No spell slots of ${ordinal(s.level)} level or higher. Set them up in edit mode.`,
+    defaultCost: s.cost,
+    costChoices: (Object.keys(COST_LABEL) as Cost[]).map((value) => ({ value, label: COST_LABEL[value] })),
+  };
+}
+
+/**
+ * How a Cast tap proceeds. Cantrips cast now. From a coin menu, a leveled spell casts now when exactly
+ * one slot level can pay for it and it isn't a ritual. Everything else opens the cast dialog.
+ */
+export function castPlan(
+  c: Character,
+  s: Spell,
+  fromMenu: boolean,
+): { kind: 'now'; level: number; cost: Cost } | { kind: 'dialog' } {
+  if (s.level === 0) return { kind: 'now', level: 0, cost: s.cost };
+  if (fromMenu && !s.ritual) {
+    const usable: number[] = [];
+    for (let i = s.level; i <= 9; i++) if (slotsLeft(c, i) > 0) usable.push(i);
+    if (usable.length === 1) return { kind: 'now', level: usable[0] as number, cost: s.cost };
+  }
+  return { kind: 'dialog' };
+}
+
+/** Warnings to confirm before casting. Empty means cast straight away. */
+export function castWarnings(c: Character, s: Spell, level: CastLevel, cost: Cost): string[] {
+  const w: string[] = [];
+  const takes = level === 'ritual' ? 'long' : cost;
+  if (c.concentration && c.concentration !== s.name && s.conc) {
+    w.push(`Casting ${s.name} ends your concentration on ${c.concentration}.`);
+  } else if (c.concentration && takes === 'long') {
+    w.push(
+      `A spell that takes longer than one action needs your concentration while you cast it, so this ends ${c.concentration}.`,
+    );
+  }
+  // 2024: one spell slot per turn. Reaction spells are exempt: the app can't tell whose turn it is.
+  if (s.level > 0 && level !== 'ritual' && takes !== 'reaction' && c.turn.slotSpell) {
+    w.push(
+      `You already spent a spell slot on ${c.turn.slotSpell} this turn. Under the 2024 rules you can spend only one spell slot per turn.`,
+    );
+  }
+  return w;
+}
+
+/** Cast a spell: spend the slot and the matching coin, start any lasting effect, log it. */
+export function castSpell(c: Character, spellId: string, level: CastLevel, cost: Cost): Result {
+  const s = c.spells.find((x) => x.id === spellId);
+  if (!s) return fail('That spell is no longer in the spellbook.');
+  if (!s.prepared) return fail(`${s.name} isn't prepared.`);
+  const ritual = level === 'ritual';
+  if (ritual && !s.ritual) return fail(`${s.name} can't be cast as a ritual.`);
+  const usesSlot = s.level > 0 && !ritual;
+  const slot = usesSlot ? Math.max(s.level, Number(level)) : 0;
+  if (usesSlot && slotsLeft(c, slot) <= 0) return fail(`No ${ordinal(slot)} level slots left.`);
+
+  const takes: Cost = ritual ? 'long' : cost;
+  const err = spendCoin(c, PC, takes);
+  if (err) return fail(err);
+
+  let via = '';
+  if (usesSlot) {
+    c.slotsUsed[slot - 1] = (c.slotsUsed[slot - 1] ?? 0) + 1;
+    if (takes !== 'reaction') c.turn.slotSpell = s.name;
+    via = `, ${ordinal(slot)} level slot`;
+  } else if (ritual) via = ', ritual';
+  let msg = `Cast ${s.name}${via}.`;
+
+  // Concentration: a new concentration spell replaces the old one; casting anything that takes
+  // longer than one action also ends it (the casting itself needs concentration).
+  let dropped = '';
+  if (s.conc) {
+    if (c.concentration && c.concentration !== s.name) dropped = c.concentration;
+    c.concentration = s.name;
+  } else if (c.concentration && takes === 'long') {
+    dropped = c.concentration;
+    c.concentration = '';
+  }
+  if (dropped) msg += ` Dropped ${dropped}.`;
+  if (s.conc || dropped) c.effects = c.effects.filter((e) => !e.conc);
+
+  const rounds = durationToRounds(s.duration);
+  if (s.conc || rounds !== 0) {
+    c.effects = c.effects.filter((e) => e.name !== s.name);
+    c.effects.push({ id: newId(), name: s.name, conc: s.conc, rounds: rounds === 0 ? null : rounds });
+  }
+  log(c, s.name + costNote(takes));
+  return ok(msg);
+}
+
+/* ---------- lasting effects ---------- */
+
+export function effectLabel(e: Effect): string {
+  let t = e.name + (e.conc ? ' · concentration' : '');
+  if (e.rounds !== null) {
+    const r = e.rounds;
+    t += ' · ' + (r <= 20 ? `${r} round${r === 1 ? '' : 's'}` : `${Math.round(r / 10)} min`) + ' left';
+  }
+  return t;
+}
+
+export function endEffect(c: Character, effectId: string): Result {
+  const e = c.effects.find((x) => x.id === effectId);
+  if (!e) return fail('That effect has already ended.');
+  c.effects = c.effects.filter((x) => x.id !== effectId);
+  if (e.conc) c.concentration = '';
+  return ok(`Ended ${e.name}.`);
+}

@@ -1,0 +1,45 @@
+import type { CoinKey, Cost } from '../model/types';
+
+export const COST_LABEL: Record<Cost, string> = {
+  action: 'Action',
+  bonus: 'Bonus action',
+  reaction: 'Reaction',
+  free: 'No action',
+  long: 'Longer than a turn',
+};
+
+export const COIN_COST: Record<CoinKey, Cost> = { a: 'action', b: 'bonus', r: 'reaction' };
+export const COIN_LETTER: Record<CoinKey, string> = { a: 'A', b: 'B', r: 'R' };
+export const COINS: CoinKey[] = ['a', 'b', 'r'];
+
+/** The coin a cost uses, or null for costs that use no coin (no action, longer than a turn). */
+export function coinFor(cost: Cost): CoinKey | null {
+  return cost === 'action' ? 'a' : cost === 'bonus' ? 'b' : cost === 'reaction' ? 'r' : null;
+}
+
+/** " (bonus action)" after a name in the round log, for costs that use a coin. */
+export function costNote(cost: Cost): string {
+  return coinFor(cost) ? ` (${COST_LABEL[cost].toLowerCase()})` : '';
+}
+
+export const ORDINAL = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'] as const;
+export const ordinal = (n: number): string => ORDINAL[n] ?? `${n}th`;
+
+/** Universal actions anyone can take with their action (2024). Attack and Magic have their own groups. */
+export const UNIVERSAL_ACTIONS: { name: string; help: string }[] = [
+  { name: 'Dash', help: 'Double your movement this turn.' },
+  { name: 'Disengage', help: 'Your movement provokes no opportunity attacks this turn.' },
+  { name: 'Dodge', help: 'Attacks against you have disadvantage, and you have advantage on Dexterity saves.' },
+  { name: 'Help', help: 'Give an ally advantage on a check or their next attack.' },
+  { name: 'Hide', help: 'Make a Stealth check to become hidden.' },
+  { name: 'Influence', help: "Make a Charisma or Wisdom check to change a creature's attitude." },
+  { name: 'Ready', help: 'Set a trigger now and respond to it with your reaction.' },
+  { name: 'Search', help: 'Make a Wisdom check (Insight, Medicine, Perception or Survival) to notice something.' },
+  { name: 'Study', help: 'Make an Intelligence check to recall or work something out.' },
+  { name: 'Utilize', help: 'Use a nonmagical object.' },
+];
+
+/** Conditions under which a creature can't take actions or reactions, and can't concentrate. */
+export const NO_ACTION_CONDITIONS = ['Incapacitated', 'Paralyzed', 'Stunned', 'Unconscious'];
+
+export const ROUND_LOG_LIMIT = 12;
