@@ -1,4 +1,8 @@
 import { exampleCharacter } from '../model/example';
+import { authErrorMessage, emailToUsername, normalizeUsername, passwordProblem, usernameProblem, usernameToEmail } from '../cloud/account';
+import { db } from '../cloud/client';
+import { portraits } from '../cloud/portraits.svelte';
+import { CloudSync, type SyncHost } from '../cloud/sync';
 import { PC, type AbilityKey, type Character, type CoinKey, type Cost, type SkinId } from '../model/types';
 import {
   addCondition,
@@ -36,6 +40,7 @@ import {
   setSpot,
   spotChoices,
   spotLabel,
+  swapPortrait,
   toggleCoin,
   toggleSave,
   toggleSkill,
@@ -58,7 +63,17 @@ import {
   type Result,
 } from '../rules';
 import type { BodySpotKey } from '../data/bodies';
-import { loadCharacters, loadCurrentId, saveCharacters, saveCurrentId } from './storage';
+import {
+  clearDevice,
+  loadAccount,
+  loadCharacters,
+  loadCurrentId,
+  saveAccount,
+  saveCharacters,
+  saveCurrentId,
+  saveSyncState,
+  type Account,
+} from './storage';
 
 export type Dialog =
   | { kind: 'menu'; actorId: string; coin: CoinKey }
@@ -76,10 +91,14 @@ export interface Toast {
   undo: boolean;
 }
 
-export type SaveStatus = 'local' | 'error';
+export type SaveStatus = 'connecting' | 'saving' | 'cloud' | 'offline' | 'error' | 'device';
 export const SAVE_LABEL: Record<SaveStatus, string> = {
-  local: 'Saved on this device only',
-  error: "Couldn't save on this device",
+  connecting: 'Connecting to cloud save',
+  saving: 'Saving',
+  cloud: 'Saved to cloud',
+  offline: 'Offline. Changes kept on this device',
+  error: 'Cloud save failed. Changes kept on this device',
+  device: "Couldn't save on this device",
 };
 
 const TOAST_MS = { undo: 7000, plain: 4500 };
@@ -95,7 +114,11 @@ class AppState {
   actorId = $state<string>(PC);
   dialog = $state.raw<Dialog | null>(null);
   toast = $state.raw<Toast | null>(null);
-  saveStatus = $state<SaveStatus>('local');
+  saveStatus = $state<SaveStatus>('connecting');
+  /** Who the characters on this device belong to (kept, so the app opens signed in while offline). */
+  account = $state.raw<Account | null>(loadAccount());
+  /** Show the sign-in screen. */
+  needsSignIn = $state(false);
   tab = $state<TabId>('actions');
   /** Edit mode: Add and Edit buttons, themes, portraits, proficiency and the body switches. */
   edit = $state(false);
@@ -104,6 +127,7 @@ class AppState {
   actor = $derived(resolveActor(this.current, this.actorId));
 
   private undoSnapshot: Character | null = null;
+  private sync: CloudSync | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private toastSeq = 0;
 
@@ -113,6 +137,9 @@ class AppState {
     this.characters = list;
     const last = loadCurrentId();
     this.currentId = (list.find((c) => c.id === last) ?? (list[0] as Character)).id;
+    this.needsSignIn = !this.account;
+    if (this.account) this.sync = new CloudSync(this.account.id, this.syncHost);
+    if (typeof window !== 'undefined') this.watchSession();
   }
 
   /* ---------- core: run a rules function on a copy, commit on success ---------- */
@@ -149,11 +176,167 @@ class AppState {
   private replace(c: Character): void {
     this.characters = this.characters.map((x) => (x.id === c.id ? c : x));
     this.persist();
+    this.sync?.changed(c.id);
   }
 
+  /** Save on this device. Cloud save follows (see CloudSync). */
   private persist(): void {
-    this.saveStatus = saveCharacters(this.characters) ? 'local' : 'error';
+    if (!saveCharacters(this.characters)) this.saveStatus = 'device';
+    else if (this.saveStatus === 'device') this.saveStatus = 'saving';
     saveCurrentId(this.currentId);
+  }
+
+  /* ---------- sign-in and cloud save ---------- */
+
+  private readonly syncHost: SyncHost = {
+    characters: () => this.characters,
+    applyRemote: (take, remove) => this.applyRemote(take, remove),
+    swapPortrait: (id, from, to) => this.swapPortrait(id, from, to),
+    status: (s) => {
+      if (this.saveStatus !== 'device') this.saveStatus = s;
+    },
+  };
+
+  /** Open with the saved session if there is one; follow sign-outs, coming online and coming back to the app. */
+  private watchSession(): void {
+    db.auth.onAuthStateChange((event) => {
+      // Supabase asks that its client isn't called from inside this callback.
+      if (event === 'SIGNED_OUT') setTimeout(() => this.sessionEnded(), 0);
+    });
+    void this.resumeSession();
+    window.addEventListener('online', () => {
+      portraits.retry();
+      void this.resumeSession();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') this.sync?.refresh();
+    });
+  }
+
+  /** Check the saved session. Offline, carry on with the characters on this device. */
+  private async resumeSession(): Promise<void> {
+    if (!this.account) return;
+    try {
+      const { data, error } = await db.auth.getSession();
+      if (data.session) this.startCloud(data.session.user.id, emailToUsername(data.session.user.email) || this.account.username);
+      else if (!error) this.sessionEnded();
+      else this.syncHost.status('offline');
+    } catch {
+      this.syncHost.status('offline');
+    }
+  }
+
+  /** The session ended somewhere else (expired, or the password was reset). Ask to sign in again. */
+  private sessionEnded(): void {
+    if (!this.account || this.needsSignIn) return;
+    this.sync?.stop();
+    this.sync = null;
+    this.needsSignIn = true;
+    this.closeDialog();
+  }
+
+  private startCloud(id: string, username: string): void {
+    // Characters left by a different player whose session ended: not this player's.
+    if (this.account && this.account.id !== id) this.resetCharacters();
+    this.account = { id, username };
+    saveAccount(this.account);
+    this.needsSignIn = false;
+    if (!this.sync) this.sync = new CloudSync(id, this.syncHost);
+    this.sync.start();
+  }
+
+  /** Sign in, or make an account. Returns what went wrong, or '' when signed in. */
+  async signIn(username: string, password: string, isNew: boolean): Promise<string> {
+    const problem = usernameProblem(username) || passwordProblem(password, isNew);
+    if (problem) return problem;
+    const email = usernameToEmail(username);
+    try {
+      const { data, error } = isNew
+        ? await db.auth.signUp({ email, password, options: { data: { username: normalizeUsername(username) } } })
+        : await db.auth.signInWithPassword({ email, password });
+      if (error) return authErrorMessage(error.message, isNew);
+      if (!data.session || !data.user) return 'The account was made but needs confirming before it can sign in. Ask David to turn off email confirmation.';
+      if (this.account && this.account.id !== data.user.id) {
+        // A different player on this device: the last player's pictures go too.
+        this.sync?.stop();
+        this.sync = null;
+        await portraits.clear();
+      }
+      this.startCloud(data.user.id, normalizeUsername(username));
+      return '';
+    } catch (e) {
+      return authErrorMessage(e instanceof Error ? e.message : String(e), isNew);
+    }
+  }
+
+  /** Sign out, removing this player's characters from the device. Asks first if changes haven't been saved. */
+  signOut(): void {
+    const go = () => void this.finishSignOut();
+    if (this.sync?.pending()) {
+      this.confirm('Sign out now?', "Some changes haven't reached cloud save yet. Signing out now loses them.", 'Sign out anyway', go, true);
+    } else go();
+  }
+
+  private async finishSignOut(): Promise<void> {
+    this.sync?.stop();
+    this.sync = null;
+    // Cleared first, so the sign-out event below isn't taken for a session that ended by itself.
+    this.account = null;
+    try {
+      await db.auth.signOut({ scope: 'local' });
+    } catch {
+      // offline: the session is removed from this device below anyway
+    }
+    clearDevice();
+    await portraits.clear();
+    this.needsSignIn = true;
+    this.edit = false;
+    this.tab = 'actions';
+    this.resetCharacters();
+  }
+
+  /** Back to just the example character, with no cloud bookkeeping. */
+  private resetCharacters(): void {
+    const ex = exampleCharacter();
+    this.characters = [ex];
+    this.currentId = ex.id;
+    this.actorId = PC;
+    this.undoSnapshot = null;
+    this.dialog = null;
+    this.hideToast();
+    saveSyncState({ meta: {}, deletes: [] });
+    this.persist();
+  }
+
+  /** Characters loaded from the cloud replace or join the ones here; others were deleted elsewhere. */
+  private applyRemote(take: Character[], remove: string[]): void {
+    const byId = new Map(take.map((c) => [c.id, c]));
+    let list = this.characters.filter((c) => !remove.includes(c.id)).map((c) => byId.get(c.id) ?? c);
+    for (const c of take) if (!list.some((x) => x.id === c.id)) list.push(c);
+    if (!list.length) list = [exampleCharacter()];
+    if (byId.has(this.currentId) || remove.includes(this.currentId)) {
+      // Undo would put back the copy this device had, over the newer one.
+      this.undoSnapshot = null;
+      if (this.toast?.undo) this.hideToast();
+    }
+    this.characters = list;
+    if (!list.some((c) => c.id === this.currentId)) {
+      this.currentId = (list[0] as Character).id;
+      this.actorId = PC;
+      this.dialog = null;
+    }
+    this.persist();
+  }
+
+  /** A picture finished uploading: its Storage path replaces its data URL, in Undo's copy too. */
+  private swapPortrait(id: string, from: string, to: string): void {
+    const fix = (c: Character): Character => {
+      const d = structuredClone(c);
+      return swapPortrait(d, from, to).ok ? d : c;
+    };
+    this.characters = this.characters.map((c) => (c.id === id ? fix(c) : c));
+    if (this.undoSnapshot?.id === id) this.undoSnapshot = fix(this.undoSnapshot);
+    this.persist();
   }
 
   /* ---------- toast ---------- */
@@ -420,6 +603,7 @@ class AppState {
     this.characters = [...this.characters, c];
     this.selectCharacter(c.id);
     this.persist();
+    this.sync?.changed(c.id);
     this.edit = true;
     this.tab = 'actions';
     this.openEdit({ kind: 'character' });
@@ -431,11 +615,14 @@ class AppState {
     const w = deleteCharacterWarning(c);
     this.confirm(w.title, w.message, w.confirmLabel, () => {
       const list = withoutCharacter(this.characters, c.id);
+      const added = list.filter((x) => !this.characters.some((o) => o.id === x.id));
       this.characters = list;
       this.currentId = (list[0] as Character).id;
       this.actorId = PC;
       this.undoSnapshot = null;
       this.persist();
+      this.sync?.deleted(c.id);
+      for (const x of added) this.sync?.changed(x.id);
       this.showToast(`Deleted ${c.name}.`, false);
     }, true);
   }

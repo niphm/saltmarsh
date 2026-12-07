@@ -8,6 +8,7 @@
   import Tabs from './components/Tabs.svelte';
   import Dialogs from './components/Dialogs.svelte';
   import Toast from './components/Toast.svelte';
+  import SignIn from './components/SignIn.svelte';
 
   const c = $derived(app.current);
   const companion = $derived(app.actor.companion);
@@ -20,38 +21,41 @@
   });
 </script>
 
-<div class="wrap">
-  <TopBar />
+{#if app.needsSignIn}
+  <SignIn />
+{:else}
+  <div class="wrap">
+    <TopBar />
 
-  {#if c.example}
-    <div class="note">
-      <span
-        ><b>Example character.</b> The stats, spells and otter are made up so you can try everything. Edit them, or start a new
-        character.</span
-      >
-      <button class="btn sm hit" type="button" onclick={() => app.keepCharacter()}>Keep as mine</button>
-    </div>
-  {/if}
+    {#if c.example}
+      <div class="note">
+        <span
+          ><b>Example character.</b> The stats, spells and otter are made up so you can try everything. Edit them, or start a new
+          character.</span
+        >
+        <button class="btn sm hit" type="button" onclick={() => app.keepCharacter()}>Keep as mine</button>
+      </div>
+    {/if}
 
-  {#if !companion}
-    <CharacterHeader />
-  {/if}
+    {#if !companion}
+      <CharacterHeader />
+    {/if}
 
-  <CombatCard />
+    <CombatCard />
 
-  {#if companion}
-    <div class="dock">
-      <CompanionCard p={companion} docked />
-    </div>
-    <div>
-      <button class="btn" type="button" onclick={() => app.setActor('pc')}>Back to {c.name}</button>
-    </div>
-  {:else}
-    <ResourcesStrip />
-    <Tabs />
-    <p class="later">Characters are saved on this device for now. Sign-in and cloud save arrive in the next phase.</p>
-  {/if}
-</div>
+    {#if companion}
+      <div class="dock">
+        <CompanionCard p={companion} docked />
+      </div>
+      <div>
+        <button class="btn" type="button" onclick={() => app.setActor('pc')}>Back to {c.name}</button>
+      </div>
+    {:else}
+      <ResourcesStrip />
+      <Tabs />
+    {/if}
+  </div>
+{/if}
 
 <Dialogs />
 <Toast />
@@ -79,11 +83,5 @@
   }
   .dock {
     margin-top: -12px;
-  }
-  .later {
-    color: var(--mute);
-    font-size: 15px;
-    margin: 4px 2px;
-    max-width: 65ch;
   }
 </style>
