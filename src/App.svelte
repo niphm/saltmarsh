@@ -1,9 +1,11 @@
 <script lang="ts">
   import { app } from './lib/state/app.svelte';
   import TopBar from './components/TopBar.svelte';
+  import CharacterHeader from './components/CharacterHeader.svelte';
   import CombatCard from './components/CombatCard.svelte';
   import ResourcesStrip from './components/ResourcesStrip.svelte';
   import CompanionCard from './components/CompanionCard.svelte';
+  import Tabs from './components/Tabs.svelte';
   import Dialogs from './components/Dialogs.svelte';
   import Toast from './components/Toast.svelte';
 
@@ -24,6 +26,10 @@
     </div>
   {/if}
 
+  {#if !companion}
+    <CharacterHeader />
+  {/if}
+
   <CombatCard />
 
   {#if companion}
@@ -35,10 +41,8 @@
     </div>
   {:else}
     <ResourcesStrip />
-    <p class="later">
-      The character header, Actions and Spellbook tabs, inventory, the body view and editing arrive in the next
-      phases. For now, try the combat card: start combat, tap a coin, cast a spell, switch to {c.companions[0]?.name ?? 'a companion'}.
-    </p>
+    <Tabs />
+    <p class="later">Inventory and the coin purse, the Equipped body view, the Sheet and editing arrive in the next phases.</p>
   {/if}
 </div>
 
