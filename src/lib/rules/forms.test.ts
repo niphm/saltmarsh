@@ -37,6 +37,16 @@ describe('character details', () => {
     expect(c.spellAbility).toBe(''); // Strength isn't a spellcasting ability
   });
 
+  it('brings the proficiency bonus for a new level, unless it was changed by hand', () => {
+    const c = tidewick();
+    fill(c, { kind: 'character' }, { level: 5 });
+    expect(c.prof).toBe(3);
+    fill(c, { kind: 'character' }, { level: 9, prof: 7 });
+    expect(c.prof).toBe(7);
+    fill(c, { kind: 'character' }, { prof: 2 });
+    expect([c.level, c.prof]).toEqual([9, 2]);
+  });
+
   it('needs a name', () => {
     const c = tidewick();
     expect(fill(c, { kind: 'character' }, { name: '   ' })).toEqual({ ok: false, error: 'Give your character a name.' });

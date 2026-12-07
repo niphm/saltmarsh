@@ -37,13 +37,19 @@
   </div>
 </div>
 
-{#snippet hint()}
-  {#if app.edit}<span class="hint">(tap to mark proficient)</span>{/if}
+{#snippet hint(text: string)}
+  {#if app.edit}<span class="hint">({text})</span>{/if}
+{/snippet}
+
+{#snippet skillState(s: { proficient: boolean; expertise: boolean })}
+  {#if s.expertise}<span class="visually-hidden"> (expertise)</span>{:else if s.proficient}<span class="visually-hidden">
+      (proficient)</span
+    >{/if}
 {/snippet}
 
 <div class="two">
   <div class="sec">
-    <h2>Saving throws {@render hint()}</h2>
+    <h2>Saving throws {@render hint('tap to mark proficient')}</h2>
     <ul class="list">
       {#each v.saves as s (s.key)}
         <li>
@@ -61,19 +67,17 @@
     </ul>
   </div>
   <div class="sec">
-    <h2>Skills {@render hint()}</h2>
+    <h2>Skills {@render hint('tap for proficient, again for Expertise')}</h2>
     <ul class="list sk">
       {#each v.skills as s (s.name)}
         <li>
           {#if app.edit}
-            <button type="button" class="li" class:on={s.proficient} aria-pressed={s.proficient} onclick={() => app.toggleSkill(s.name)}>
-              <i aria-hidden="true"></i>{s.name}<span class="meta">{s.ability}</span><b>{s.bonus}</b>
+            <button type="button" class="li" class:on={s.proficient} class:exp={s.expertise} onclick={() => app.toggleSkill(s.name)}>
+              <i aria-hidden="true"></i>{s.name}<span class="meta">{s.ability}</span>{@render skillState(s)}<b>{s.bonus}</b>
             </button>
           {:else}
-            <div class="li" class:on={s.proficient}>
-              <i aria-hidden="true"></i>{s.name}<span class="meta">{s.ability}</span>{#if s.proficient}<span class="visually-hidden">
-                  (proficient)</span
-                >{/if}<b>{s.bonus}</b>
+            <div class="li" class:on={s.proficient} class:exp={s.expertise}>
+              <i aria-hidden="true"></i>{s.name}<span class="meta">{s.ability}</span>{@render skillState(s)}<b>{s.bonus}</b>
             </div>
           {/if}
         </li>
@@ -214,6 +218,11 @@
   .li.on i {
     background: var(--accent);
     border-color: var(--accent);
+  }
+  /* Expertise: the filled dot gets a second ring. */
+  .li.exp i {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
   .li .meta {
     font-size: 13px;

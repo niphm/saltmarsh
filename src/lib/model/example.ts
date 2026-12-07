@@ -97,7 +97,7 @@ export function exampleCharacter(): Character {
       spell({ name: 'Ray of Frost', range: '60 ft', detail: '+6 to hit, 1d8 cold', desc: 'On a hit, the target loses 10 ft of speed until your next turn.' }),
       spell({ name: 'Mage Hand', range: '30 ft', duration: '1 minute', desc: 'A spectral hand that can carry up to 10 lb, open doors and containers, and fetch things.' }),
       spell({ name: 'Light', range: 'Touch', duration: '1 hour', desc: 'An object sheds bright light for 20 ft and dim light for 20 more.' }),
-      spell({ name: 'Cure Wounds', level: 1, range: 'Touch', detail: 'Heal 1d8+4, +1d8 per slot level above 1st', desc: 'No effect on undead or constructs.' }),
+      spell({ name: 'Cure Wounds', level: 1, range: 'Touch', detail: 'Heal 2d8+4, +2d8 per slot level above 1st', desc: 'No effect on undead or constructs.' }),
       spell({ name: 'Bless', level: 1, range: '30 ft', duration: '1 minute', conc: true, detail: 'Up to 3 creatures add 1d4 to attacks and saves', desc: 'One more creature per slot level above 1st.' }),
       spell({
         name: 'Shield',

@@ -1,6 +1,6 @@
-# Turnwise v2
+# Oar Else Crew
 
-A D&D 2024 character tracker for use at the table, phone first. "Turnwise" is a placeholder name; it lives in `src/lib/config.ts` and `index.html` so the rename is easy.
+A D&D 2024 character tracker for use at the table, phone first. David named it "Oar Else Crew" in Phase 6; the name lives in `src/lib/config.ts` and `index.html`. "Turnwise" was the working name and is still in the storage keys (`turnwise.v2.*`), the portrait cache and the local Supabase project id. Keep those as they are, or saved characters and sign-ins are lost.
 
 The earlier proof of concept was removed on purpose; it is in git history, but do not restore it.
 
@@ -14,7 +14,7 @@ The earlier proof of concept was removed on purpose; it is in git history, but d
 - Phone first. Check every screen at about 390px wide, then desktop, before calling a phase done.
 - Do not change or delete anything in an existing Supabase project without asking David first. Never touch the `saltmarsh-dm` project.
 - Merging to `main` deploys to the live site. Only merge with David's explicit OK.
-- Keep `THIRD_PARTY_NOTICES.md` up to date if you reuse the body outline art.
+- Keep `THIRD_PARTY_NOTICES.md` up to date (the body outline art and the self-hosted fonts).
 
 ## Commands
 - `npm run dev` (http://localhost:5173/saltmarsh/), `npm run build`, `npm run preview`

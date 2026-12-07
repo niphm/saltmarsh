@@ -27,3 +27,10 @@ export function pickle(c: Character) {
   if (!p) throw new Error('No companion');
   return p;
 }
+
+/** The example character in round 1 of combat, where using things spends coins. */
+export function fighting(): Character {
+  const c = tidewick();
+  c.round = 1;
+  return c;
+}

@@ -3,6 +3,7 @@
   import { skinChoices } from '../lib/rules';
 
   const skins = $derived(skinChoices(app.current));
+  const SAVE_ALERT = ['offline', 'error', 'device'];
 </script>
 
 <header class="top">
@@ -15,6 +16,8 @@
     <button class="btn sm hit" type="button" onclick={() => app.newCharacter()}>New character</button>
   {/if}
   <span class="sync" data-s={app.saveStatus}>{SAVE_LABEL[app.saveStatus]}</span>
+  <!-- Screen readers hear about saving only when it goes wrong. -->
+  <span class="visually-hidden" role="status">{SAVE_ALERT.includes(app.saveStatus) ? SAVE_LABEL[app.saveStatus] : ''}</span>
   <span class="sp"></span>
   {#if app.edit}
     <span class="skins" role="group" aria-label="Theme">
@@ -30,7 +33,7 @@
   {#if app.edit}
     <button class="btn sm hit" type="button" onclick={() => app.openEdit({ kind: 'character' })}>Character details</button>
   {/if}
-  <button class="btn sm hit" class:pri={app.edit} type="button" aria-pressed={app.edit} onclick={() => app.toggleEdit()}
+  <button class="btn sm hit" class:pri={app.edit} type="button" onclick={() => app.toggleEdit()}
     >{app.edit ? 'Done editing' : 'Edit'}</button
   >
 </header>
@@ -126,6 +129,9 @@
     box-shadow: 0 0 0 2px var(--ring);
   }
   @media (max-width: 640px) {
+    select {
+      min-height: 44px;
+    }
     .sp {
       flex-basis: 100%;
       height: 0;

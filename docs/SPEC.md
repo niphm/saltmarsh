@@ -1,6 +1,6 @@
-# Turnwise v2 build spec
+# Oar Else Crew build spec
 
-Turnwise is a D&D character tracker for use at the table, mostly on a phone. This spec was written from a working prototype that David iterated on until he signed off on the design (7 Dec 2026). The prototype is in `prototype/` and is the reference for behavior and layout. Where this spec and the prototype disagree, ask David.
+Oar Else Crew (working name Turnwise) is a D&D character tracker for use at the table, mostly on a phone. This spec was written from a working prototype that David iterated on until he signed off on the design (7 Dec 2026). The prototype is in `prototype/` and is the reference for behavior and layout. Where this spec and the prototype disagree, ask David.
 
 Rules edition: **D&D 2024** (the 2024 Player's Handbook / SRD 5.2).
 
@@ -27,6 +27,13 @@ Build phases (each ends in a pull request that deploys when merged):
 4. Edit mode, character management, themes and portraits.
 5. Supabase: sign-in, cloud save, offline use, portraits in Storage.
 6. Audits, polish and the rename.
+
+Decided by David for Phase 6 (7 Dec 2026):
+- Name: **Oar Else Crew**. Keep the address https://niphm.github.io/saltmarsh/ and the repo name.
+- No offline app shell (service worker) and no home-screen icon or manifest.
+- Rules: **no turns out of combat** (using things doesn't spend coins and the one-slot-per-turn warning doesn't apply); **Opportunity attack** for everyone on the Reaction coin, so it is never disabled; **Expertise** for skills.
+- Not wanted: Warlock Pact Magic.
+- Fixed without asking (from the audits): Dash and taking back movement, Action Surge in the middle of an Attack action, duration parsing, limits on amounts, level and proficiency bonus, the 2024 Cure Wounds dice in the example, accessibility (WCAG 2.2 AA), self-hosted fonts, and a per-theme browser bar colour.
 
 ## 2. Running the prototype
 
@@ -61,20 +68,22 @@ Sticky at the top while scrolling.
 - Round counter: "Out of combat" or "Round N". Start combat, Next round, End combat.
 - Actor switch: the character plus each companion. Each actor has its own action economy.
 - Three coins: **Action, Bonus action, Reaction**. A lit coin is available; a spent coin is hollow with a dashed edge.
-- Movement: a progress bar of feet remaining, with "− 5 ft" and "+ 5 ft" buttons. Dash doubles it.
+- Movement: a progress bar of feet remaining, with "− 5 ft" and "+ 5 ft" buttons. Each Dash adds another speed's worth (two with Action Surge). Taking back a step gives back 5 ft.
 - **Active** row: lasting spell effects (see 3.6).
 - A one-line log of what was used this round.
 
 **Tapping a coin opens a menu** of everything that actor can do with it right now. This exists because players freeze on their turn; do not replace it with a toggle.
-- Groups, collapsed by default, each showing a count of available options: Attack, Cast a spell, Abilities, Use an item, Anyone can (the universal actions; Action coin only).
+- Groups, collapsed by default, each showing a count of available options: Attack, Cast a spell, Abilities, Use an item, Anyone can (the universal actions on the Action coin, Opportunity attack on the Reaction coin). A universal option the actor already has as an ability of the same name is not listed twice.
 - A group opens automatically when it is the only one, and Attack opens automatically in the middle of an Attack action.
 - Unavailable options stay listed, dimmed, with the reason (no slots, none left, not enough of a resource).
-- Footer: "Mark spent without choosing" or, on a spent coin, "Free it up".
-- A Bonus action or Reaction coin with no options at all for that actor is shown disabled and does not open. The Action coin is never disabled.
+- Footer: "Mark spent without choosing" or, on a spent coin, "Free it up". Out of combat there is nothing to mark spent, so there is no footer button.
+- A Bonus action coin with no options at all for that actor is shown disabled and does not open. The Action and Reaction coins are never disabled (anyone can make an Opportunity attack).
+
+**Out of combat there are no turns.** Using an ability, spell or item spends no coin, Dash adds no movement, and the coin menu says so.
 
 **Extra Attack.** A character has "attacks per Attack action" (default 1). Abilities flagged as attacks count against it. After the first attack the Action coin stays lit and reads "1 more attack"; its menu then offers only attacks plus "Done attacking". Companions have the same field for Multiattack.
 
-**Granting actions back.** An ability can be set to give back the action, bonus action or reaction when used (Action Surge).
+**Granting actions back.** An ability can be set to give back the action, bonus action or reaction when used (Action Surge). Used in the middle of an Attack action, or before the action is used, the extra action waits until the current one is finished; the coin menu says an extra action is coming.
 
 **Next round** resets all three coins and movement for every actor and ticks effect durations.
 
@@ -94,7 +103,7 @@ Casting:
 
 Lasting effects:
 - Any spell whose duration is not instantaneous is added to the combat card's Active row. Concentration spells are marked.
-- Duration text is parsed to rounds (1 round, 1 minute = 10, 10 minutes = 100, 1 hour = 600). Unparseable durations are tracked with no countdown.
+- Duration text is parsed to rounds (1 round, 1 minute = 10, 10 minutes = 100, 1 hour = 600, 1 day = 14400; numbers may be words, units may be short, "until the end of your next turn" is 1 round). Unparseable durations are tracked with no countdown. Effects of an hour or more count down in hours.
 - Next round decrements each effect while in combat. Expired effects are removed and named in the round log.
 - Each effect has an × to end it early. A new concentration spell replaces the old one.
 
@@ -102,12 +111,12 @@ Lasting effects:
 Ask for confirmation before:
 - Casting a concentration spell while concentrating on another.
 - Casting a ritual or any spell longer than one action while concentrating.
-- Spending a second spell slot in the same turn (2024: one spell slot per turn). Reaction spells are exempt because the app cannot tell whose turn it is.
+- Spending a second spell slot in the same turn (2024: one spell slot per turn), in combat only. Reaction spells are exempt because the app cannot tell whose turn it is.
 - Resting while combat is running, or a long rest while effects are active.
 
 End concentration automatically, and say so:
 - Dropping to 0 hit points.
-- Gaining Incapacitated, Paralyzed, Stunned or Unconscious. With one of these, coin menus also warn that the character cannot take actions or reactions.
+- Gaining Incapacitated, Paralyzed, Stunned or Unconscious. With one of these, coin menus also warn that the character cannot take actions, bonus actions or reactions.
 
 On taking damage while concentrating, show the save DC (10 or half the damage, whichever is higher). The app does not roll or resolve the save.
 
@@ -135,7 +144,7 @@ Each pet or companion has a portrait, kind, hit points, armor, speed, attacks pe
 Selecting a companion in the combat card, or using one of its actions, switches to a **companion-only view**: the combat card recolors to the theme's companion color and reads "Companion turn: NAME", the companion's full card docks directly beneath it as one continuous frame, and the character's header, resources and tabs are hidden. A "Back to CHARACTER" button returns.
 
 ### 3.12 Sheet
-Ability scores and modifiers, saving throws, skills (with proficiency), features and traits with descriptions, free-text notes, and Delete character (edit mode only).
+Ability scores and modifiers, saving throws, skills (with proficiency or Expertise; in edit mode a tap steps a skill through proficient, Expertise and back), features and traits with descriptions, free-text notes, and Delete character (edit mode only).
 
 ### 3.13 Rests
 - Short rest: restores short-rest resources.
@@ -143,12 +152,12 @@ Ability scores and modifiers, saving throws, skills (with proficiency), features
 - Both end combat.
 
 ### 3.14 Undo
-Every change shows a confirmation message with **Undo**, which restores the character to the state before that change. One level is enough. This matters at the table; keep it.
+Every change shows a confirmation message with **Undo**, which restores the character to the state before that change. One level is enough. This matters at the table; keep it. The message stays up while the pointer or keyboard focus is on it, and Ctrl+Z (Cmd+Z on a Mac) also undoes.
 
 ## 4. Visual design
 
 - Four themes, chosen per character: Tidewater (dark teal, brass), Ember (charcoal, orange), Feywild (plum, mint), Vellum (light parchment, oxblood). Each defines an accent and a second "companion" color. Token values are at the top of `prototype/index.html`.
-- Type: Source Serif 4 for the character name, big numbers, coin letters, round counter and dialog titles. Alegreya Sans for all body text, buttons and labels. David rejected a blackletter display face and a geometric sans.
+- Type: Source Serif 4 for the character name, big numbers, coin letters, round counter and dialog titles. Alegreya Sans for all body text, buttons and labels. David rejected a blackletter display face and a geometric sans. The fonts are served with the app (Fontsource packages), not from Google.
 - Coins are the signature element: round, filled with the accent, a short flip animation when spent. Respect `prefers-reduced-motion`.
 - Rows are compact: name and details on the left, buttons on the right, description expands on tap.
 
@@ -159,7 +168,7 @@ The prototype stores one JSON document per character. Field names below are the 
 Character:
 - `id`, `name`, `race` (species), `cls`, `level`, `background`, `skin` (theme), `portrait`
 - `hp {cur, max, temp}`, `ac`, `speed`, `initBonus`, `prof`, `attacks`
-- `abil {str, dex, con, int, wis, cha}`, `saves [ability]`, `skills [name]`, `spellAbil`
+- `abil {str, dex, con, int, wis, cha}`, `saves [ability]`, `skills [name]`, `expertise [name]` (a subset of skills), `spellAbil`
 - `slots [9]`, `slotsUsed [9]`
 - `resources [{id, name, max, used, reset: short|long|none, desc}]`
 - `actions [{id, name, cost, detail, resId, resCost, attack, grants: a|b|r, desc}]`
@@ -170,9 +179,9 @@ Character:
 - `features [{id, name, desc}]`, `notes`
 - `bodySex: m|f`, `bodySize: s|m|l`
 - `pets [{id, name, kind, portrait, hp {cur, max}, ac, speed, attacks, desc, actions [...], turn}]`
-- Combat state: `round`, `roundLog [text]`, `turn {a, b, r, moved, atk, lsp}`
+- Combat state: `round`, `roundLog [text]`, `turn {a, b, r, moved, dash, extra, atk, lsp}`
 
-`cost` is one of `action`, `bonus`, `reaction`, `free`, `long`. In `turn`, `a`/`b`/`r` are spent flags, `moved` is feet moved (negative after Dash), `atk` is attacks left in the current Attack action, and `lsp` is the spell a slot was spent on this turn.
+`cost` is one of `action`, `bonus`, `reaction`, `free`, `long`. In `turn`, `a`/`b`/`r` are spent flags, `moved` is feet moved, `dash` is feet added by Dash, `extra` is extra actions waiting (Action Surge), `atk` is attacks left in the current Attack action, and `lsp` is the spell a slot was spent on this turn.
 
 ## 6. Supabase
 

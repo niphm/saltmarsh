@@ -13,8 +13,47 @@
   const c = $derived(app.current);
   const companion = $derived(app.actor.companion);
 
+  let main: HTMLElement | undefined = $state();
+
+  /** Ctrl+Z (Cmd+Z on a Mac) undoes the last change, except while typing or in a dialog. */
+  function shortcut(e: KeyboardEvent) {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+    const t = e.target as HTMLElement | null;
+    if (t?.closest('input, textarea, select, [contenteditable], dialog') || app.needsSignIn) return;
+    e.preventDefault();
+    app.undo();
+  }
+
+  // When the focused control disappears (an effect ended, Undo used, the companion's turn closed), the
+  // browser drops focus to the very top of the page. Put it on the main area instead, so the next Tab
+  // continues from there.
+  $effect(() => {
+    let last: Element | null = null;
+    const track = (e: FocusEvent) => (last = e.target as Element);
+    const watch = new MutationObserver(() => {
+      const now = document.activeElement;
+      if (now && now !== document.body) {
+        last = now; // focus events don't fire while the window is in the background
+        return;
+      }
+      if (!last || last.isConnected) return;
+      if (document.querySelector('dialog[open]')) return;
+      last = null;
+      main?.focus({ preventScroll: true });
+    });
+    document.addEventListener('focusin', track);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      document.removeEventListener('focusin', track);
+      watch.disconnect();
+    };
+  });
+
+  // The theme, and the browser bar in the theme's page colour.
   $effect(() => {
     document.body.dataset.skin = c.skin;
+    const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+    if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
   });
   $effect(() => {
     document.body.toggleAttribute('data-edit', app.edit);
@@ -27,47 +66,58 @@
   <div class="wrap">
     <TopBar />
 
-    {#if c.example}
-      <div class="note">
-        <span
-          ><b>Example character.</b> The stats, spells and otter are made up so you can try everything. Edit them, or start a new
-          character.</span
-        >
-        <button class="btn sm hit" type="button" onclick={() => app.keepCharacter()}>Keep as mine</button>
-      </div>
-    {/if}
+    <main bind:this={main} tabindex="-1">
+      {#if c.example}
+        <div class="note">
+          <span
+            ><b>Example character.</b> The stats, spells and otter are made up so you can try everything. Edit them, or start a new
+            character.</span
+          >
+          <button class="btn sm hit" type="button" onclick={() => app.keepCharacter()}>Keep as mine</button>
+        </div>
+      {/if}
 
-    {#if !companion}
-      <CharacterHeader />
-    {/if}
+      {#if !companion}
+        <CharacterHeader />
+      {/if}
 
-    <CombatCard />
+      <CombatCard />
 
-    {#if companion}
-      <div class="dock">
-        <CompanionCard p={companion} docked />
-      </div>
-      <div>
-        <button class="btn" type="button" onclick={() => app.setActor('pc')}>Back to {c.name}</button>
-      </div>
-    {:else}
-      <ResourcesStrip />
-      <Tabs />
-    {/if}
+      {#if companion}
+        <div class="dock">
+          <CompanionCard p={companion} docked />
+        </div>
+        <div>
+          <button class="btn hit" type="button" onclick={() => app.setActor('pc')}>Back to {c.name}</button>
+        </div>
+      {:else}
+        <ResourcesStrip />
+        <Tabs />
+      {/if}
+    </main>
   </div>
 {/if}
 
 <Dialogs />
 <Toast />
 
+<svelte:window onkeydown={shortcut} />
+
 <style>
   .wrap {
     max-width: 1080px;
     margin: 0 auto;
     padding: 12px 16px 96px;
+  }
+  .wrap,
+  main {
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+  /* Focus lands here only as a fallback (see above); no ring around the whole page. */
+  main:focus {
+    outline: none;
   }
   .note {
     display: flex;

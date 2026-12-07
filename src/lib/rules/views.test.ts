@@ -50,12 +50,14 @@ describe('Actions tab', () => {
     ]);
   });
 
-  it('always shows Actions, even with no abilities', () => {
+  it('always shows Actions and Reactions, even with no abilities', () => {
     const c = tidewick();
     c.actions = [];
     const groups = abilityGroups(c);
-    expect(groups).toHaveLength(1);
-    expect(groups[0]).toMatchObject({ title: 'Actions', rows: [] });
+    expect(groups.map((g) => [g.title, g.rows.length, g.universal.map((u) => u.name)[0]])).toEqual([
+      ['Actions', 0, 'Dash'],
+      ['Reactions', 0, 'Opportunity attack'],
+    ]);
   });
 });
 

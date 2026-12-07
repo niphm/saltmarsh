@@ -7,30 +7,58 @@ import { fail, ok, type Result } from './result';
 /**
  * Spend the coin a cost needs. Returns an error message, or null when it worked (or the cost uses no coin).
  * Attacks: the first attack spends the Action coin and leaves `attacks - 1` attacks; later attacks
- * use those up while the coin stays lit.
+ * use those up while the coin stays lit. Out of combat there are no turns, so nothing spends a coin.
  */
 export function spendCoin(c: Character, actorId: string, cost: Cost, isAttack = false): string | null {
   const a = findActor(c, actorId);
   const k = coinFor(cost);
-  if (!a || !k) return null;
+  if (!a || !k || c.round === 0) return null;
   if (k === 'a' && isAttack && a.turn.a && a.turn.atk > 0) {
     a.turn.atk--;
+    settleAction(a);
     return null;
   }
   if (a.turn[k]) return `${a.name}'s ${COST_LABEL[cost].toLowerCase()} is already spent this round. Tap its coin to free it.`;
   a.turn[k] = true;
   if (k === 'a') a.turn.atk = isAttack ? Math.max(0, a.attacks - 1) : 0;
+  if (k === 'a') settleAction(a);
   return null;
+}
+
+/** An action finished (and no attacks are left in it): an extra action waiting, if any, lights the coin again. */
+export function settleAction(a: Actor): void {
+  if (a.turn.a && a.turn.atk === 0 && a.turn.extra > 0) {
+    a.turn.extra--;
+    a.turn.a = false;
+  }
+}
+
+/**
+ * An ability gave back a coin (Action Surge gives back the action). In the middle of an Attack action,
+ * or before the action is used, the extra action waits until the current one is finished.
+ */
+export function grantCoin(c: Character, actorId: string, k: CoinKey): void {
+  const a = findActor(c, actorId);
+  if (!a || c.round === 0) return;
+  if (k !== 'a') {
+    a.turn[k] = false;
+    return;
+  }
+  a.turn.extra++;
+  settleAction(a);
 }
 
 /** "Mark spent without choosing" and "Free it up". */
 export function toggleCoin(c: Character, actorId: string, k: CoinKey): Result {
   const a = findActor(c, actorId);
   if (!a) return fail('That companion is gone.');
+  if (!a.turn[k] && c.round === 0) return fail("Out of combat there are no turns, so there's nothing to mark spent.");
   a.turn[k] = !a.turn[k];
   if (k === 'a') a.turn.atk = 0;
+  const marked = a.turn[k];
+  if (k === 'a') settleAction(a);
   const what = `${a.name}'s ${COST_LABEL[COIN_COST[k]].toLowerCase()}`;
-  return ok(a.turn[k] ? `${what} is marked spent.` : `${what} is free again.`);
+  return ok(marked ? `${what} is marked spent.` : `${what} is free again.`);
 }
 
 /** End an Attack action early ("Done attacking"). */
@@ -38,6 +66,7 @@ export function doneAttacking(c: Character, actorId: string): Result {
   const a = findActor(c, actorId);
   if (!a) return fail('That companion is gone.');
   a.turn.atk = 0;
+  settleAction(a);
   return ok(`${a.name} is done attacking.`);
 }
 
@@ -52,17 +81,17 @@ export interface MovementView {
   canTakeBack: boolean;
 }
 
-/** The lowest `moved` can go: 0, or minus a speed's worth after Dash. */
-const movedFloor = (a: Actor): number => (a.turn.moved < 0 ? -a.speed : 0);
+/** Feet this actor can move this round: its speed, plus a speed's worth per Dash. */
+const allowance = (a: Actor): number => a.speed + a.turn.dash;
 
 export function movementView(a: Actor): MovementView {
-  const left = Math.max(0, a.speed - a.turn.moved);
+  const left = Math.max(0, allowance(a) - a.turn.moved);
   return {
     left,
     percent: (left / Math.max(1, a.speed, left)) * 100,
     label: `${left} ft of movement left`,
     canSpend: left >= 5,
-    canTakeBack: a.turn.moved > movedFloor(a),
+    canTakeBack: a.turn.moved > 0,
   };
 }
 
@@ -70,7 +99,7 @@ export function movementView(a: Actor): MovementView {
 export function move(c: Character, actorId: string, feet: number): Result {
   const a = findActor(c, actorId);
   if (!a) return fail('That companion is gone.');
-  a.turn.moved = Math.max(movedFloor(a), Math.min(a.speed, a.turn.moved + feet));
+  a.turn.moved = Math.max(0, Math.min(allowance(a), a.turn.moved + feet));
   return ok();
 }
 

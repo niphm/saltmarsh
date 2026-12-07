@@ -7,11 +7,11 @@ import { abilityMod } from './spells';
 export interface SheetView {
   abilities: { key: AbilityKey; name: string; score: number; mod: string }[];
   saves: { key: AbilityKey; name: string; bonus: string; proficient: boolean }[];
-  skills: { name: string; ability: AbilityKey; bonus: string; proficient: boolean }[];
+  skills: { name: string; ability: AbilityKey; bonus: string; proficient: boolean; expertise: boolean }[];
   features: { id: string; name: string; desc: string }[];
 }
 
-/** Ability scores and modifiers, saving throws and skills (modifier plus proficiency when proficient). */
+/** Ability scores and modifiers, saving throws and skills (modifier plus proficiency, doubled with Expertise). */
 export function sheetView(c: Character): SheetView {
   const mod = (k: AbilityKey) => abilityMod(c.abilities[k]);
   return {
@@ -22,7 +22,8 @@ export function sheetView(c: Character): SheetView {
     }),
     skills: SKILLS.map(([name, k]) => {
       const proficient = c.skills.includes(name);
-      return { name, ability: k, bonus: signed(mod(k) + (proficient ? c.prof : 0)), proficient };
+      const expertise = proficient && c.expertise.includes(name);
+      return { name, ability: k, bonus: signed(mod(k) + (expertise ? 2 : proficient ? 1 : 0) * c.prof), proficient, expertise };
     }),
     features: c.features.map((f) => ({ id: f.id, name: f.name, desc: f.desc })),
   };

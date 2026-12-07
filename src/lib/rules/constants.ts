@@ -39,6 +39,26 @@ export const UNIVERSAL_ACTIONS: { name: string; help: string }[] = [
   { name: 'Utilize', help: 'Use a nonmagical object.' },
 ];
 
+/** Anyone can make an Opportunity Attack (2024), so every Reaction coin has at least this. */
+export const UNIVERSAL_REACTIONS: { name: string; help: string }[] = [
+  { name: 'Opportunity attack', help: 'When a creature you can see leaves your reach, make one melee attack against it.' },
+];
+
+/**
+ * What anyone can do with an action or a reaction, leaving out any the character (or companion) already
+ * has as an ability of the same name, such as an Opportunity attack written up with its weapon.
+ */
+export function anyoneCan(cost: 'action' | 'reaction', own: { name: string }[]): { name: string; help: string }[] {
+  const mine = new Set(own.map((x) => x.name.trim().toLowerCase()));
+  return (cost === 'action' ? UNIVERSAL_ACTIONS : UNIVERSAL_REACTIONS).filter((u) => !mine.has(u.name.toLowerCase()));
+}
+
+/** 2024 proficiency bonus by character level: +2 at 1st, +3 at 5th, +4 at 9th, +5 at 13th, +6 at 17th. */
+export const profForLevel = (level: number): number => 2 + Math.floor((Math.max(1, Math.min(20, level)) - 1) / 4);
+
+/** The largest amount a box accepts (hit points, coins, counts), so the maths stays exact. */
+export const MAX_AMOUNT = 999_999;
+
 /** The 2024 conditions, for the header's picker. Exhaustion is tracked as on or off (no levels). */
 export const CONDITIONS = [
   'Blinded',
@@ -72,7 +92,7 @@ export const ROUND_LOG_LIMIT = 12;
 /** Read an amount box: a whole number, or 0 when it's empty or not a number. */
 export function parseAmount(raw: string | number | null | undefined): number {
   const n = Math.abs(Math.trunc(Number(raw)));
-  return Number.isFinite(n) ? n : 0;
+  return Number.isFinite(n) ? Math.min(n, MAX_AMOUNT) : 0;
 }
 
 export const ABILITY_NAMES: Record<AbilityKey, string> = {

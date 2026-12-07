@@ -27,14 +27,20 @@
     gap: 10px;
     align-items: flex-start;
   }
+  /* Dimmed (an unprepared spell, a used-up item): the name is muted and the border dashed. The text stays
+     readable; the disabled buttons fade on their own. */
   .dim {
-    opacity: 0.55;
+    border-style: dashed;
+  }
+  .dim summary :global(b) {
+    color: var(--mute);
   }
   details {
     flex: 1;
     min-width: 0;
   }
   summary {
+    position: relative;
     cursor: pointer;
     list-style: none;
     display: flex;
@@ -45,6 +51,12 @@
   }
   summary::-webkit-details-marker {
     display: none;
+  }
+  /* The row's padding counts as part of the tap area for opening the description. */
+  summary::after {
+    content: '';
+    position: absolute;
+    inset: -8px -10px;
   }
   summary :global(b) {
     font-size: 17px;

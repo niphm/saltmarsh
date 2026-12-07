@@ -1,6 +1,13 @@
 import { PC, type Character, type CoinKey, type Cost } from '../model/types';
 import { resolveActor } from './actors';
-import { COIN_COST, COIN_LETTER, COST_LABEL, NO_ACTION_CONDITIONS, UNIVERSAL_ACTIONS, ordinal } from './constants';
+import {
+  COIN_COST,
+  COIN_LETTER,
+  COST_LABEL,
+  NO_ACTION_CONDITIONS,
+  anyoneCan,
+  ordinal,
+} from './constants';
 import { slotsLeftFor } from './spells';
 
 /** What tapping a menu option does. The app maps each to a rules function. */
@@ -41,7 +48,8 @@ export interface CoinMenu {
   groups: MenuGroup[];
   /** Shown when there are no groups and the coin isn't spent. */
   empty: string;
-  footer: { label: string; action: 'toggle' | 'doneAttacking' };
+  /** The button at the bottom left; none out of combat, where there's nothing to mark spent. */
+  footer: { label: string; action: 'toggle' | 'doneAttacking' } | null;
 }
 
 export interface CoinView {
@@ -55,8 +63,9 @@ export interface CoinView {
 
 const matches = (cost: Cost, x: { cost: Cost }) => x.cost === cost;
 
-/** Whether an actor has anything at all that uses this coin. */
+/** Whether an actor has anything at all that uses this coin. Anyone can make an Opportunity Attack. */
 export function hasOptions(c: Character, actorId: string, k: CoinKey): boolean {
+  if (k === 'r') return true;
   const cost = COIN_COST[k];
   const a = resolveActor(c, actorId);
   if (a.companion) return a.companion.actions.some((x) => matches(cost, x));
@@ -67,7 +76,7 @@ export function hasOptions(c: Character, actorId: string, k: CoinKey): boolean {
   );
 }
 
-/** A Bonus action or Reaction coin with no options is disabled. The Action coin never is. */
+/** A Bonus action coin with no options is disabled. The Action and Reaction coins never are. */
 export function coinView(c: Character, actorId: string, k: CoinKey): CoinView {
   const a = resolveActor(c, actorId);
   const label = COST_LABEL[COIN_COST[k]];
@@ -154,8 +163,9 @@ export function coinMenu(c: Character, actorId: string, k: CoinKey): CoinMenu {
       });
     }
   }
-  if (k === 'a') {
-    universal = UNIVERSAL_ACTIONS.map((u) => ({
+  if (k === 'a' || k === 'r') {
+    const own = a.companion ? a.companion.actions : c.actions;
+    universal = anyoneCan(k === 'a' ? 'action' : 'reaction', own.filter((x) => x.cost === cost)).map((u) => ({
       key: u.name,
       name: u.name,
       detail: u.help,
@@ -181,21 +191,26 @@ export function coinMenu(c: Character, actorId: string, k: CoinKey): CoinMenu {
     ];
   };
 
-  const head = spent
-    ? 'Spent this round. Free it up if that was a mistake, or if something gave it back.'
-    : more
-      ? `Attack action in progress: ${t.atk} of ${per} attack${per > 1 ? 's' : ''} still to make.`
-      : k === 'a' && per > 1
-        ? `Pick one thing. The Attack action gives you ${per} attacks; the coin stays lit until you have made them all.`
-        : k === 'r'
-          ? "One reaction per round, usually on someone else's turn."
-          : 'Pick one thing.';
+  const extra =
+    k === 'a' && t.extra > 0 ? ` Then you have ${t.extra === 1 ? 'an extra action' : `${t.extra} extra actions`}.` : '';
+  const head =
+    (spent
+      ? 'Spent this round. Free it up if that was a mistake, or if something gave it back.'
+      : c.round === 0
+        ? "Out of combat, so using something here doesn't spend the coin."
+        : more
+          ? `Attack action in progress: ${t.atk} of ${per} attack${per > 1 ? 's' : ''} still to make.`
+          : k === 'a' && per > 1
+            ? `Pick one thing. The Attack action gives you ${per} attacks; the coin stays lit until you have made them all.`
+            : k === 'r'
+              ? "One reaction per round, usually on someone else's turn."
+              : 'Pick one thing.') + extra;
 
   const stopped = a.id === PC ? c.conditions.find((n) => NO_ACTION_CONDITIONS.includes(n)) : undefined;
 
   return {
     title: `${a.name}: ${COST_LABEL[cost]}`,
-    warning: stopped ? `You are ${stopped}: you can't take actions or reactions right now.` : '',
+    warning: stopped ? `You are ${stopped}: you can't take actions, bonus actions or reactions right now.` : '',
     head,
     groups: spent
       ? []
@@ -214,6 +229,8 @@ export function coinMenu(c: Character, actorId: string, k: CoinKey): CoinMenu {
       ? { label: 'Free it up', action: 'toggle' }
       : more
         ? { label: 'Done attacking', action: 'doneAttacking' }
-        : { label: 'Mark spent without choosing', action: 'toggle' },
+        : c.round === 0
+          ? null
+          : { label: 'Mark spent without choosing', action: 'toggle' },
   };
 }

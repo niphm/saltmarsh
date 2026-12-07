@@ -1,5 +1,5 @@
 {
-  "name": "turnwise",
+  "name": "oar-else-crew",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -22,6 +22,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fontsource/alegreya-sans": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0"
   }
 }

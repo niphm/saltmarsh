@@ -53,7 +53,7 @@
 <style>
   summary {
     cursor: pointer;
-    min-height: 32px;
+    min-height: 44px;
     display: flex;
     align-items: center;
   }
@@ -71,7 +71,7 @@
     border-radius: 6px;
     padding: 6px 8px;
     color: var(--ink);
-    min-height: 40px;
+    min-height: 44px;
   }
   .opts {
     display: flex;

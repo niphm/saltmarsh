@@ -45,11 +45,12 @@
         spellcheck="false"
         maxlength={USERNAME_MAX}
         required
+        aria-describedby={isNew ? 'su-user-hint' : undefined}
         bind:value={username}
       />
     </label>
     {#if isNew}
-      <p class="hint">
+      <p class="hint" id="su-user-hint">
         {USERNAME_MIN} to {USERNAME_MAX} letters, numbers, dots, dashes or underscores. Not an email address.
       </p>
     {/if}
@@ -61,10 +62,11 @@
         autocomplete={isNew ? 'new-password' : 'current-password'}
         minlength={isNew ? PASSWORD_MIN : undefined}
         required
+        aria-describedby={isNew ? 'su-pass-hint' : undefined}
         bind:value={password}
       />
     </label>
-    {#if isNew}<p class="hint">At least {PASSWORD_MIN} characters.</p>{/if}
+    {#if isNew}<p class="hint" id="su-pass-hint">At least {PASSWORD_MIN} characters.</p>{/if}
 
     {#if error}<p class="err" role="alert">{error}</p>{/if}
 

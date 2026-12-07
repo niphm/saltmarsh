@@ -90,7 +90,7 @@
   }
   .pip.used {
     background: transparent;
-    border-color: var(--line);
+    border-color: var(--mute);
   }
   .sp {
     flex: 1;

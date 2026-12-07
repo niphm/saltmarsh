@@ -37,8 +37,12 @@ export interface Turn {
   a: boolean;
   b: boolean;
   r: boolean;
-  /** Feet moved this round. Negative after Dash (Dash adds a speed's worth). */
+  /** Feet moved this round. */
   moved: number;
+  /** Extra feet from Dash this round (a speed's worth per Dash). */
+  dash: number;
+  /** Extra actions waiting (Action Surge used before the action, or in the middle of an Attack action). */
+  extra: number;
   /** Attacks left in the current Attack action (Extra Attack, Multiattack). */
   atk: number;
   /** Name of the spell a spell slot was spent on this turn ('' if none). */
@@ -171,6 +175,8 @@ export interface Character {
   abilities: Record<AbilityKey, number>;
   saves: AbilityKey[];
   skills: string[];
+  /** Skills with Expertise (double proficiency). Always also in `skills`. */
+  expertise: string[];
   spellAbility: AbilityKey | '';
 
   /** Spell slots per level (index 0 = 1st level) and how many are used. */

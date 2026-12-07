@@ -1,5 +1,8 @@
-/** Placeholder name; David will rename the app. Also in index.html <title>. */
-export const APP_NAME = 'Turnwise';
+/**
+ * The app's name, chosen by David in Phase 6. Also in index.html <title>. Storage keys and the local
+ * Supabase project still say "turnwise" (the working name) so nobody's saved data is lost.
+ */
+export const APP_NAME = 'Oar Else Crew';
 
 /**
  * Supabase project "DND Saltmarsh Character App". The publishable key is meant to be in the browser;

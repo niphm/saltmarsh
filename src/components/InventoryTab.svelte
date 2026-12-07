@@ -26,7 +26,7 @@
     {/snippet}
     {#snippet actions()}
       <button class="btn sm hit" type="button" aria-label="One fewer {x.name}" onclick={() => app.adjustItemQty(x.id, -1)}>−</button>
-      <span class="qty" aria-label="{x.qty} {x.name}">{x.qty}</span>
+      <span class="qty">{x.qty}</span>
       <button class="btn sm hit" type="button" aria-label="One more {x.name}" onclick={() => app.adjustItemQty(x.id, 1)}>+</button>
       {#if x.costLabel}
         <button class="btn pri sm hit" type="button" disabled={!x.canUse} aria-label="Use {x.name}" onclick={() => app.useItem(x.id)}>Use</button>

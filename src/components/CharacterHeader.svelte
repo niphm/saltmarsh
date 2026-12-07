@@ -142,7 +142,8 @@
   .chip.on {
     background: var(--bad);
     border-color: var(--bad);
-    color: #fff;
+    color: var(--bg);
+    font-weight: 700;
     cursor: pointer;
   }
   .chip.add {
@@ -217,9 +218,13 @@
       flex: 1 1 auto;
       padding: 6px 8px;
       font-size: 16px;
+      min-height: 44px;
     }
     .chips {
       margin-top: 4px;
+    }
+    .chip.add {
+      min-height: 44px;
     }
   }
 </style>

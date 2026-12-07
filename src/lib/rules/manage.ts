@@ -36,11 +36,21 @@ export function toggleSave(c: Character, key: AbilityKey): Result {
   return ok(`${on ? 'Proficient' : 'No longer proficient'} in ${ABILITY_NAMES[key]} saving throws.`);
 }
 
+/** Tapping a skill in edit mode steps through: not proficient, proficient, Expertise (double proficiency). */
 export function toggleSkill(c: Character, name: string): Result {
   if (!SKILLS.some(([n]) => n === name)) return fail('No such skill.');
-  const on = !c.skills.includes(name);
-  c.skills = on ? SKILLS.map(([n]) => n).filter((n) => n === name || c.skills.includes(n)) : c.skills.filter((n) => n !== name);
-  return ok(`${on ? 'Proficient' : 'No longer proficient'} in ${name}.`);
+  const inOrder = (list: string[]) => SKILLS.map(([n]) => n).filter((n) => list.includes(n));
+  if (!c.skills.includes(name)) {
+    c.skills = inOrder([...c.skills, name]);
+    return ok(`Proficient in ${name}.`);
+  }
+  if (!c.expertise.includes(name)) {
+    c.expertise = inOrder([...c.expertise, name]);
+    return ok(`Expertise in ${name}.`);
+  }
+  c.skills = c.skills.filter((n) => n !== name);
+  c.expertise = c.expertise.filter((n) => n !== name);
+  return ok(`No longer proficient in ${name}.`);
 }
 
 /* ---------- the body figure on the Equipped tab ---------- */

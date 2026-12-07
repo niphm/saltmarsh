@@ -1,6 +1,6 @@
 /* View models for the character header and the Actions and Spellbook tabs. Components only display these. */
 import type { Character, Cost } from '../model/types';
-import { COST_LABEL, UNIVERSAL_ACTIONS, ordinal, signed } from './constants';
+import { COST_LABEL, anyoneCan, ordinal, signed } from './constants';
 import { abilityMod, slotsLeft, spellStats } from './spells';
 
 /* ---------- header ---------- */
@@ -53,7 +53,7 @@ export interface AbilityGroup {
   cost: Cost;
   title: string;
   rows: AbilityRow[];
-  /** The universal actions (Dash, Dodge, ...) sit under Actions as buttons. */
+  /** Things anyone can do sit under their group as buttons: Dash, Dodge, ... and Opportunity attack. */
   universal: { name: string; help: string }[];
 }
 
@@ -66,16 +66,17 @@ const GROUP_TITLE: Record<Cost, string> = {
   long: 'Longer than a turn',
 };
 
-/** Abilities grouped by cost. Actions always shows (for the universal actions); empty groups otherwise don't. */
+/** Abilities grouped by cost. Actions and Reactions always show (anyone can do something with them). */
 export function abilityGroups(c: Character): AbilityGroup[] {
   return GROUP_ORDER.flatMap((cost) => {
     const list = c.actions.filter((x) => x.cost === cost);
-    if (!list.length && cost !== 'action') return [];
+    const anyone = cost === 'action' || cost === 'reaction';
+    if (!list.length && !anyone) return [];
     const rows = list.map((x) => {
       const r = c.resources.find((res) => res.id === x.resId);
       return { id: x.id, name: x.name, detail: x.detail, desc: x.desc, resource: r ? `${r.name} ${r.max - r.used}/${r.max}` : '' };
     });
-    return [{ cost, title: GROUP_TITLE[cost], rows, universal: cost === 'action' ? UNIVERSAL_ACTIONS : [] }];
+    return [{ cost, title: GROUP_TITLE[cost], rows, universal: anyone ? anyoneCan(cost, list) : [] }];
   });
 }
 

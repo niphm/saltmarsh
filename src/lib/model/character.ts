@@ -25,7 +25,7 @@ const SPOTS: BodySpot[] = ['head', 'neck', 'back', 'body', 'hands', 'waist', 'ma
 /** A new random id. Characters use it as their database id later, so it is a UUID. */
 export const newId = (): string => crypto.randomUUID();
 
-export const newTurn = (): Turn => ({ a: false, b: false, r: false, moved: 0, atk: 0, slotSpell: '' });
+export const newTurn = (): Turn => ({ a: false, b: false, r: false, moved: 0, dash: 0, extra: 0, atk: 0, slotSpell: '' });
 
 export function blankCharacter(): Character {
   return {
@@ -48,6 +48,7 @@ export function blankCharacter(): Character {
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     saves: [],
     skills: [],
+    expertise: [],
     spellAbility: '',
     slots: [0, 0, 0, 0, 0, 0, 0, 0, 0],
     slotsUsed: [0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -89,11 +90,15 @@ const strs = (v: unknown): string[] => arr(v).filter((x): x is string => typeof 
 
 function normTurn(v: unknown): Turn {
   const t = isObj(v) ? v : {};
+  // Saved before Dash had its own field, `moved` went negative by the Dash feet.
+  const moved = int(t.moved);
   return {
     a: bool(t.a),
     b: bool(t.b),
     r: bool(t.r),
-    moved: int(t.moved),
+    moved: Math.max(0, moved),
+    dash: int(t.dash, 0, 0) + Math.max(0, -moved),
+    extra: int(t.extra, 0, 0),
     atk: int(t.atk, 0, 0),
     slotSpell: str(t.slotSpell),
   };
@@ -203,7 +208,7 @@ export function normalize(raw: unknown): Character {
     name: str(d.name, b.name),
     species: str(d.species),
     className: str(d.className),
-    level: int(d.level, 1, 1),
+    level: Math.min(20, int(d.level, 1, 1)),
     background: str(d.background),
     skin: oneOf(d.skin, SKINS, 'tide'),
     portrait: str(d.portrait),
@@ -212,11 +217,12 @@ export function normalize(raw: unknown): Character {
     ac: int(d.ac, b.ac),
     speed: int(d.speed, b.speed, 0),
     initBonus: int(d.initBonus),
-    prof: int(d.prof, b.prof),
+    prof: int(d.prof, b.prof, 0),
     attacks: int(d.attacks, 1, 1),
     abilities: Object.fromEntries(ABILITY_KEYS.map((k) => [k, int(ab[k], 10)])) as Character['abilities'],
     saves: strs(d.saves).filter((s): s is AbilityKey => ABILITY_KEYS.includes(s as AbilityKey)),
     skills: strs(d.skills),
+    expertise: strs(d.expertise).filter((s) => strs(d.skills).includes(s)),
     spellAbility: oneOf(d.spellAbility, [...ABILITY_KEYS, ''] as const, ''),
     slots,
     slotsUsed,
