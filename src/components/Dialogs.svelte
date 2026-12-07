@@ -1,0 +1,16 @@
+<script lang="ts">
+  import { app } from '../lib/state/app.svelte';
+  import CastDialog from './CastDialog.svelte';
+  import CoinMenuDialog from './CoinMenuDialog.svelte';
+  import ConfirmDialog from './ConfirmDialog.svelte';
+
+  const d = $derived(app.dialog);
+</script>
+
+{#if d?.kind === 'menu'}
+  {#key d}<CoinMenuDialog {d} />{/key}
+{:else if d?.kind === 'cast'}
+  {#key d}<CastDialog {d} />{/key}
+{:else if d?.kind === 'confirm'}
+  {#key d}<ConfirmDialog {d} />{/key}
+{/if}

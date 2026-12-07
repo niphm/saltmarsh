@@ -1,0 +1,17 @@
+/* Vellum: light parchment, oxblood. */
+body[data-skin='vellum'] {
+  --bg: #ece3cf;
+  --panel: #f8f2e2;
+  --panel2: #e6dabf;
+  --line: #c9b88f;
+  --ink: #2b2318;
+  --mute: #6f6047;
+  --accent: #8a2f1f;
+  --accent-ink: #fff6ec;
+  --pet: #1f5f6b;
+  --pet-ink: #f1fbfc;
+  --good: #2e7d4f;
+  --warn: #9a6b00;
+  --bad: #b3261e;
+  color-scheme: light;
+}
