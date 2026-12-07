@@ -103,6 +103,25 @@ export function setPortrait(c: Character, target: string, dataUrl: string): Resu
   return ok('Picture updated.');
 }
 
+/**
+ * Cloud save uploaded a picture: put its Storage path where its data URL was. Quiet, since nothing
+ * the player sees changes.
+ */
+export function swapPortrait(c: Character, from: string, to: string): Result {
+  let n = 0;
+  if (c.portrait === from) {
+    c.portrait = to;
+    n++;
+  }
+  for (const p of c.companions) {
+    if (p.portrait === from) {
+      p.portrait = to;
+      n++;
+    }
+  }
+  return n ? ok() : fail('That picture is no longer used.');
+}
+
 /* ---------- new and deleted characters ---------- */
 
 /** A new blank character in the same theme as the one on screen. */
@@ -116,7 +135,7 @@ export function deleteCharacterWarning(c: Character): { title: string; message: 
   const pets = c.companions.length ? ' and its companions' : '';
   return {
     title: `Delete ${c.name}?`,
-    message: `This removes the character${pets} from this device. It cannot be undone.`,
+    message: `This removes the character${pets} from your account, on every device. It cannot be undone.`,
     confirmLabel: 'Delete for good',
   };
 }

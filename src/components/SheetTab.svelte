@@ -110,6 +110,16 @@
   <textarea id="notes" class="notes" value={c.notes} oninput={typed} onchange={flush}></textarea>
 </div>
 
+{#if app.account}
+  <div class="sec">
+    <h2>Account</h2>
+    <div class="acct">
+      <span>Signed in as <b>{app.account.username}</b></span>
+      <button class="btn" type="button" onclick={() => app.signOut()}>Sign out</button>
+    </div>
+  </div>
+{/if}
+
 {#if app.edit}
   <div class="sec">
     <h2>Danger zone</h2>
@@ -118,6 +128,15 @@
 {/if}
 
 <style>
+  .acct {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+  }
+  .acct .btn {
+    min-height: 44px;
+  }
   .grid6 {
     display: grid;
     grid-template-columns: repeat(6, 1fr);

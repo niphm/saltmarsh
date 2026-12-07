@@ -75,8 +75,26 @@
     border-radius: 50%;
     background: var(--mute);
   }
-  .sync[data-s='error']::before {
+  .sync[data-s='cloud']::before {
+    background: var(--good);
+  }
+  .sync[data-s='saving']::before,
+  .sync[data-s='connecting']::before {
+    background: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  .sync[data-s='offline']::before {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--mute);
+  }
+  .sync[data-s='error']::before,
+  .sync[data-s='device']::before {
     background: var(--bad);
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.3;
+    }
   }
   /* Small circles with a finger-sized button around each. The negative margin keeps the bar's height. */
   .skins {

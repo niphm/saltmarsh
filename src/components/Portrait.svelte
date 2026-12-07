@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { app } from '../lib/state/app.svelte';
+  import { portraits } from '../lib/cloud/portraits.svelte';
   import { readPortrait } from '../lib/state/portrait';
   import { PORTRAIT_UNREADABLE } from '../lib/rules';
 
@@ -8,6 +10,12 @@
 
   let input: HTMLInputElement | undefined = $state();
   const initial = $derived(name.trim()[0] ?? '?');
+  // A saved picture is a Storage path: load it (from this device's cache when it can) and show that.
+  const url = $derived(portraits.url(src));
+  $effect(() => {
+    const path = src;
+    untrack(() => void portraits.load(path));
+  });
 
   async function picked(e: Event & { currentTarget: HTMLInputElement }) {
     const file = e.currentTarget.files?.[0];
@@ -23,13 +31,13 @@
 
 {#if app.edit}
   <button type="button" class="port edit" aria-label="Change picture for {name}" onclick={() => input?.click()}>
-    {#if src}<img {src} alt="" />{:else}{initial}{/if}
+    {#if url}<img src={url} alt="" />{:else}{initial}{/if}
     <small aria-hidden="true">Change</small>
   </button>
   <input bind:this={input} type="file" accept="image/*" hidden onchange={picked} />
 {:else}
   <div class="port" aria-hidden="true">
-    {#if src}<img {src} alt="" />{:else}{initial}{/if}
+    {#if url}<img src={url} alt="" />{:else}{initial}{/if}
   </div>
 {/if}
 

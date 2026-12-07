@@ -19,6 +19,7 @@ The earlier proof of concept was removed on purpose; it is in git history, but d
 ## Commands
 - `npm run dev` (http://localhost:5173/saltmarsh/), `npm run build`, `npm run preview`
 - `npm run typecheck` (svelte-check, fails on warnings), `npm test` (Vitest)
+- Local Supabase: `npx supabase start` plus a gitignored `.env.local` (see `supabase/README.md`). Test sign-in and sync there; never make test accounts on the live project.
 - CI (`.github/workflows/deploy.yml`) runs typecheck, tests and build on every PR and push, and deploys `main` to GitHub Pages.
 
 ## Layout
@@ -27,10 +28,12 @@ src/lib/model/     character types, normalize(), the example character
 src/lib/rules/     the rules engine: pure functions, unit-tested (*.test.ts beside them)
 src/lib/data/      static data (the body outline art; see THIRD_PARTY_NOTICES.md)
 src/lib/state/     app state (runes), undo, toast, dialogs, local persistence
+src/lib/cloud/     Supabase: client, usernames, cloud save (sync.ts, merge.ts), portraits in Storage
 src/components/    Svelte components
 src/styles/        base.css (shared tokens and controls), themes/*.css (one file per theme)
 prototype/         the approved design (reference only, not built)
 docs/SPEC.md       the build spec
+supabase/          migrations and the local stack config; README.md covers sign-in settings and password resets
 ```
 
 ## Architecture rules

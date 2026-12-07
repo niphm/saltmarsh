@@ -39,3 +39,64 @@ export const saveCharacters = (list: Character[]): boolean => set(KEY, JSON.stri
 
 export const loadCurrentId = (): string => get(LAST) ?? '';
 export const saveCurrentId = (id: string): void => void set(LAST, id);
+
+/* ---------- cloud save bookkeeping ---------- */
+
+const ACCOUNT = 'turnwise.v2.account';
+const SYNC = 'turnwise.v2.sync';
+const AUTH = 'turnwise.v2.auth';
+
+/** Who the characters on this device belong to. Lets the app open signed in while offline. */
+export interface Account {
+  id: string;
+  username: string;
+}
+
+export function loadAccount(): Account | null {
+  try {
+    const a: unknown = JSON.parse(get(ACCOUNT) ?? 'null');
+    if (a && typeof a === 'object' && typeof (a as Account).id === 'string' && typeof (a as Account).username === 'string') {
+      return { id: (a as Account).id, username: (a as Account).username };
+    }
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+export const saveAccount = (a: Account): void => void set(ACCOUNT, JSON.stringify(a));
+
+export interface SyncState {
+  meta: Record<string, { dirty: boolean; syncedAt: string | null }>;
+  /** Characters deleted here that cloud save hasn't deleted yet. */
+  deletes: string[];
+}
+
+export function loadSyncState(): SyncState {
+  try {
+    const s: unknown = JSON.parse(get(SYNC) ?? 'null');
+    if (s && typeof s === 'object') {
+      const { meta, deletes } = s as Partial<SyncState>;
+      return {
+        meta: meta && typeof meta === 'object' ? meta : {},
+        deletes: Array.isArray(deletes) ? deletes.filter((x): x is string => typeof x === 'string') : [],
+      };
+    }
+  } catch {
+    // fall through
+  }
+  return { meta: {}, deletes: [] };
+}
+
+export const saveSyncState = (s: SyncState): void => void set(SYNC, JSON.stringify(s));
+
+/** Signing out: remove this player's characters, sync bookkeeping and session from this device. */
+export function clearDevice(): void {
+  for (const k of [KEY, LAST, ACCOUNT, SYNC, AUTH]) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      // storage blocked: nothing to clear
+    }
+  }
+}
