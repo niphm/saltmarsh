@@ -34,6 +34,7 @@ src/styles/        base.css (shared tokens and controls), themes/*.css (one file
 prototype/         the approved design (reference only, not built)
 docs/SPEC.md       the build spec
 supabase/          migrations and the local stack config; README.md covers sign-in settings and password resets
+public/sw.js       retires the old proof of concept's service worker in browsers that still have it; keep it
 ```
 
 ## Architecture rules
