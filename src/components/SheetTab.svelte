@@ -23,6 +23,13 @@
     timer = setTimeout(flush, 600);
   }
   onDestroy(flush);
+
+  let file: HTMLInputElement | undefined = $state();
+  function picked(e: Event & { currentTarget: HTMLInputElement }) {
+    const f = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (f) void app.openOldBackup(f);
+  }
 </script>
 
 <div class="sec">
@@ -115,6 +122,21 @@
   <textarea id="notes" class="notes" value={c.notes} oninput={typed} onchange={flush}></textarea>
 </div>
 
+<div class="sec">
+  <h2>Old tracker</h2>
+  <p class="meta old">
+    Bring over hit points, used abilities and slots, coins, items and journal entries from the old character pages.
+    {app.oldFound ? 'This device has them.' : 'This device has none: use a backup file from the old Data page.'}
+  </p>
+  <div class="acct">
+    {#if app.oldFound}
+      <button class="btn" type="button" onclick={() => app.openOldImport()}>Bring over from this device</button>
+    {/if}
+    <button class="btn" type="button" onclick={() => file?.click()}>Use a backup file</button>
+    <input bind:this={file} class="visually-hidden" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true" onchange={picked} />
+  </div>
+</div>
+
 {#if app.account}
   <div class="sec">
     <h2>Account</h2>
@@ -133,6 +155,9 @@
 {/if}
 
 <style>
+  .old {
+    margin: 0 0 8px;
+  }
   .acct {
     display: flex;
     flex-wrap: wrap;

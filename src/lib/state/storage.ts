@@ -48,6 +48,32 @@ const TRACKER = 'turnwise.v2.trackerClosed';
 export const loadTrackerClosed = (): boolean => get(TRACKER) === '1';
 export const saveTrackerClosed = (closed: boolean): void => void set(TRACKER, closed ? '1' : '0');
 
+/* ---------- the old tracker ---------- */
+
+const OLD_IMPORT = 'turnwise.v2.oldImport';
+
+/** One key the old tracker saved on this device (same site, same storage), parsed; undefined if none. */
+export function readOldKey(key: string): unknown {
+  try {
+    const raw = get(key);
+    return raw === null ? undefined : (JSON.parse(raw) as unknown);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Per character id: its old data was brought over ('done') or put off ('later') on this device. */
+export function loadOldImport(): Record<string, 'done' | 'later'> {
+  try {
+    const raw: unknown = JSON.parse(get(OLD_IMPORT) ?? '{}');
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+    return Object.fromEntries(Object.entries(raw).filter(([, v]) => v === 'done' || v === 'later')) as Record<string, 'done' | 'later'>;
+  } catch {
+    return {};
+  }
+}
+export const saveOldImport = (seen: Record<string, 'done' | 'later'>): void => void set(OLD_IMPORT, JSON.stringify(seen));
+
 /* ---------- cloud save bookkeeping ---------- */
 
 const ACCOUNT = 'turnwise.v2.account';

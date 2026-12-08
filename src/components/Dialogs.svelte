@@ -6,6 +6,7 @@
   import ConfirmDialog from './ConfirmDialog.svelte';
   import FormDialog from './FormDialog.svelte';
   import ShortRestDialog from './ShortRestDialog.svelte';
+  import OldImportDialog from './OldImportDialog.svelte';
 
   const d = $derived(app.dialog);
 </script>
@@ -22,4 +23,6 @@
   {#key d}<FormDialog {d} />{/key}
 {:else if d?.kind === 'shortRest'}
   {#key d}<ShortRestDialog {d} />{/key}
+{:else if d?.kind === 'oldImport'}
+  {#key d}<OldImportDialog {d} />{/key}
 {/if}

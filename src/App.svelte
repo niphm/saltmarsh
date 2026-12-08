@@ -77,6 +77,16 @@
         </div>
       {/if}
 
+      {#if app.oldCard && !companion}
+        <div class="note" role="status">
+          <span><b>Found your old tracker data</b> for {c.name} on this device. Bring it over?</span>
+          <span class="nb">
+            <button class="btn sm pri hit" type="button" onclick={() => app.openOldImport()}>Review</button>
+            <button class="btn sm hit" type="button" onclick={() => app.oldLater()}>Not now</button>
+          </span>
+        </div>
+      {/if}
+
       {#if !companion}
         <CharacterHeader />
       {/if}
@@ -130,6 +140,10 @@
     border-radius: 8px;
     padding: 8px 12px;
     font-size: 15px;
+  }
+  .nb {
+    display: flex;
+    gap: 8px;
   }
   .dock {
     margin-top: -12px;

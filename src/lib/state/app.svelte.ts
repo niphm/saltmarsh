@@ -77,10 +77,19 @@ import {
   type RestKind,
   type Result,
   type ShortRestPlan,
+  importOld,
+  oldGroupSeed,
+  oldImportPreview,
+  readOldData,
+  backupStore,
+  type OldData,
 } from '../rules';
 import type { BodySpotKey } from '../data/bodies';
 import { tapGuard } from './tapGuard';
 import {
+  loadOldImport,
+  readOldKey,
+  saveOldImport,
   clearDevice,
   loadAccount,
   loadCharacters,
@@ -98,10 +107,12 @@ export type Dialog =
   | { kind: 'confirm'; title: string; message: string; confirmLabel: string; onConfirm: () => void; danger?: boolean }
   | { kind: 'choose'; title: string; message: string; options: ChoiceOption[]; onChoose: (value: string) => void }
   | { kind: 'form'; target: EditTarget; form: EditForm }
-  | { kind: 'shortRest' };
+  | { kind: 'shortRest' }
+  /** Bringing a character's data over from the old tracker. */
+  | { kind: 'oldImport'; data: OldData; from: 'device' | 'file' };
 
 /** Tabs under the header. */
-export type TabId = 'actions' | 'spells' | 'items' | 'gear' | 'companions' | 'sheet';
+export type TabId = 'actions' | 'spells' | 'items' | 'gear' | 'companions' | 'sheet' | 'journal';
 
 export interface Toast {
   id: number;
@@ -144,6 +155,13 @@ class AppState {
   inventory = $state<'mine' | 'group'>('mine');
 
   current: Character = $derived(this.characters.find((c) => c.id === this.currentId) ?? (this.characters[0] as Character));
+
+  /** Old tracker data for this character found on this device (the old pages saved to this site's storage). */
+  oldFound: OldData | null = $derived(this.current && !this.current.example ? readOldData(this.current, readOldKey) : null);
+  /** Characters whose old data was brought over or put off on this device. */
+  oldSeen = $state(loadOldImport());
+  /** The one-time "Found your old tracker data" card. */
+  oldCard = $derived(!!this.oldFound && !this.oldSeen[this.current.id]);
   actor = $derived(resolveActor(this.current, this.actorId));
 
   private undoSnapshot: Character | null = null;
@@ -774,6 +792,67 @@ class AppState {
     const x = party.items.find((i) => i.id === id);
     const r = await party.remove(id);
     this.groupToast(r, `Removed ${x?.name ?? 'it'} from the group inventory.`);
+  }
+
+  /* ---------- the old tracker ---------- */
+
+  private markOld(state: 'done' | 'later'): void {
+    this.oldSeen = { ...this.oldSeen, [this.current.id]: state };
+    saveOldImport(this.oldSeen);
+  }
+
+  /** The card's Not now: it stays on the Sheet tab. */
+  oldLater(): void {
+    this.markOld('later');
+    this.showToast('You can bring it over later from the Sheet tab.', false);
+  }
+
+  openOldImport(): void {
+    if (this.oldFound) this.dialog = { kind: 'oldImport', data: this.oldFound, from: 'device' };
+    else this.showToast(`No old tracker data for ${this.current.name} on this device.`, false);
+  }
+
+  /** A backup file from the old tracker's Data page, for a device that doesn't have the old data. */
+  async openOldBackup(file: File): Promise<void> {
+    let json: unknown;
+    try {
+      json = JSON.parse(await file.text());
+    } catch {
+      return this.showToast("That file can't be read. Pick the .json backup from the old tracker's Data page.", false);
+    }
+    const b = backupStore(json);
+    if (!b.ok) return this.showToast(b.error, false);
+    const data = readOldData(this.current, b.store);
+    if (!data) return this.showToast(`That backup has no data for ${this.current.name}${b.character ? ` (it's ${b.character}'s)` : ''}.`, false);
+    this.dialog = { kind: 'oldImport', data, from: 'file' };
+  }
+
+  /** The group inventory is still empty, so the old Group inventory can start it. */
+  get groupEmpty(): boolean {
+    return party.status === 'ready' && party.items.length === 0 && (party.party?.copper ?? 0) === 0;
+  }
+
+  /** Bring the old data over (one Undo), and if chosen start the empty group inventory with the old one. */
+  async bringOld(d: Extract<Dialog, { kind: 'oldImport' }>, seedGroup: boolean): Promise<void> {
+    this.closeDialog(d);
+    const seed = seedGroup && this.groupEmpty ? oldGroupSeed(d.data) : null;
+    let group = '';
+    if (seed) {
+      for (const x of seed.items) {
+        const r = await party.add(x);
+        if (!r.ok) return this.showToast(r.error, false);
+      }
+      if (seed.copper) {
+        const r = await party.coins(seed.copper);
+        if (!r.ok) return this.showToast(r.error, false);
+      }
+      group = ` The group inventory starts with ${seed.text}.`;
+    }
+    const changes = oldImportPreview(this.current, d.data).length;
+    if (!changes) this.showToast(group ? group.trim() : 'Nothing to bring over: this character already matches the old tracker.', false);
+    else if (!this.run((c) => importOld(c, d.data))) return;
+    else if (group) this.showToast(`Brought over your old tracker data.${group}`, true);
+    this.markOld('done');
   }
 
   /* ---------- rests ---------- */
