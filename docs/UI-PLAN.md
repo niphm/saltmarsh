@@ -43,7 +43,7 @@ David's brief (2026-12-08, from feedback he collected and trimmed): improve usab
 
 ## Phase 1 decisions
 
-- **Tracker behaviour.** Full at the top of the page. Once scrolled past, it becomes a one-line bar pinned at the top (auto-collapse). Tap the round title (with a chevron) to open the full tracker; it stays open while scrolled until closed, and returns to automatic at the top. Closing it by hand keeps it compact everywhere, remembered on this device, until opened again. In a companion's turn it stays full (the docked card relies on it).
+- **Tracker behaviour.** Full at the top of the page. Once scrolled past, a one-line bar sits at the top of the screen (auto-collapse), covering the full card as it scrolls away underneath. Tap the round title (with a chevron) to open the full tracker; it stays open while scrolled until closed, and returns to automatic at the top. Closing it by hand keeps it compact everywhere, remembered on this device, until opened again. In a companion's turn it stays full (the docked card relies on it).
 - **No layout jumps.** In automatic mode the full card stays in the page flow (not sticky) and the compact bar is a separate zero-height sticky element, so collapsing never moves the content under the player's finger. When opened while scrolled, the full card becomes sticky again (same footprint, no jump).
 - **Compact bar contents:** round title button (expands), the three coins at a small size (still 44px targets, still open the coin menu), movement left ("30 ft"). Mode logic is a pure, tested function; labels come from the rules engine.
 - **HP:** new thresholds above 60% / 30 to 60% / below 30% / 0, shared with companions; a "Down" state at 0 with a text cue, not colour alone. Current HP shown larger than max. Dark themes share one green, amber and red; Sailcloth keeps darker matching hues; a test keeps them consistent.
@@ -52,6 +52,6 @@ David's brief (2026-12-08, from feedback he collected and trimmed): improve usab
 
 ## Status
 
-- [ ] Phase 1 (branch `ui-phase-1`): 1 tracker, 2 HP, 3 coins, 4 tabs, validation, PR, report
+- [x] Phase 1 (branch `ui-phase-1`): 1 tracker, 2 HP, 3 coins, 4 tabs, validation (390px and 360px phones, 1280px desktop, all eight themes, local sync, console), PR. Reported to David; waiting for his OK to merge and to start Phase 2.
 - [ ] Phase 2: waiting for David's go-ahead after the Phase 1 report
 - [ ] Phase 3: waiting for David's go-ahead after the Phase 2 report
