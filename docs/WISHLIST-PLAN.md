@@ -51,7 +51,7 @@ The smallest and most self-contained phase: character JSON only, no database cha
 The first data shared between players, so it needs a database change on the live project, and David's OK before it is applied.
 
 - **Tables:**
-  - `parties`, `party_members (party_id, user_id)`, `party_items` (one row per item) and `party_coins`.
+  - `parties` (with the purse as `copper`), `party_members (party_id, user_id)` and `party_items` (one row per item).
   - Row-level security: only members can read or write.
   - One row per item means two players editing different items never overwrite each other. Quantity changes are atomic increments.
 - **Inventory tab:** a Mine | Group switch, as in the old app, plus "Give to group" and "Take" to move items between them. Other players' changes appear live (Supabase Realtime), or on refresh as a fallback.
@@ -103,7 +103,7 @@ Last, so the video doesn't go stale, and ready before players get the switch-ove
 
 - [x] Order agreed and Phase A decisions answered (2026-12-08).
 - [x] Phase A (branch `wishlist-phase-a`): hit dice (on the resources strip, set in Character details), the short rest dialog (typed rolls, refills, what comes back, 2 per long rest), long rest regains all hit dice, death saves at 0 hit points, resource form fields for short-rest regain and refills, character files updated. Checked on the local stack at 390px and desktop.
-- [ ] Phase B: group inventory.
+- [x] Phase B (branch `wishlist-phase-b`): group inventory. Mine | Group switch on the Inventory tab, shared purse, consumables and gear with shared counts, Give and Take, edit-mode add, edit and delete (with a confirm), live updates through Realtime, the last copy read only when offline. Checked on the local stack with two players, at 390px and desktop. Live: the migration plus the party and its five members need David's OK before they are applied.
 - [ ] Phase C: migration.
 - [ ] Phase D: level-up wizard.
 - [ ] Phase E: video demo.

@@ -91,6 +91,8 @@ Restart the dev server after changing `.env.local`. Delete it (or rename it) to 
 server back at the live project. `npm run build` also reads `.env.local`, so never deploy a
 build made on a machine that has one; CI builds without it.
 
+Realtime is on in the local stack (`supabase/config.jsonc`) for the group inventory's live updates.
+
 Make test accounts on the local stack only, never on the live project. Sign-ups are off there
 too, so make a test login with the local admin API, using the "Secret" key from
 `npx supabase status`:
@@ -101,6 +103,29 @@ curl -X POST http://127.0.0.1:54421/auth/v1/admin/users -H "apikey: <secret key>
 
 Other commands: `npx supabase stop`, `npx supabase db reset` (wipes local data and reapplies the
 migrations), `npx supabase migration new <name>` (for a schema change).
+
+## The group inventory's party
+
+The group inventory is shared by the members of a party. Players can't join or leave one
+themselves: David sets it up in **SQL Editor**. To create the party and add players by username:
+
+```
+with p as (insert into public.parties (name) values ('Saltmarsh crew') returning id)
+insert into public.party_members (party_id, user_id)
+select p.id, u.id from p, auth.users u
+where u.email in ('tidewick@players.invalid', 'hestia@players.invalid');
+```
+
+To add a player to the existing party later:
+
+```
+insert into public.party_members (party_id, user_id)
+select p.id, u.id from public.parties p, auth.users u
+where p.name = 'Saltmarsh crew' and u.email = 'their-username@players.invalid';
+```
+
+Remove a player with `delete from public.party_members where user_id = (select id from auth.users where email = 'their-username@players.invalid');`.
+The app picks up a change the next time it opens or comes back to the front.
 
 ## Changing the schema
 

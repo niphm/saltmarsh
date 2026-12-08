@@ -19,7 +19,7 @@ Decided by David on 7 Dec 2026 (these were the open questions):
 - Supabase: restore the POC's paused project ("DND Saltmarsh Character App") and wipe its old tables. Show David the exact list of tables to drop and wait for his OK before dropping anything. Do not touch his other project, `saltmarsh-dm`.
 - Sign-in: username and password, no email. Supabase stores a placeholder address behind the scenes; a forgotten password is reset by David in the Supabase dashboard.
 - No self-registration (decided 7 Dec 2026, after Phase 6): David creates each player's login in the Supabase dashboard, and sign-ups are turned off. The app has no Create account screen. David supplies each player's character sheet, and that character is loaded into the player's account (one per account to start).
-- Party visibility: private per player for now. Lay out the data so a party or DM view can be added later.
+- Party visibility: each character is private to its player. The one shared thing is the group inventory (wish list Phase B, 2026-12-08): one party, its members set by David, as with logins.
 
 Build phases (each ends in a pull request that deploys when merged):
 1. Combat card and coin menus, casting, the companion view, the resources strip, rests and Undo, saved on the device only, using the example character.
@@ -144,6 +144,13 @@ Above the groups, two shortcut sections, each shown only when it has something i
 - **Coin purse.** Amount, coin type (gold, silver, copper), Add or Spend. The purse always normalizes: 10 copper = 1 silver, 10 silver = 1 gold. Adding 36 copper gives 3 silver 6 copper. Spending 7 copper from 1 gp 2 sp 5 cp leaves 1 gp 1 sp 8 cp. Overspending is refused with a message. No platinum or electrum.
 - **Consumables.** Count with − and +, and Use, which spends the item's action cost and one of the item. In 2024 drinking a potion is a bonus action.
 - **Gear.** Count, Equip or Unequip, and a tag showing where it is worn.
+- **Mine | Group.** A switch at the top of the tab. Group is the party's shared inventory, for signed-in players who are in a party:
+  - A shared purse (Add or Spend, same rules as above; overspending is refused). Consumables and Gear, each with − and + for the shared count, and Take, which moves one into this character's inventory (merging with an item of the same name and kind).
+  - "Give an item to the group" picks one of this character's items and moves one of it to the group. Gear that reaches 0 leaves the character's inventory; a consumable stays at 0.
+  - Edit mode adds Add consumable, Add item and Edit (name, quantity, consumable, action cost, description). Deleting a group item asks first.
+  - Each item's description ends with who changed it last. Other players' changes appear straight away (Supabase Realtime) and again whenever the app comes back to the front.
+  - Group changes have no Undo: they're shared, and the server makes each one atomically. Give and Take change the character too, and that change has no Undo either, so the two sides stay matched.
+  - Offline, the last copy seen on this device is shown read only. Not signed in or not in a party: the Group side says so.
 
 ### 3.10 Equipped
 A body outline with eleven spots: head, neck, back/cloak, armor/body, hands/arms, waist, main hand, off hand, ring left, ring right, feet. Each spot is a card joined by a line to a marker on the body. Filled spots use the accent color; empty ones read "+ Empty" in the placeholder style.
@@ -219,6 +226,8 @@ Suggested starting point:
 
 Whether combat state (`turn`, `round`, `roundLog`) belongs in the same document or separately is open. In the prototype it is saved with the character so a phone refresh mid-fight loses nothing.
 
+Group inventory (wish list Phase B): `parties (id, name, copper)`, `party_members (party_id, user_id)` and `party_items (id, party_id, name, qty, consumable, cost, description, changed_by, updated_at)`, one row per item so two players changing different items never overwrite each other. Row-level security limits every table to the party's members; players can't change membership or the party row. Counts change through `party_item_adjust` and `party_item_take`, and the purse through `party_coins_change`, each atomic on the server. A trigger stamps `changed_by` with the username. `party_items` and `parties` are in the `supabase_realtime` publication. David creates the party and its members in SQL (see supabase/README.md).
+
 ## 7. What the prototype does not do
 
 Carry these forward as known gaps, not as requirements, unless David asks:
@@ -233,7 +242,7 @@ Carry these forward as known gaps, not as requirements, unless David asks:
 - The size steps are compressed (Small is about three-quarters of Medium) so the figure stays tappable.
 - The sample character's class features are from the 2014 Divine Soul sorcerer.
 - Editing happens in generic forms; there is no guided character creation.
-- Multi-character, but no party or DM view.
+- Multi-character, but no party or DM view. Only the group inventory is shared.
 
 ## 8. Things David said he likes about his earlier app
 
