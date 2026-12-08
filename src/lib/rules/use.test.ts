@@ -3,7 +3,7 @@ import { PC } from '../model/types';
 import { adjustCompanionHp, hpBand } from './companions';
 import { ability, item, pickle, fighting, tidewick } from './fixtures';
 import { adjustPool, resourcePools } from './resources';
-import { rest, restWarning } from './rest';
+import { longRest, restWarning, shortRest } from './rest';
 import { coinNote, grantNote, nextRound, spendCoin } from './turn';
 import { useAbility, useCompanionAction, useItem, useUniversal } from './use';
 
@@ -72,6 +72,7 @@ describe('resources strip', () => {
       ['2nd slots', 3, 3, 'pips'],
       ['Sorcery points', 3, 4, 'pips'],
       ['Favored by the Gods', 1, 1, 'pips'],
+      ['Hit dice (d6)', 3, 4, 'pips'],
     ]);
   });
 
@@ -96,7 +97,7 @@ describe('rests', () => {
     c.resources[1]!.used = 1;
     nextRound(c);
     spendCoin(c, PC, 'action');
-    rest(c, 'short');
+    shortRest(c, { rolls: [], refills: [] });
     expect(c.resources.map((r) => r.used)).toEqual([1, 0]);
     expect(c.slotsUsed[0]).toBe(1);
     expect(c.round).toBe(0);
@@ -107,7 +108,7 @@ describe('rests', () => {
     const c = fighting();
     c.hp.temp = 5;
     pickle(c).hp.cur = 1;
-    rest(c, 'long');
+    longRest(c);
     expect(c.resources.map((r) => r.used)).toEqual([0, 0]);
     expect(c.slotsUsed.every((u) => u === 0)).toBe(true);
     expect(c.hp).toEqual({ cur: 26, max: 26, temp: 0 });

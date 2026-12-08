@@ -56,6 +56,9 @@ export function anyoneCan(cost: 'action' | 'reaction', own: { name: string }[]):
 /** 2024 proficiency bonus by character level: +2 at 1st, +3 at 5th, +4 at 9th, +5 at 13th, +6 at 17th. */
 export const profForLevel = (level: number): number => 2 + Math.floor((Math.max(1, Math.min(20, level)) - 1) / 4);
 
+/** Short rests allowed between long rests. A table rule (David's game), not a 2024 rule. */
+export const SHORT_REST_LIMIT = 2;
+
 /** The largest amount a box accepts (hit points, coins, counts), so the maths stays exact. */
 export const MAX_AMOUNT = 999_999;
 

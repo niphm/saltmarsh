@@ -4,8 +4,8 @@ import { fail, ok, type Result } from './result';
 
 /** One pool on the resources strip: a spell slot level or a class resource. */
 export interface PoolView {
-  kind: 'slot' | 'resource';
-  /** Slot index (0 = 1st level) as a string, or the resource id. */
+  kind: 'slot' | 'resource' | 'hitdice';
+  /** Slot index (0 = 1st level) as a string, the resource id, or 'hd' for hit dice. */
   key: string;
   label: string;
   max: number;
@@ -48,6 +48,18 @@ export function resourcePools(c: Character): PoolView[] {
       unit: r.name,
     });
   }
+  // Hit dice last: spent on short rests, rarely in a fight.
+  const hdUsed = Math.min(c.level, c.hitDice.used);
+  pools.push({
+    kind: 'hitdice',
+    key: 'hd',
+    label: `Hit dice (d${c.hitDice.die})`,
+    max: c.level,
+    used: hdUsed,
+    left: c.level - hdUsed,
+    display: c.level > PIP_LIMIT ? 'count' : 'pips',
+    unit: `Hit die (d${c.hitDice.die})`,
+  });
   return pools;
 }
 
@@ -61,6 +73,13 @@ export function adjustPool(c: Character, kind: PoolView['kind'], key: string, de
     if (next === used) return fail(delta > 0 ? `No ${ordinal(i + 1)} level slots left.` : `All ${ordinal(i + 1)} level slots are already back.`);
     c.slotsUsed[i] = next;
     return ok(`${delta > 0 ? 'Spent' : 'Restored'} a ${ordinal(i + 1)} level slot. ${max - next} of ${max} left.`);
+  }
+  if (kind === 'hitdice') {
+    const used = c.hitDice.used;
+    const next = Math.max(0, Math.min(c.level, used + delta));
+    if (next === used) return fail(delta > 0 ? 'No hit dice left.' : 'All hit dice are already back.');
+    c.hitDice.used = next;
+    return ok(`${delta > 0 ? 'Marked a hit die spent' : 'Restored a hit die'}. ${c.level - next} of ${c.level} left. Short rest spends them with healing.`);
   }
   const r = c.resources.find((x) => x.id === key);
   if (!r) return fail('That resource is gone.');
