@@ -80,14 +80,22 @@
 {/if}
 
 <style>
+  /* Two equal halves: across the screen on phones, a compact pair on wider screens. */
   .which {
-    display: inline-flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    max-width: 280px;
     margin-bottom: 12px;
   }
   .which button {
-    min-width: 88px;
     min-height: 36px;
     font-size: 16px;
+  }
+  @media (max-width: 640px) {
+    .which {
+      max-width: none;
+    }
   }
   .purse {
     display: flex;
