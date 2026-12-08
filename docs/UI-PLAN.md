@@ -50,8 +50,22 @@ David's brief (2026-12-08, from feedback he collected and trimmed): improve usab
 - **Coins:** stronger lit state (filled plus soft ring), spent state muted and hollow with "Spent" shown on phones too, a short restore pulse; reduced-motion respected.
 - **Tabs:** selected tab gets a tinted background as well as the underline; the strip scrolls itself (horizontally only, never the page) to show the selected tab; edge fades show more tabs off screen.
 
+## Findings (Phase 2 inspection)
+
+- Consumables are items with `consumable: true` (`src/lib/model/types.ts`), used with `useItem()` in `src/lib/rules/use.ts` (spends the coin and one of the item). They are listed only on the Inventory tab (`InventoryTab.svelte`, `inventoryView()` in `items.ts`) and in the coin menu's "Use an item" group. The players have 0 or 1 consumables each today.
+- Casting: `castSpell()` in `src/lib/rules/spells.ts` spends the slot and coin, sets concentration and effects, and returns a toast message such as "Cast Bless, 1st level slot. Dropped Hold Person." It doesn't say which coin was spent or how many slots are left. Free casts and sorcery points are abilities linked to resources (`useAbility()`, "Used X (N R left)."). Messages show in the toast with Undo (`Toast.svelte`, `app.run()`).
+- Nothing stops a quick double tap from casting twice: each tap runs `castSpell` again.
+- No favourites exist. Abilities, spells and items are separate arrays on the character; `normalize()` in `src/lib/model/character.ts` keeps only known fields, so new fields must be added there.
+
+## Phase 2 decisions
+
+- **Consumables on the Actions tab.** A Consumables section near the top of the Actions tab: name, what using it takes, how many are left, and Use (the same `useItem`, so the count on the Inventory tab is the same record; Use is disabled at 0). Every consumable shows by default; a "Show on the Actions tab" box in the item's edit form hides one. Stored as `quick` on the item (default on).
+- **Favourites.** A star button on rows in the Actions, Spellbook and Inventory tabs (44px target, `aria-pressed`). Starred things appear in a Favourites section at the top of the Actions tab with their usual button (Use, Cast, Equip). Stored as `fav` on the ability, spell or item, so it syncs with the character; nothing is copied. A starred consumable shows under Favourites instead of also under Consumables. Starring says so in the toast (with Undo).
+- **Cast feedback.** The toast after casting says the spell, the slot used and how many of that level are left (or cantrip, or ritual), which coin was spent (only in combat, and only for costs that use one), and concentration started or replaced. Abilities say the resource spent and what's left (free casts, sorcery points) and the coin. Items say how many are left and the coin. Failures say what's missing.
+- **No double casts.** The same Cast or Use tap within 0.8 seconds is ignored (app state, with a test).
+
 ## Status
 
 - [x] Phase 1 (branch `ui-phase-1`): 1 tracker, 2 HP, 3 coins, 4 tabs, validation (390px and 360px phones, 1280px desktop, all eight themes, local sync, console), PR. Reported to David; waiting for his OK to merge and to start Phase 2.
-- [ ] Phase 2: waiting for David's go-ahead after the Phase 1 report
+- [ ] Phase 2 (branch `ui-phase-2`): 5 consumables, 6 cast feedback, 7 favourites, validation, PR, report. David approved Phase 1 and said to start Phase 2 (2026-12-08).
 - [ ] Phase 3: waiting for David's go-ahead after the Phase 2 report
