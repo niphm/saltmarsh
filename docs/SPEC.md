@@ -58,7 +58,7 @@ Always available: spending and restoring anything (hit points, slots, resources,
 ### 3.3 Character header
 - Tall portrait (3:4, cropped on upload, biased to the top of the image so faces stay in). It fills the height of the name, stats and hit points beside it rather than setting the card's height. With no picture, a small avatar with the name's first letter sits beside the name instead (56px on a phone, 72px on desktop).
 - Name, species, class, level, background.
-- Stats in two groups: combat (Armor, Initiative, Speed), and proficiency and spellcasting (Prof., Spell DC, Spell atk). DC is 8 + proficiency + casting ability modifier. On desktop the groups sit side by side with a rule between them, to the right of the name when there's room.
+- Stats in two groups: combat (Armor, Initiative, Speed), and proficiency and spellcasting (Prof., Spell DC, Spell atk). DC is 8 + proficiency + casting ability modifier. A character without a casting ability has one group of four (Armor, Initiative, Speed, Prof.): on a phone one row with no picture, or two rows of two beside a picture. On desktop the groups sit side by side with a rule between them, to the right of the name when there's room.
 - Hit point bar with the current amount larger than the maximum, one amount box and Damage, Heal, Temp buttons. Damage uses temporary hit points first. Colour by health: green above 60%, amber from 30% to 60%, red below 30%, and at 0 a red outlined bar that also says "Down" (not colour alone). Companions use the same bands. The dark themes share one green, amber and red; Sailcloth has darker versions of the same hues.
 - Conditions as removable chips, with a picker to add one.
 - Phone layout: a picture on the left filling the height of the name and stats, with the stats in two rows of three beside it; with no picture, the avatar beside the name and the stats full width, each label beside its number. Hit point bar full width with its controls on one row beneath.
@@ -86,7 +86,7 @@ Always reachable while scrolling, full or compact:
 
 **Out of combat there are no turns.** Using an ability, spell or item spends no coin, Dash adds no movement, and the coin menu says so.
 
-**Extra Attack.** A character has "attacks per Attack action" (default 1). Abilities flagged as attacks count against it. After the first attack the Action coin stays lit and reads "1 more attack"; its menu then offers only attacks plus "Done attacking". Companions have the same field for Multiattack.
+**Extra Attack.** A character has "attacks per Attack action" (default 1). Abilities flagged as attacks count against it. After the first attack the Action coin stays lit and reads "1 more attack" ("1 more" under the coin on a phone); its menu then offers only attacks plus "Done attacking". Companions have the same field for Multiattack.
 
 **Granting actions back.** An ability can be set to give back the action, bonus action or reaction when used (Action Surge). Used in the middle of an Attack action, or before the action is used, the extra action waits until the current one is finished; the coin menu says an extra action is coming.
 
