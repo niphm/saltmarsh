@@ -5,6 +5,7 @@
   import CoinMenuDialog from './CoinMenuDialog.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import FormDialog from './FormDialog.svelte';
+  import ShortRestDialog from './ShortRestDialog.svelte';
 
   const d = $derived(app.dialog);
 </script>
@@ -19,4 +20,6 @@
   {#key d}<ChooseDialog {d} />{/key}
 {:else if d?.kind === 'form'}
   {#key d}<FormDialog {d} />{/key}
+{:else if d?.kind === 'shortRest'}
+  {#key d}<ShortRestDialog {d} />{/key}
 {/if}

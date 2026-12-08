@@ -25,20 +25,23 @@ import {
   equipChoices,
   equipItem,
   keepCharacter,
+  longRest,
   move,
   newCharacter,
   nextRound,
   removeCondition,
   resolveActor,
-  rest,
   restWarning,
   saveEdit,
   setBodySex,
+  setDeathSaves,
   setBodySize,
   setNotes,
   setPortrait,
   setSkin,
   setSpot,
+  shortRest,
+  shortRestView,
   spotChoices,
   spotLabel,
   swapPortrait,
@@ -64,6 +67,7 @@ import {
   type PoolView,
   type RestKind,
   type Result,
+  type ShortRestPlan,
 } from '../rules';
 import type { BodySpotKey } from '../data/bodies';
 import { tapGuard } from './tapGuard';
@@ -84,7 +88,8 @@ export type Dialog =
   | { kind: 'cast'; spellId: string }
   | { kind: 'confirm'; title: string; message: string; confirmLabel: string; onConfirm: () => void; danger?: boolean }
   | { kind: 'choose'; title: string; message: string; options: ChoiceOption[]; onChoose: (value: string) => void }
-  | { kind: 'form'; target: EditTarget; form: EditForm };
+  | { kind: 'form'; target: EditTarget; form: EditForm }
+  | { kind: 'shortRest' };
 
 /** Tabs under the header. */
 export type TabId = 'actions' | 'spells' | 'items' | 'gear' | 'companions' | 'sheet';
@@ -466,6 +471,12 @@ class AppState {
     return this.run((c) => changeHp(c, kind, amount));
   }
 
+  /** A tap on a death save pip: the nth pip marks n, or clears back to n − 1 if n is already marked. */
+  markDeathSave(kind: 'success' | 'fail', n: number): void {
+    const now = this.current.deathSaves[kind];
+    this.run((c) => setDeathSaves(c, kind, now === n ? n - 1 : n));
+  }
+
   addCondition(name: string): void {
     this.run((c) => addCondition(c, name));
   }
@@ -658,11 +669,24 @@ class AppState {
 
   /* ---------- rests ---------- */
 
+  /** Short rest opens its dialog (unless the table's short rests are used up); long rest asks first when it would end something. */
   rest(kind: RestKind): void {
-    const go = () => this.run((c) => rest(c, kind));
+    if (kind === 'short') {
+      const blocked = shortRestView(this.current, { rolls: [], refills: [] }).blocked;
+      if (blocked) this.showToast(blocked, false);
+      else this.dialog = { kind: 'shortRest' };
+      return;
+    }
+    const go = () => this.run(longRest);
     const w = restWarning(this.current, kind);
     if (w) this.confirm(w.title, w.message, 'Rest anyway', go);
     else go();
+  }
+
+  /** The short rest dialog's Rest button. */
+  shortRest(d: Dialog, plan: ShortRestPlan): void {
+    this.closeDialog(d);
+    this.run((c) => shortRest(c, plan));
   }
 }
 
