@@ -26,10 +26,10 @@
       <button class="btn sm hit" type="button" aria-label="One more {x.name}" onclick={() => app.adjustItemQty(x.id, 1)}>+</button>
     {/if}
     {#if x.costLabel}
-      <button class="btn pri sm hit" type="button" disabled={!x.canUse} aria-label="Use {x.name}" onclick={() => app.useItem(x.id)}>Use</button>
+      <button class="btn pri sm hit main" type="button" disabled={!x.canUse} aria-label="Use {x.name}" onclick={() => app.useItem(x.id)}>Use</button>
     {:else}
       <button
-        class="btn sm hit"
+        class="btn sm hit main"
         class:pri={!x.equipped}
         type="button"
         aria-label="{x.equipped ? 'Unequip' : 'Equip'} {x.name}"

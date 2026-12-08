@@ -13,7 +13,11 @@
     <b>{s.name}</b>
     {#if showLevel}<span class="tag">{s.level}</span>{/if}
     <span class="tag">{s.costLabel}</span>
-    {#if s.conc}<span class="tag c">Concentration</span>{/if}
+    {#if s.conc}<span class="tag c" title="Concentration"
+        ><span aria-hidden="true"><span class="xs">Concentration</span><span class="ph">Conc.</span></span><span class="visually-hidden"
+          >Concentration</span
+        ></span
+      >{/if}
     {#if s.ritual}<span class="tag">Ritual</span>{/if}
     {#if !s.prepared}<span class="tag">Not prepared</span>{/if}
     {#if s.meta}<span class="meta">{s.meta}</span>{/if}
@@ -21,7 +25,7 @@
   {/snippet}
   {#snippet actions()}
     <Star on={s.fav} name={s.name} onclick={() => app.toggleFavorite('spell', s.id)} />
-    <button class="btn pri sm hit" type="button" disabled={!s.prepared} aria-label="Cast {s.name}" onclick={() => app.requestCast(s.id, false)}
+    <button class="btn pri sm hit main" type="button" disabled={!s.prepared} aria-label="Cast {s.name}" onclick={() => app.requestCast(s.id, false)}
       >Cast</button
     >
     {#if app.edit}

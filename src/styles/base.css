@@ -79,6 +79,10 @@ textarea {
   padding: 2px 8px;
   font-size: 14px;
 }
+/* A row's main button (Use, Cast, Equip): one minimum width, so the stars and buttons line up. */
+.btn.main {
+  min-width: 56px;
+}
 .btn.ghost {
   background: transparent;
 }
@@ -307,10 +311,17 @@ textarea {
   display: block;
 }
 
-/* Words dropped at phone width, e.g. "Bonus action" reads "Bonus". Boxes are finger-sized. */
+/* Words dropped at phone width, e.g. "Bonus action" reads "Bonus"; .ph is a short form shown only on
+   phones ("Conc."). Boxes are finger-sized. */
+.ph {
+  display: none;
+}
 @media (max-width: 640px) {
   .xs {
     display: none;
+  }
+  .ph {
+    display: inline;
   }
   input:not([type='checkbox']):not([type='radio']):not([type='file']),
   select {
