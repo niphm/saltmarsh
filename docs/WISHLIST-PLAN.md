@@ -96,7 +96,7 @@ Last, so the video doesn't go stale, and ready before players get the switch-ove
 5. **Journal:** yes, bring it across, as a Journal tab. *(David, 2026-12-08)*
 6. **Coins:** players can add or spend electrum and platinum, but the purse shows gold, silver and copper; they convert to gold automatically (1 pp = 10 gp, 1 ep = 5 sp). *(David, 2026-12-08)*
 7. **Level-up:** load the 2024 class tables (SRD 5.2.1), and keep the variations some characters have in the app. Level 6 is probably in February 2027. *(David, 2026-12-08)*
-8. **Video hosting:** in the app, or unlisted on YouTube? (Phase E)
+8. **Video hosting:** in the app. *(David, 2026-12-08)*
 9. **Group inventory starting copy:** David's device (Tidewick). The import offers to start the group inventory only while it is empty, so David imports first. *(David, 2026-12-08)*
 
 ## Status
@@ -106,4 +106,4 @@ Last, so the video doesn't go stale, and ready before players get the switch-ove
 - [x] Phase B (branch `wishlist-phase-b`): group inventory. Mine | Group switch on the Inventory tab, shared purse, consumables and gear with shared counts, Give and Take, edit-mode add, edit and delete (with a confirm), live updates through Realtime, the last copy read only when offline. Checked on the local stack with two players, at 390px and desktop. Live since 2026-12-08: David OK'd the migration, and the party "Saltmarsh crew" has the five players, an empty purse and no items.
 - [x] Phase C (branch `wishlist-phase-c`): electrum and platinum in both purses; a Journal tab; the import card, review dialog and Sheet section, from this device or an old backup file; the group inventory can start from the old one while empty. Checked on the local stack at 390px and desktop. The notice on the old tracker pointing to this app is still David's call.
 - [x] Phase D (branch `wishlist-phase-d`): level-up wizard from the SRD 5.2.1 class tables (all 12 classes and their SRD subclasses), keeping each character's own numbers, with a to-do list on the Sheet afterwards. Checked on the local stack at 390px and desktop; a dry run on the five players' files gives the expected level 6 changes.
-- [ ] Phase E: video demo.
+- [x] Phase E: the 1-minute tour (67 s, 2.7 MB MP4 in `public/tour/`), recorded by `scripts/record-tour.mjs` with the example character on the local stack; "New here?" card once per device and a Tour section on the Sheet. Checked at 390px and desktop.

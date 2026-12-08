@@ -104,6 +104,23 @@ curl -X POST http://127.0.0.1:54421/auth/v1/admin/users -H "apikey: <secret key>
 Other commands: `npx supabase stop`, `npx supabase db reset` (wipes local data and reapplies the
 migrations), `npx supabase migration new <name>` (for a schema change).
 
+## The tour recording's login
+
+`scripts/record-tour.mjs` signs in to the local stack as a local-only login, `tour`, which has no
+characters (so the app shows the bundled example) and belongs to a local party, "Tour party", so the
+Group view has something in it. Its password is `TOUR_PASSWORD` in `.env.local` (next to
+`TOUR_USERNAME=tour`). To set it up on a fresh local stack, make the login with the admin API as above
+(`tour@players.invalid`), then in `psql`:
+
+```
+with p as (insert into public.parties (name, copper) values ('Tour party', 4250) returning id),
+m as (insert into public.party_members (party_id, user_id) select p.id, u.id from p, auth.users u where u.email = 'tour@players.invalid' returning party_id)
+insert into public.party_items (party_id, name, qty, consumable, cost, description)
+select party_id, n, q, c, k, d from m, (values ('Potion of Healing', 3, true, 'bonus', 'Heal 2d4+2.'), ('Rope, 50 ft', 1, false, 'action', '')) v(n,q,c,k,d);
+```
+
+Never make this login on the live project.
+
 ## The group inventory's party
 
 The group inventory is shared by the members of a party. Players can't join or leave one
