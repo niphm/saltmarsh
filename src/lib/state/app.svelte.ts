@@ -91,6 +91,8 @@ import type { BodySpotKey } from '../data/bodies';
 import { tapGuard } from './tapGuard';
 import {
   loadOldImport,
+  loadTourSeen,
+  saveTourSeen,
   readOldKey,
   saveOldImport,
   clearDevice,
@@ -114,7 +116,9 @@ export type Dialog =
   /** Bringing a character's data over from the old tracker. */
   | { kind: 'oldImport'; data: OldData; from: 'device' | 'file' }
   /** The level-up wizard. */
-  | { kind: 'levelUp' };
+  | { kind: 'levelUp' }
+  /** The 1-minute tour video. */
+  | { kind: 'tour' };
 
 /** Tabs under the header. */
 export type TabId = 'actions' | 'spells' | 'items' | 'gear' | 'companions' | 'sheet' | 'journal';
@@ -165,6 +169,8 @@ class AppState {
   oldFound: OldData | null = $derived(this.current && !this.current.example ? readOldData(this.current, readOldKey) : null);
   /** Characters whose old data was brought over or put off on this device. */
   oldSeen = $state(loadOldImport());
+  /** The one-time "Watch the 1-minute tour" card, per device. */
+  tourSeen = $state(loadTourSeen());
   /** The one-time "Found your old tracker data" card. */
   oldCard = $derived(!!this.oldFound && !this.oldSeen[this.current.id]);
   actor = $derived(resolveActor(this.current, this.actorId));
@@ -880,6 +886,24 @@ class AppState {
   shortRest(d: Dialog, plan: ShortRestPlan): void {
     this.closeDialog(d);
     this.run((c) => shortRest(c, plan));
+  }
+
+  /* ---------- the tour ---------- */
+
+  private markTour(): void {
+    this.tourSeen = true;
+    saveTourSeen();
+  }
+
+  openTour(): void {
+    this.markTour();
+    this.dialog = { kind: 'tour' };
+  }
+
+  /** The card's Not now: the tour stays on the Sheet tab. */
+  tourLater(): void {
+    this.markTour();
+    this.showToast('The tour is on the Sheet tab whenever you want it.', false);
   }
 
   /* ---------- levelling up ---------- */

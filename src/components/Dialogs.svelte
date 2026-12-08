@@ -8,6 +8,7 @@
   import ShortRestDialog from './ShortRestDialog.svelte';
   import OldImportDialog from './OldImportDialog.svelte';
   import LevelUpDialog from './LevelUpDialog.svelte';
+  import TourDialog from './TourDialog.svelte';
 
   const d = $derived(app.dialog);
 </script>
@@ -28,4 +29,6 @@
   {#key d}<OldImportDialog {d} />{/key}
 {:else if d?.kind === 'levelUp'}
   {#key d}<LevelUpDialog {d} />{/key}
+{:else if d?.kind === 'tour'}
+  {#key d}<TourDialog {d} />{/key}
 {/if}

@@ -143,6 +143,13 @@
 </div>
 
 <div class="sec">
+  <h2>Tour</h2>
+  <div class="acct">
+    <button class="btn" type="button" onclick={() => app.openTour()}>Watch the 1-minute tour</button>
+  </div>
+</div>
+
+<div class="sec">
   <h2>Old tracker</h2>
   <p class="meta old">
     Bring over hit points, used abilities and slots, coins, items and journal entries from the old character pages.

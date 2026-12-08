@@ -74,6 +74,11 @@ export function loadOldImport(): Record<string, 'done' | 'later'> {
 }
 export const saveOldImport = (seen: Record<string, 'done' | 'later'>): void => void set(OLD_IMPORT, JSON.stringify(seen));
 
+/** Whether this device has seen (or put off) the 1-minute tour. */
+const TOUR_SEEN = 'turnwise.v2.tourSeen';
+export const loadTourSeen = (): boolean => get(TOUR_SEEN) !== null;
+export const saveTourSeen = (): void => void set(TOUR_SEEN, '1');
+
 /* ---------- cloud save bookkeeping ---------- */
 
 const ACCOUNT = 'turnwise.v2.account';

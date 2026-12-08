@@ -77,6 +77,16 @@
         </div>
       {/if}
 
+      {#if !app.tourSeen && !companion}
+        <div class="note" role="status">
+          <span><b>New here?</b> Watch the 1-minute tour of the app.</span>
+          <span class="nb">
+            <button class="btn sm pri hit" type="button" onclick={() => app.openTour()}>Watch</button>
+            <button class="btn sm hit" type="button" onclick={() => app.tourLater()}>Not now</button>
+          </span>
+        </div>
+      {/if}
+
       {#if app.oldCard && !companion}
         <div class="note" role="status">
           <span><b>Found your old tracker data</b> for {c.name} on this device. Bring it over?</span>
