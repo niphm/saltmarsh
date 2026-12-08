@@ -45,7 +45,7 @@
         <button class="btn sm hit" type="button" onclick={() => coins('spend')}>Spend</button>
       </div>
     </div>
-    <div class="meta note">The purse converts by itself: 10 copper to a silver, 10 silver to a gold.</div>
+    <div class="meta note">The purse converts by itself: 10 copper to a silver, 10 silver to a gold. Platinum and electrum become gold and silver.</div>
   </div>
 
   <div class="sec">

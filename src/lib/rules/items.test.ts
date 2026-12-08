@@ -38,6 +38,17 @@ describe('coin purse', () => {
     expect(c.coins).toEqual({ gp: 1, sp: 2, cp: 5 });
   });
 
+  it('takes platinum and electrum as gold and silver', () => {
+    const c = tidewick();
+    c.coins = { gp: 0, sp: 0, cp: 0 };
+    expect(changeCoins(c, 'add', 3, 'pp')).toEqual({ ok: true, message: 'Added 3 platinum (30 gp). Purse: 30 gp.' });
+    expect(changeCoins(c, 'add', 3, 'ep')).toEqual({ ok: true, message: 'Added 3 electrum (1 gp, 5 sp). Purse: 31 gp, 5 sp.' });
+    expect(c.coins).toEqual({ gp: 31, sp: 5, cp: 0 });
+    expect(changeCoins(c, 'spend', 1, 'ep')).toEqual({ ok: true, message: 'Spent 1 electrum (5 sp). Purse: 31 gp.' });
+    expect(changeCoins(c, 'spend', 4, 'pp')).toEqual({ ok: false, error: 'Not enough coin. The purse holds 31 gp.' });
+    expect(changeCoins(c, 'add', 1, 'zz' as never)).toEqual({ ok: false, error: 'Pick a coin type.' });
+  });
+
   it('tidies a purse that was saved unnormalized on the next change', () => {
     const c = tidewick();
     c.coins = { gp: 0, sp: 14, cp: 23 };

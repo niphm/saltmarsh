@@ -5,7 +5,7 @@
  */
 import { newId } from '../model/character';
 import type { Character, Cost, GroupItem, Item } from '../model/types';
-import { COIN_TYPES, purseFrom, purseText, type CoinType } from './coins';
+import { COIN_TYPES, PURSE_COINS, coinAmountText, purseFrom, purseText, type CoinType } from './coins';
 import { COST_LABEL, MAX_AMOUNT } from './constants';
 import type { EditForm, FormValues } from './forms';
 import type { ChoiceOption } from './items';
@@ -47,7 +47,7 @@ export function groupView(items: GroupItem[], copper: number, me: string) {
   const coins = purseFrom(copper);
   const sorted = [...items].sort(byName);
   return {
-    purse: COIN_TYPES.map((t) => ({ key: t.key, label: t.label, value: coins[t.key] })),
+    purse: PURSE_COINS.map((t) => ({ key: t.key, label: t.label, value: coins[t.key] })),
     consumables: sorted.filter((x) => x.consumable).map((x) => groupRow(x, me)),
     gear: sorted.filter((x) => !x.consumable).map((x) => groupRow(x, me)),
   };
@@ -59,7 +59,7 @@ export function groupView(items: GroupItem[], copper: number, me: string) {
 export function groupCoinDelta(copper: number, kind: 'add' | 'spend', amount: number, type: CoinType): { ok: true; delta: number } | { ok: false; error: string } {
   if (amount <= 0) return { ok: false, error: 'Type an amount first.' };
   const t = COIN_TYPES.find((x) => x.key === type);
-  if (!t) return { ok: false, error: 'Pick gold, silver or copper.' };
+  if (!t) return { ok: false, error: 'Pick a coin type.' };
   const change = Math.min(amount, MAX_AMOUNT) * t.worth;
   if (kind === 'spend' && change > copper) return { ok: false, error: `Not enough coin. The group purse holds ${purseText(purseFrom(copper))}.` };
   return { ok: true, delta: kind === 'spend' ? -change : change };
@@ -67,8 +67,7 @@ export function groupCoinDelta(copper: number, kind: 'add' | 'spend', amount: nu
 
 /** The toast after the purse changed on the server. */
 export function groupCoinMessage(kind: 'add' | 'spend', amount: number, type: CoinType, copper: number): string {
-  const t = COIN_TYPES.find((x) => x.key === type);
-  return `${kind === 'spend' ? 'Spent' : 'Added'} ${amount} ${t?.name ?? type} ${kind === 'spend' ? 'from' : 'to'} the group purse. It holds ${purseText(purseFrom(copper))}.`;
+  return `${kind === 'spend' ? 'Spent' : 'Added'} ${coinAmountText(amount, type)} ${kind === 'spend' ? 'from' : 'to'} the group purse. It holds ${purseText(purseFrom(copper))}.`;
 }
 
 /* ---------- adding and editing group items ---------- */

@@ -54,6 +54,9 @@ describe('group purse', () => {
     expect(groupCoinDelta(500, 'spend', 6, 'gp')).toEqual({ ok: false, error: 'Not enough coin. The group purse holds 5 gp.' });
     expect(groupCoinDelta(500, 'add', 0, 'gp')).toEqual({ ok: false, error: 'Type an amount first.' });
     expect(groupCoinMessage('spend', 5, 'sp', 450)).toBe('Spent 5 silver from the group purse. It holds 4 gp, 5 sp.');
+    expect(groupCoinDelta(0, 'add', 2, 'pp')).toEqual({ ok: true, delta: 2000 });
+    expect(groupCoinDelta(0, 'add', 1, 'ep')).toEqual({ ok: true, delta: 50 });
+    expect(groupCoinMessage('add', 2, 'pp', 2000)).toBe('Added 2 platinum (20 gp) to the group purse. It holds 20 gp.');
   });
 });
 
