@@ -1,5 +1,5 @@
 import type { Character } from '../model/types';
-import { hpBand, hpPercent } from './companions';
+import { hpBand, hpPercent, type HpBand } from './companions';
 import { parseAmount } from './constants';
 import { fail, ok, type Result } from './result';
 import { dropConcentration } from './spells';
@@ -9,17 +9,29 @@ export type HpChange = 'damage' | 'heal' | 'temp';
 export interface HpView {
   label: string;
   aria: string;
-  band: 'ok' | 'mid' | 'low';
+  band: HpBand;
   percent: number;
+  cur: number;
+  max: number;
+  /** "+3 temp", or empty. */
+  temp: string;
+  /** At 0 hit points: "Down", so the state isn't shown by colour alone. Otherwise empty. */
+  status: string;
 }
 
 export function hpView(c: Character): HpView {
   const { cur, max, temp } = c.hp;
+  const band = hpBand(cur, max);
+  const status = band === 'down' ? 'Down' : '';
   return {
     label: `${cur} / ${max} HP` + (temp ? ` +${temp} temp` : ''),
-    aria: `Hit points ${cur} of ${max}` + (temp ? `, plus ${temp} temporary` : ''),
-    band: hpBand(cur, max),
+    aria: `Hit points ${cur} of ${max}` + (temp ? `, plus ${temp} temporary` : '') + (status ? `. ${status}` : ''),
+    band,
     percent: hpPercent(cur, max),
+    cur,
+    max,
+    temp: temp ? `+${temp} temp` : '',
+    status,
   };
 }
 

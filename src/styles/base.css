@@ -242,12 +242,24 @@ textarea {
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--good);
+  transition:
+    width 0.3s,
+    background-color 0.3s;
 }
 .bar i.mid {
   background: var(--warn);
 }
-.bar i.low {
+.bar i.low,
+.bar i.down {
   background: var(--bad);
+}
+/* At 0 hit points the empty bar itself turns red, and the label says Down. */
+.bar.down {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 18%, var(--panel2));
+}
+.bar.down em {
+  color: var(--bad);
 }
 /* The label sits on a pill of the page colour, so it reads the same over any fill. */
 .bar em {

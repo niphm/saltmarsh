@@ -128,9 +128,15 @@ describe('companion hit points', () => {
     expect(adjustCompanionHp(c, p.id, -1).ok).toBe(false);
   });
 
-  it('colors the bar amber at half and red at a quarter', () => {
+  it('colors the bar: healthy above 60%, caution from 30 to 60%, danger below 30%, down at 0', () => {
     expect(hpBand(26, 26)).toBe('ok');
+    expect(hpBand(61, 100)).toBe('ok');
+    expect(hpBand(60, 100)).toBe('mid');
     expect(hpBand(13, 26)).toBe('mid');
-    expect(hpBand(6, 26)).toBe('low');
+    expect(hpBand(30, 100)).toBe('mid');
+    expect(hpBand(29, 100)).toBe('low');
+    expect(hpBand(1, 26)).toBe('low');
+    expect(hpBand(0, 26)).toBe('down');
+    expect(hpBand(0, 0)).toBe('down');
   });
 });

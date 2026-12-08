@@ -59,16 +59,20 @@ Always available: spending and restoring anything (hit points, slots, resources,
 - Tall portrait (3:4, cropped on upload, biased to the top of the image so faces stay in).
 - Name, species, class, level, background.
 - Armor, initiative, speed, proficiency bonus, spell save DC, spell attack bonus. DC is 8 + proficiency + casting ability modifier.
-- Hit point bar (green, amber at half, red at a quarter) with one amount box and Damage, Heal, Temp buttons. Damage uses temporary hit points first.
+- Hit point bar with the current amount larger than the maximum, one amount box and Damage, Heal, Temp buttons. Damage uses temporary hit points first. Colour by health: green above 60%, amber from 30% to 60%, red below 30%, and at 0 a red outlined bar that also says "Down" (not colour alone). Companions use the same bands. The dark themes share one green, amber and red; Sailcloth has darker versions of the same hues.
 - Conditions as removable chips, with a picker to add one.
 - Phone layout: portrait on the left filling the height of the name and stats; stats in a 3-column grid; hit point bar full width with its controls on one row beneath.
 
 ### 3.4 Combat card (the core of the app)
-Sticky at the top while scrolling.
+Always reachable while scrolling, full or compact:
+- At the top of the page it is full. Once scrolled past, a one-line compact bar sits at the top of the screen instead: the round title (tap to open the full card), the three coins at a small size (they still open the coin menu) and movement left. The full card stays where it was in the page, so nothing under the player's finger moves.
+- Opened by hand while scrolled, the full card sticks at the top until closed or the page is back at the top.
+- Closed by hand (the round title has a chevron), it stays compact everywhere, remembered on this device, until opened again.
+- In a companion's turn it is always full.
 
 - Round counter: "Out of combat" or "Round N". Start combat, Next round, End combat.
 - Actor switch: the character plus each companion. Each actor has its own action economy.
-- Three coins: **Action, Bonus action, Reaction**. A lit coin is available; a spent coin is hollow with a dashed edge.
+- Three coins: **Action, Bonus action, Reaction**. A lit coin is filled with a soft ring; a spent coin is hollow with a dashed edge, muted, and says "Spent" (on phones too). Restoring a coin plays a short pulse.
 - Movement: a progress bar of feet remaining, with "− 5 ft" and "+ 5 ft" buttons. Each Dash adds another speed's worth (two with Action Surge). Taking back a step gives back 5 ft.
 - **Active** row: lasting spell effects (see 3.6).
 - A one-line log of what was used this round.
@@ -89,6 +93,9 @@ Sticky at the top while scrolling.
 **Next round** resets all three coins and movement for every actor and ticks effect durations.
 
 Universal actions (2024): Dash, Disengage, Dodge, Help, Hide, Influence, Ready, Search, Study, Utilize. (Attack and Magic are covered by the Attack and Cast a spell groups.)
+
+### 3.4a Tabs
+Actions, Spellbook, Inventory, Equipped, Companions, Sheet in one horizontal row. The selected tab has a tinted background and an underline. The row scrolls sideways by itself to show the selected tab (never the page), and fades at an edge when more tabs are off screen.
 
 ### 3.5 Resources strip
 Spell slots per level and class resources (sorcery points, etc.) as diamonds. Tap a filled diamond to spend one, a hollow one to restore it. Resources with more than 12 uses show a number with − and +. Each resource resets on short rest, long rest, or never.

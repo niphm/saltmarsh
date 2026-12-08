@@ -14,9 +14,13 @@ export function adjustCompanionHp(c: Character, companionId: string, delta: numb
 }
 
 /** Hit point bar color band: amber at half, red at a quarter. */
-export function hpBand(cur: number, max: number): 'ok' | 'mid' | 'low' {
+/** Hit point bar colour: healthy above 60%, caution from 30 to 60%, danger below 30%, down at 0. */
+export type HpBand = 'ok' | 'mid' | 'low' | 'down';
+
+export function hpBand(cur: number, max: number): HpBand {
+  if (cur <= 0) return 'down';
   const ratio = max ? cur / max : 0;
-  return ratio <= 0.25 ? 'low' : ratio <= 0.5 ? 'mid' : 'ok';
+  return ratio < 0.3 ? 'low' : ratio <= 0.6 ? 'mid' : 'ok';
 }
 
 export const hpPercent = (cur: number, max: number): number => (max ? Math.min(100, (cur / max) * 100) : 0);

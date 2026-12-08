@@ -12,7 +12,7 @@ body[data-skin='lighthouse'],
   --pet: #8fd3e8;
   --pet-ink: #05222b;
   --good: #6fcf97;
-  --warn: #f0a848;
-  --bad: #f2776b;
+  --warn: #e8b84a;
+  --bad: #ec7a70;
   color-scheme: dark;
 }

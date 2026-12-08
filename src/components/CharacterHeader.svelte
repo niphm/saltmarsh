@@ -39,9 +39,13 @@
     </div>
 
     <div class="hp">
-      <div class="bar hpbar" role="img" aria-label={hp.aria}>
+      <div class="bar hpbar" class:down={hp.band === 'down'} role="img" aria-label={hp.aria}>
         <i class={hp.band} style:width="{hp.percent}%"></i>
-        <em>{hp.label}</em>
+        <em
+          ><b>{hp.cur}</b> / {hp.max} HP{#if hp.temp}<span class="tmp">{' ' + hp.temp}</span>{/if}{#if hp.status}<span class="st"
+              >{' · ' + hp.status}</span
+            >{/if}</em
+        >
       </div>
       <input
         bind:this={box}
@@ -120,9 +124,24 @@
     gap: 8px;
     align-items: center;
   }
+  /* Current hit points in large type; the bar a little taller than the others. */
   .hpbar {
     flex: 1 1 180px;
     min-width: 140px;
+    height: 30px;
+    border-radius: 15px;
+  }
+  .hpbar em {
+    padding: 0 10px;
+    line-height: 24px;
+    font-size: 15px;
+  }
+  .hpbar em b {
+    font-size: 20px;
+    vertical-align: -1px;
+  }
+  .hpbar .tmp {
+    color: var(--accent);
   }
   input {
     width: 64px;

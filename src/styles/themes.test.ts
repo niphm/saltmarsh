@@ -71,6 +71,13 @@ describe('themes', () => {
     expect(fails).toEqual([]);
   });
 
+  it('uses one green, amber and red for health in every dark theme', () => {
+    const dark = SKINS.map((s) => themeCss(s.id)).filter((css) => css.includes('color-scheme: dark'));
+    expect(dark.length).toBeGreaterThan(1);
+    const sets = new Set(dark.map((css) => ['good', 'warn', 'bad'].map((k) => tokens(css)[k]).join(' ')));
+    expect([...sets]).toEqual(['#6fcf97 #e8b84a #ec7a70']);
+  });
+
   it('lists the same themes in the first paint (index.html)', () => {
     const list = indexHtml.match(/var skins = \[([^\]]*)\]/)?.[1] ?? '';
     expect([...list.matchAll(/'(\w+)'/g)].map((m) => m[1])).toEqual(SKINS.map((s) => s.id));

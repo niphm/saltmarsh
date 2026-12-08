@@ -40,6 +40,14 @@ export const saveCharacters = (list: Character[]): boolean => set(KEY, JSON.stri
 export const loadCurrentId = (): string => get(LAST) ?? '';
 export const saveCurrentId = (id: string): void => void set(LAST, id);
 
+/* ---------- this device's display choices ---------- */
+
+const TRACKER = 'turnwise.v2.trackerClosed';
+
+/** The player closed the combat tracker to its compact bar on this device. */
+export const loadTrackerClosed = (): boolean => get(TRACKER) === '1';
+export const saveTrackerClosed = (closed: boolean): void => void set(TRACKER, closed ? '1' : '0');
+
 /* ---------- cloud save bookkeeping ---------- */
 
 const ACCOUNT = 'turnwise.v2.account';

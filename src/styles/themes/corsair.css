@@ -12,7 +12,7 @@ body[data-skin='corsair'],
   --pet: #d9c9ac;
   --pet-ink: #221a0e;
   --good: #6fcf97;
-  --warn: #f2c14e;
-  --bad: #ff8a80;
+  --warn: #e8b84a;
+  --bad: #ec7a70;
   color-scheme: dark;
 }
