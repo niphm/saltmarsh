@@ -103,7 +103,7 @@ Last, so the video doesn't go stale, and ready before players get the switch-ove
 
 - [x] Order agreed and Phase A decisions answered (2026-12-08).
 - [x] Phase A (branch `wishlist-phase-a`): hit dice (on the resources strip, set in Character details), the short rest dialog (typed rolls, refills, what comes back, 2 per long rest), long rest regains all hit dice, death saves at 0 hit points, resource form fields for short-rest regain and refills, character files updated. Checked on the local stack at 390px and desktop.
-- [x] Phase B (branch `wishlist-phase-b`): group inventory. Mine | Group switch on the Inventory tab, shared purse, consumables and gear with shared counts, Give and Take, edit-mode add, edit and delete (with a confirm), live updates through Realtime, the last copy read only when offline. Checked on the local stack with two players, at 390px and desktop. Live: the migration plus the party and its five members need David's OK before they are applied.
+- [x] Phase B (branch `wishlist-phase-b`): group inventory. Mine | Group switch on the Inventory tab, shared purse, consumables and gear with shared counts, Give and Take, edit-mode add, edit and delete (with a confirm), live updates through Realtime, the last copy read only when offline. Checked on the local stack with two players, at 390px and desktop. Live since 2026-12-08: David OK'd the migration, and the party "Saltmarsh crew" has the five players, an empty purse and no items.
 - [ ] Phase C: migration.
 - [ ] Phase D: level-up wizard.
 - [ ] Phase E: video demo.
