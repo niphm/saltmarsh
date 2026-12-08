@@ -14,7 +14,8 @@
     display: inline-grid;
     place-items: center;
     width: 30px;
-    height: 30px;
+    /* As tall as the row's other buttons, so its tap area lines up with theirs. */
+    height: 26px;
     padding: 0;
     background: none;
     border: 0;

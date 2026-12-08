@@ -84,7 +84,6 @@
     position: absolute;
     top: 5px;
     right: 10px;
-    z-index: 1;
     max-width: calc(100% - 20px);
     display: flex;
     gap: 6px;
