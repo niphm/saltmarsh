@@ -59,7 +59,7 @@ export interface CoinView {
   /** lit = available; more = Action coin mid-Attack with attacks left; spent; none = nothing to do with it. */
   state: 'lit' | 'more' | 'spent' | 'none';
   sub: string;
-  /** The one word under the coin on a phone: "Action", "Bonus", "Reaction", or "Spent". */
+  /** The short caption under the coin on a phone: "Action", "Bonus", "Reaction", "Spent", or "1 more" (attacks). */
   caption: string;
 }
 
@@ -85,7 +85,7 @@ export function coinView(c: Character, actorId: string, k: CoinKey): CoinView {
   const base = { key: k, letter: COIN_LETTER[k], label, caption: label.split(' ')[0] ?? label };
   if (k !== 'a' && !hasOptions(c, a.id, k)) return { ...base, state: 'none', sub: 'None available' };
   if (k === 'a' && a.turn.a && a.turn.atk > 0)
-    return { ...base, state: 'more', sub: `${a.turn.atk} more attack${a.turn.atk > 1 ? 's' : ''}` };
+    return { ...base, state: 'more', sub: `${a.turn.atk} more attack${a.turn.atk > 1 ? 's' : ''}`, caption: `${a.turn.atk} more` };
   if (a.turn[k]) return { ...base, state: 'spent', sub: 'Spent', caption: 'Spent' };
   return { ...base, state: 'lit', sub: 'See options' };
 }

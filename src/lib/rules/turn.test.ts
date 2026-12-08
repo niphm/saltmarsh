@@ -39,7 +39,7 @@ describe('Extra Attack', () => {
     c.attacks = 2;
     const dagger = ability(c, 'Dagger');
     expect(useAbility(c, dagger.id).ok).toBe(true);
-    expect(coinView(c, PC, 'a')).toMatchObject({ state: 'more', sub: '1 more attack', caption: 'Action' });
+    expect(coinView(c, PC, 'a')).toMatchObject({ state: 'more', sub: '1 more attack', caption: '1 more' });
     expect(useAbility(c, dagger.id).ok).toBe(true);
     expect(coinView(c, PC, 'a')).toMatchObject({ state: 'spent', sub: 'Spent', caption: 'Spent' });
     expect(useAbility(c, dagger.id)).toMatchObject({ ok: false });

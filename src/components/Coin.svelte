@@ -122,7 +122,7 @@
       height: 36px;
       font-size: 20px;
     }
-    /* One word under the coin: its name, or "Spent". */
+    /* One short caption under the coin: its name, "Spent", or "1 more" (attacks left). */
     .txt .lbl {
       display: none;
     }
@@ -136,11 +136,6 @@
     }
     .txt small {
       display: none;
-    }
-    .more .txt small {
-      display: block;
-      font-size: 12px;
-      line-height: 1;
     }
   }
 
