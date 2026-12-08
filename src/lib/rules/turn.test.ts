@@ -39,9 +39,9 @@ describe('Extra Attack', () => {
     c.attacks = 2;
     const dagger = ability(c, 'Dagger');
     expect(useAbility(c, dagger.id).ok).toBe(true);
-    expect(coinView(c, PC, 'a')).toMatchObject({ state: 'more', sub: '1 more attack' });
+    expect(coinView(c, PC, 'a')).toMatchObject({ state: 'more', sub: '1 more attack', caption: 'Action' });
     expect(useAbility(c, dagger.id).ok).toBe(true);
-    expect(coinView(c, PC, 'a')).toMatchObject({ state: 'spent', sub: 'Spent' });
+    expect(coinView(c, PC, 'a')).toMatchObject({ state: 'spent', sub: 'Spent', caption: 'Spent' });
     expect(useAbility(c, dagger.id)).toMatchObject({ ok: false });
   });
 
@@ -183,9 +183,9 @@ describe('movement', () => {
   it('spends and takes back 5 ft, within 0 and speed', () => {
     const c = fighting();
     const a = () => findActor(c, PC)!;
-    expect(movementView(a())).toMatchObject({ left: 30, canSpend: true, canTakeBack: false, label: '30 ft of movement left' });
+    expect(movementView(a())).toMatchObject({ left: 30, canSpend: true, canTakeBack: false, label: '30 ft of movement left', short: '30 ft' });
     move(c, PC, 5);
-    expect(movementView(a()).left).toBe(25);
+    expect(movementView(a())).toMatchObject({ left: 25, short: '25 ft' });
     move(c, PC, 100);
     expect(movementView(a())).toMatchObject({ left: 0, canSpend: false });
     move(c, PC, -100);

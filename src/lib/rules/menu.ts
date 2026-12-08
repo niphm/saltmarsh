@@ -59,6 +59,8 @@ export interface CoinView {
   /** lit = available; more = Action coin mid-Attack with attacks left; spent; none = nothing to do with it. */
   state: 'lit' | 'more' | 'spent' | 'none';
   sub: string;
+  /** The one word under the coin on a phone: "Action", "Bonus", "Reaction", or "Spent". */
+  caption: string;
 }
 
 const matches = (cost: Cost, x: { cost: Cost }) => x.cost === cost;
@@ -80,11 +82,11 @@ export function hasOptions(c: Character, actorId: string, k: CoinKey): boolean {
 export function coinView(c: Character, actorId: string, k: CoinKey): CoinView {
   const a = resolveActor(c, actorId);
   const label = COST_LABEL[COIN_COST[k]];
-  const base = { key: k, letter: COIN_LETTER[k], label };
+  const base = { key: k, letter: COIN_LETTER[k], label, caption: label.split(' ')[0] ?? label };
   if (k !== 'a' && !hasOptions(c, a.id, k)) return { ...base, state: 'none', sub: 'None available' };
   if (k === 'a' && a.turn.a && a.turn.atk > 0)
     return { ...base, state: 'more', sub: `${a.turn.atk} more attack${a.turn.atk > 1 ? 's' : ''}` };
-  if (a.turn[k]) return { ...base, state: 'spent', sub: 'Spent' };
+  if (a.turn[k]) return { ...base, state: 'spent', sub: 'Spent', caption: 'Spent' };
   return { ...base, state: 'lit', sub: 'See options' };
 }
 

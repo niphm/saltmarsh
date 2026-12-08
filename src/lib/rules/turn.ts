@@ -77,6 +77,8 @@ export interface MovementView {
   /** Bar fill, 0 to 100. */
   percent: number;
   label: string;
+  /** "30 ft", for the compact combat tracker. */
+  short: string;
   canSpend: boolean;
   canTakeBack: boolean;
 }
@@ -90,6 +92,7 @@ export function movementView(a: Actor): MovementView {
     left,
     percent: (left / Math.max(1, a.speed, left)) * 100,
     label: `${left} ft of movement left`,
+    short: `${left} ft`,
     canSpend: left >= 5,
     canTakeBack: a.turn.moved > 0,
   };
