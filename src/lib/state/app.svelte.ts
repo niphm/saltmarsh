@@ -65,6 +65,7 @@ import {
   type Result,
 } from '../rules';
 import type { BodySpotKey } from '../data/bodies';
+import { tapGuard } from './tapGuard';
 import {
   clearDevice,
   loadAccount,
@@ -133,6 +134,8 @@ class AppState {
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private toastSeq = 0;
   private toastHeld = false;
+  /** A quick second tap on the same Cast or Use button is ignored. */
+  private tap = tapGuard();
 
   constructor() {
     let list = loadCharacters();
@@ -400,7 +403,7 @@ class AppState {
     this.closeDialog();
     switch (cmd.type) {
       case 'ability':
-        this.run((c) => useAbility(c, cmd.id), { actor: PC });
+        if (this.tap(`ability:${cmd.id}`)) this.run((c) => useAbility(c, cmd.id), { actor: PC });
         break;
       case 'companionAction':
         this.run((c) => useCompanionAction(c, cmd.companionId, cmd.actionId), { actor: cmd.companionId });
@@ -409,7 +412,7 @@ class AppState {
         this.requestCast(cmd.spellId, true);
         break;
       case 'item':
-        this.run((c) => useItem(c, cmd.id), { actor: PC });
+        if (this.tap(`item:${cmd.id}`)) this.run((c) => useItem(c, cmd.id), { actor: PC });
         break;
       case 'universal':
         this.run((c) => useUniversal(c, cmd.actorId, cmd.name), { actor: cmd.actorId });
@@ -469,7 +472,7 @@ class AppState {
   /* ---------- Actions tab ---------- */
 
   useAbility(id: string): void {
-    this.run((c) => useAbility(c, id));
+    if (this.tap(`ability:${id}`)) this.run((c) => useAbility(c, id));
   }
 
   /** The star on a row: Favorites at the top of the Actions tab. */
@@ -493,7 +496,7 @@ class AppState {
   }
 
   useItem(id: string): void {
-    this.run((c) => useItem(c, id));
+    if (this.tap(`item:${id}`)) this.run((c) => useItem(c, id));
   }
 
   /** Equip or Unequip from the Inventory. Equipping asks where it goes. */
@@ -530,17 +533,22 @@ class AppState {
 
   /* ---------- casting ---------- */
 
-  /** A Cast tap: cast now, or open the slot dialog. */
+  /** A Cast tap: cast now, or open the slot dialog. A quick second tap is ignored. */
   requestCast(spellId: string, fromMenu: boolean): void {
     const s = this.current.spells.find((x) => x.id === spellId);
-    if (!s) return;
+    if (!s || !this.tap(`cast:${spellId}`)) return;
     const plan = castPlan(this.current, s, fromMenu);
-    if (plan.kind === 'now') this.cast(spellId, plan.level, plan.cost);
+    if (plan.kind === 'now') this.castAt(spellId, plan.level, plan.cost);
     else this.dialog = { kind: 'cast', spellId };
   }
 
-  /** Cast at a level, asking first if there are warnings. */
+  /** A slot button in the cast dialog. */
   cast(spellId: string, level: CastLevel, cost: Cost): void {
+    if (this.tap(`castAt:${spellId}`)) this.castAt(spellId, level, cost);
+  }
+
+  /** Cast at a level, asking first if there are warnings. */
+  private castAt(spellId: string, level: CastLevel, cost: Cost): void {
     const s = this.current.spells.find((x) => x.id === spellId);
     if (!s) return;
     const go = () => this.run((c) => castSpell(c, spellId, level, cost), { actor: PC });
