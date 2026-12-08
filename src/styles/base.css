@@ -27,7 +27,11 @@ html {
   scroll-padding-top: 200px;
   scroll-padding-bottom: 80px;
 }
+/* Four text levels, the same in every theme: --ink for names and numbers, --ink-2 for descriptions and
+   details, --mute for labels and metadata, and disabled controls (mute text, no fill, a dashed edge).
+   No opacity on text. themes.test.ts keeps the levels apart. */
 body {
+  --ink-2: color-mix(in srgb, var(--ink) 60%, var(--mute));
   background: var(--bg);
   color: var(--ink);
   font: 16px/1.4 var(--body);
@@ -83,8 +87,13 @@ textarea {
   color: var(--bad);
   background: transparent;
 }
-.btn:disabled {
-  opacity: 0.45;
+/* Disabled: still readable, but unfilled with a dashed edge, so it doesn't rely on colour. */
+.btn:disabled,
+.btn:disabled:hover {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--line);
+  color: var(--mute);
   cursor: not-allowed;
 }
 
@@ -173,9 +182,12 @@ textarea {
 }
 .desc {
   margin: 6px 0 2px;
-  opacity: 0.9;
+  color: var(--ink-2);
   white-space: pre-wrap;
   max-width: 65ch;
+}
+.desc.meta {
+  color: var(--mute);
 }
 .empty {
   color: var(--mute);

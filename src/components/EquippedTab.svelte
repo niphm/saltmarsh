@@ -149,7 +149,7 @@
   }
   .slotc span {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--mute);

@@ -94,9 +94,9 @@
   .spent .txt .lbl {
     text-decoration: line-through;
   }
+  /* No bonus actions to take: a dotted, unfilled coin with muted text (not faded, so it stays readable). */
   .none {
     cursor: default;
-    opacity: 0.4;
   }
   .none .coin {
     background: transparent;
@@ -128,7 +128,7 @@
     }
     .txt .cap {
       display: block;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
     }
     .spent .txt .cap {
@@ -139,7 +139,7 @@
     }
     .more .txt small {
       display: block;
-      font-size: 10px;
+      font-size: 12px;
       line-height: 1;
     }
   }
