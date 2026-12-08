@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalize } from './character';
+import { oldTrackerFor } from '../rules/oldapp';
 
 /*
  * Players' characters live in characters/ (gitignored: the repo is public), one JSON file each, ready
@@ -16,6 +17,16 @@ describe("players' characters", () => {
       expect(c, path).toEqual(doc);
       expect(c.example, path).toBe(false);
       expect(c.id, path).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    }
+  });
+
+  it("match the old tracker's map of pips to resources", () => {
+    for (const [path, doc] of Object.entries(files)) {
+      const c = normalize(doc);
+      const m = oldTrackerFor(c);
+      expect(m, path).toBeDefined();
+      for (const r of m?.resources ?? []) expect(c.resources.map((x) => x.id), `${path} ${r.from}`).toContain(r.to);
+      expect(m?.slots.length ?? 0, path).toBeLessThanOrEqual(c.slots.filter((n) => n > 0).length);
     }
   });
 
