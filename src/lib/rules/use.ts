@@ -3,7 +3,7 @@ import { findActor } from './actors';
 import { costNote } from './constants';
 import { fail, ok, type Result } from './result';
 import { UNIVERSAL_ACTIONS, UNIVERSAL_REACTIONS } from './constants';
-import { grantCoin, log, spendCoin } from './turn';
+import { coinNote, grantCoin, grantNote, log, spendCoin } from './turn';
 
 /** Use one of the character's abilities: spend its coin and resource, give back a coin if it grants one. */
 export function useAbility(c: Character, abilityId: string): Result {
@@ -11,13 +11,17 @@ export function useAbility(c: Character, abilityId: string): Result {
   if (!x) return fail('That ability is gone.');
   const r = c.resources.find((res) => res.id === x.resId);
   const n = Math.max(1, x.resCost);
-  if (r && r.max - r.used < n) return fail(`Not enough ${r.name} left.`);
+  if (r && r.max - r.used < n) return fail(`Can't use ${x.name}: it needs ${n} ${r.name} and ${r.max - r.used} ${r.max - r.used === 1 ? 'is' : 'are'} left.`);
   const err = spendCoin(c, PC, x.cost, x.attack);
-  if (err) return fail(err);
+  if (err) return fail(`Can't use ${x.name}. ${err}`);
   if (x.grants) grantCoin(c, PC, x.grants);
   if (r) r.used += n;
   log(c, x.name + costNote(x.cost));
-  return ok(`Used ${x.name}${r ? ` (${r.max - r.used} ${r.name} left)` : ''}.`);
+  const parts = [`Used ${x.name}.`];
+  if (r) parts.push(`${r.name}: ${n > 1 ? `${n} spent, ` : ''}${r.max - r.used} of ${r.max} left.`);
+  parts.push(coinNote(c, PC, x.cost));
+  if (x.grants) parts.push(grantNote(c, PC, x.grants));
+  return ok(parts.filter(Boolean).join(' '));
 }
 
 export function useCompanionAction(c: Character, companionId: string, actionId: string): Result {
@@ -52,8 +56,8 @@ export function useItem(c: Character, itemId: string): Result {
   if (!x) return fail('That item is gone.');
   if (x.qty < 1) return fail(`No ${x.name} left.`);
   const err = spendCoin(c, PC, x.cost);
-  if (err) return fail(err);
+  if (err) return fail(`Can't use ${x.name}. ${err}`);
   x.qty--;
   log(c, x.name + costNote(x.cost));
-  return ok(`Used ${x.name}. ${x.qty} left.`);
+  return ok([`Used ${x.name}. ${x.qty ? `${x.qty} left.` : 'None left.'}`, coinNote(c, PC, x.cost)].filter(Boolean).join(' '));
 }

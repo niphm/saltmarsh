@@ -25,6 +25,28 @@ export function spendCoin(c: Character, actorId: string, cost: Cost, isAttack = 
   return null;
 }
 
+/**
+ * After something was used, what happened to the coin its cost needs, for the message: "Bonus action spent.",
+ * "1 more attack in this action.", "Action spent. Your extra action is ready." Empty when no coin was involved
+ * (out of combat, or a cost that uses no coin).
+ */
+export function coinNote(c: Character, actorId: string, cost: Cost): string {
+  const a = findActor(c, actorId);
+  const k = coinFor(cost);
+  if (!a || !k || c.round === 0) return '';
+  if (k === 'a' && a.turn.a && a.turn.atk > 0) return `${a.turn.atk} more attack${a.turn.atk === 1 ? '' : 's'} in this action.`;
+  if (k === 'a' && !a.turn.a) return 'Action spent. Your extra action is ready.';
+  return `${COST_LABEL[cost]} spent.`;
+}
+
+/** After an ability gave back a coin, for the message. */
+export function grantNote(c: Character, actorId: string, k: CoinKey): string {
+  const a = findActor(c, actorId);
+  if (!a || c.round === 0) return '';
+  if (k !== 'a') return `${COST_LABEL[COIN_COST[k]]} is back.`;
+  return a.turn.extra > 0 ? 'An extra action comes once this one is finished.' : 'Extra action ready.';
+}
+
 /** An action finished (and no attacks are left in it): an extra action waiting, if any, lights the coin again. */
 export function settleAction(a: Actor): void {
   if (a.turn.a && a.turn.atk === 0 && a.turn.extra > 0) {

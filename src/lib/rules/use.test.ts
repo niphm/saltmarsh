@@ -4,7 +4,7 @@ import { adjustCompanionHp, hpBand } from './companions';
 import { ability, item, pickle, fighting, tidewick } from './fixtures';
 import { adjustPool, resourcePools } from './resources';
 import { rest, restWarning } from './rest';
-import { nextRound, spendCoin } from './turn';
+import { coinNote, grantNote, nextRound, spendCoin } from './turn';
 import { useAbility, useCompanionAction, useItem, useUniversal } from './use';
 
 describe('using things', () => {
@@ -12,20 +12,27 @@ describe('using things', () => {
     const c = fighting();
     expect(useAbility(c, ability(c, 'Quickened Spell').id)).toEqual({
       ok: true,
-      message: 'Used Quickened Spell (1 Sorcery points left).',
+      message: 'Used Quickened Spell. Sorcery points: 2 spent, 1 of 4 left.',
     });
     expect(c.turn.a).toBe(false);
-    expect(useAbility(c, ability(c, 'Quickened Spell').id)).toEqual({ ok: false, error: 'Not enough Sorcery points left.' });
+    expect(useAbility(c, ability(c, 'Quickened Spell').id)).toEqual({
+      ok: false,
+      error: "Can't use Quickened Spell: it needs 2 Sorcery points and 1 is left.",
+    });
   });
 
   it('uses a consumable: its coin and one of the item', () => {
     const c = fighting();
     const potion = item(c, 'Potion of Healing');
-    expect(useItem(c, potion.id)).toEqual({ ok: true, message: 'Used Potion of Healing. 1 left.' });
+    expect(useItem(c, potion.id)).toEqual({ ok: true, message: 'Used Potion of Healing. 1 left. Bonus action spent.' });
     expect(c.turn.b).toBe(true);
     expect(c.roundLog).toEqual(['Potion of Healing (bonus action)']);
+    expect(useItem(c, potion.id)).toEqual({
+      ok: false,
+      error: "Can't use Potion of Healing. Tidewick's bonus action is already spent this round. Tap its coin to free it.",
+    });
     c.turn.b = false;
-    useItem(c, potion.id);
+    expect(useItem(c, potion.id)).toMatchObject({ message: 'Used Potion of Healing. None left. Bonus action spent.' });
     expect(useItem(c, potion.id)).toEqual({ ok: false, error: 'No Potion of Healing left.' });
   });
 
@@ -138,5 +145,35 @@ describe('companion hit points', () => {
     expect(hpBand(1, 26)).toBe('low');
     expect(hpBand(0, 26)).toBe('down');
     expect(hpBand(0, 0)).toBe('down');
+  });
+});
+
+describe('what a use did to the coins', () => {
+  it('names the coin spent, only in combat and only for costs that use one', () => {
+    const c = fighting();
+    spendCoin(c, PC, 'bonus');
+    expect(coinNote(c, PC, 'bonus')).toBe('Bonus action spent.');
+    expect(coinNote(c, PC, 'free')).toBe('');
+    expect(coinNote(tidewick(), PC, 'action')).toBe('');
+  });
+
+  it('counts attacks left in an Attack action, and an extra action that is ready', () => {
+    const c = fighting();
+    c.attacks = 2;
+    spendCoin(c, PC, 'action', true);
+    expect(coinNote(c, PC, 'action')).toBe('1 more attack in this action.');
+    const d = fighting();
+    d.turn.extra = 1;
+    spendCoin(d, PC, 'action');
+    expect(coinNote(d, PC, 'action')).toBe('Action spent. Your extra action is ready.');
+  });
+
+  it('says when a coin comes back', () => {
+    const c = fighting();
+    expect(grantNote(c, PC, 'b')).toBe('Bonus action is back.');
+    expect(grantNote(c, PC, 'a')).toBe('Extra action ready.');
+    c.turn.extra = 1;
+    expect(grantNote(c, PC, 'a')).toBe('An extra action comes once this one is finished.');
+    expect(grantNote(tidewick(), PC, 'a')).toBe('');
   });
 });

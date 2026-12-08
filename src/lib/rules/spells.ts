@@ -2,7 +2,7 @@ import { newId } from '../model/character';
 import { PC, type Character, type Cost, type Effect, type Spell } from '../model/types';
 import { COST_LABEL, costNote, ordinal } from './constants';
 import { fail, ok, type Result } from './result';
-import { log, spendCoin } from './turn';
+import { coinNote, log, spendCoin } from './turn';
 
 export const abilityMod = (score: number): number => Math.floor((score - 10) / 2);
 
@@ -88,7 +88,11 @@ export function castDialog(c: Character, s: Spell): CastDialogView {
     title: `Cast ${s.name}`,
     detail: s.detail,
     options,
-    empty: options.length ? '' : `No spell slots of ${ordinal(s.level)} level or higher. Set them up in edit mode.`,
+    empty: !options.length
+      ? `No spell slots of ${ordinal(s.level)} level or higher. Set them up in edit mode.`
+      : options.some((o) => o.available)
+        ? ''
+        : `No spell slots of ${ordinal(s.level)} level or higher left. A long rest brings them back.`,
     defaultCost: s.cost,
     costChoices: (Object.keys(COST_LABEL) as Cost[]).map((value) => ({ value, label: COST_LABEL[value] })),
   };
@@ -142,19 +146,19 @@ export function castSpell(c: Character, spellId: string, level: CastLevel, cost:
   if (ritual && !s.ritual) return fail(`${s.name} can't be cast as a ritual.`);
   const usesSlot = s.level > 0 && !ritual;
   const slot = usesSlot ? Math.max(s.level, Number(level)) : 0;
-  if (usesSlot && slotsLeft(c, slot) <= 0) return fail(`No ${ordinal(slot)} level slots left.`);
+  if (usesSlot && slotsLeft(c, slot) <= 0) return fail(`Can't cast ${s.name}: no ${ordinal(slot)} level slots left.`);
 
   const takes: Cost = ritual ? 'long' : cost;
   const err = spendCoin(c, PC, takes);
-  if (err) return fail(err);
+  if (err) return fail(`Can't cast ${s.name}. ${err}`);
 
   let via = '';
   if (usesSlot) {
     c.slotsUsed[slot - 1] = (c.slotsUsed[slot - 1] ?? 0) + 1;
     if (takes !== 'reaction' && c.round > 0) c.turn.slotSpell = s.name;
-    via = `, ${ordinal(slot)} level slot`;
-  } else if (ritual) via = ', ritual';
-  let msg = `Cast ${s.name}${via}.`;
+    via = ` with a ${ordinal(slot)} level slot (${slot > s.level ? 'upcast, ' : ''}${slotsLeft(c, slot)} left)`;
+  } else if (ritual) via = ' as a ritual (no slot)';
+  const parts = [`Cast ${s.name}${via}.`, coinNote(c, PC, takes)];
 
   // Concentration: a new concentration spell replaces the old one; casting anything that takes
   // longer than one action also ends it (the casting itself needs concentration).
@@ -162,11 +166,13 @@ export function castSpell(c: Character, spellId: string, level: CastLevel, cost:
   if (s.conc) {
     if (c.concentration && c.concentration !== s.name) dropped = c.concentration;
     c.concentration = s.name;
+    parts.push(`Concentrating on ${s.name}${dropped ? `; ${dropped} ended` : ''}.`);
   } else if (c.concentration && takes === 'long') {
     dropped = c.concentration;
     c.concentration = '';
+    parts.push(`${dropped} ended: casting this needs your concentration.`);
   }
-  if (dropped) msg += ` Dropped ${dropped}.`;
+  const msg = parts.filter(Boolean).join(' ');
   if (s.conc || dropped) c.effects = c.effects.filter((e) => !e.conc);
 
   const rounds = durationToRounds(s.duration);
