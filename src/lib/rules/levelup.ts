@@ -112,6 +112,10 @@ export interface LevelPlan {
   todo: LevelTodo[];
 }
 
+/** Other names a resource goes by, from the class tables' columns ("Sorcery Points" is also "sp"). */
+const aliasesFor = (name: string): string[] =>
+  CLASSES.flatMap((k) => k.resources).find((col) => norm(col.name) === norm(name))?.aliases ?? [];
+
 /** A resource on the character that a table column means. */
 function findResource(c: Character, name: string, aliases: string[] = []): Resource | undefined {
   const names = [name, ...aliases].map(norm);
@@ -122,6 +126,27 @@ const featureMax = (c: Character, r: NewResource): number =>
   typeof r.max === 'number' ? r.max : Math.max(1, abilityMod(c.abilities[r.max]));
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** The character's own subclass features (a subclass not in the SRD) at a level, as class data. */
+function ownSubclassFeatures(c: Character, level: number): FeatureInfo[] {
+  return c.subclassFeatures
+    .filter((x) => x.level === level)
+    .map((x) => ({
+      name: x.name,
+      desc: x.desc,
+      resource: x.resource ?? undefined,
+      action: x.action ? { name: x.action.name, cost: x.action.cost, detail: x.action.detail, resCost: x.action.resCost, uses: x.action.uses || undefined } : undefined,
+    }));
+}
+
+/** Every feature a level brings: the class's, the SRD subclass's and the character's own subclass features. */
+function featuresAt(c: Character, cls: ClassInfo, sub: SubclassInfo | null, subName: string, level: number): { info: FeatureInfo; from: string }[] {
+  return [
+    ...(cls.features[level] ?? []).map((info) => ({ info, from: cls.name })),
+    ...(sub?.features[level] ?? []).map((info) => ({ info, from: sub!.name })),
+    ...ownSubclassFeatures(c, level).map((info) => ({ info, from: subName || 'Subclass' })),
+  ];
+}
 
 /** What gaining the next level would change. Nothing is changed. */
 export function levelUpPlan(c: Character, classId?: string): LevelPlan | { error: string } {
@@ -169,19 +194,15 @@ export function levelUpPlan(c: Character, classId?: string): LevelPlan | { error
   const known = new Set(c.features.map((x) => norm(x.name)));
   const features: LevelFeature[] = [];
   const actions: string[] = [];
-  const addFeatures = (list: FeatureInfo[] | undefined, source: string) => {
-    for (const ft of list ?? []) {
-      if (known.has(norm(ft.name))) continue;
-      features.push({ name: ft.name, desc: ft.desc, from: source });
-      if (ft.resource && !taken.has(norm(ft.resource.name))) {
-        rows.push({ key: `new:${ft.resource.name}`, label: `${ft.resource.name} (new)`, from: 0, to: featureMax(c, ft.resource), note: '' });
-        taken.add(norm(ft.resource.name));
-      }
-      if (ft.action && !c.actions.some((a) => norm(a.name) === norm(ft.action!.name))) actions.push(ft.action.name);
+  for (const { info: ft, from: source } of featuresAt(c, cls, sub, subName, to)) {
+    if (known.has(norm(ft.name))) continue;
+    features.push({ name: ft.name, desc: ft.desc, from: source });
+    if (ft.resource && !taken.has(norm(ft.resource.name))) {
+      rows.push({ key: `new:${ft.resource.name}`, label: `${ft.resource.name} (new)`, from: 0, to: featureMax(c, ft.resource), note: '' });
+      taken.add(norm(ft.resource.name));
     }
-  };
-  addFeatures(cls.features[to], cls.name);
-  if (sub) addFeatures(sub.features[to], sub.name);
+    if (ft.action && !c.actions.some((a) => norm(a.name) === norm(ft.action!.name))) actions.push(ft.action.name);
+  }
 
   const todo: LevelTodo[] = [];
   if (cls.asi.includes(to)) {
@@ -191,7 +212,7 @@ export function levelUpPlan(c: Character, classId?: string): LevelPlan | { error
         : { text: 'Ability Score Improvement: +2 to one score or +1 to two (20 at most), or take a feat instead. Change scores in Character details.', form: 'character' },
     );
   }
-  if (cls.subclassLevels.includes(to) && !sub) {
+  if (cls.subclassLevels.includes(to) && !sub && !ownSubclassFeatures(c, to).length) {
     todo.push(
       to === cls.subclassLevels[0] && !subName
         ? { text: `Choose your ${cls.name} subclass, put it in Class and subclass, and add its level ${to} features.`, form: 'character' }
@@ -251,7 +272,7 @@ export interface LevelChoice {
 export function levelUp(c: Character, choice: LevelChoice): Result {
   const plan = levelUpPlan(c, choice.classId);
   if ('error' in plan) return fail(plan.error);
-  const { cls, sub } = plan;
+  const { cls, sub, subName } = plan;
   if (!Number.isInteger(choice.roll) || choice.roll < 1 || choice.roll > plan.hp.die) {
     return fail(`Type a roll from 1 to ${plan.hp.die}.`);
   }
@@ -269,7 +290,7 @@ export function levelUp(c: Character, choice: LevelChoice): Result {
     return r;
   };
   const columns = new Map<string, ResourceColumn>(cls.resources.map((col) => [col.name, col]));
-  const allFeatures = [...(cls.features[plan.to] ?? []), ...(sub?.features[plan.to] ?? [])];
+  const allFeatures = featuresAt(c, cls, sub, subName, plan.to).map((x) => x.info);
   const featureResources = new Map(allFeatures.filter((x) => x.resource).map((x) => [x.resource!.name, x.resource!]));
 
   for (const row of plan.rows) {
@@ -314,7 +335,8 @@ export function levelUp(c: Character, choice: LevelChoice): Result {
     const info = allFeatures.find((x) => x.name === ft.name);
     const act = info?.action;
     if (!act || !plan.actions.includes(act.name)) continue;
-    const resId = info.resource ? (created.get(norm(info.resource.name)) ?? findResource(c, info.resource.name)?.id ?? '') : '';
+    const spends = act.uses ?? info.resource?.name;
+    const resId = spends ? (created.get(norm(spends)) ?? findResource(c, spends, aliasesFor(spends))?.id ?? '') : '';
     c.actions.push({
       id: newId(),
       name: act.name,

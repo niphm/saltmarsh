@@ -237,3 +237,64 @@ describe('levelUpSummary', () => {
     expect(levelHpLine(c, plan(c), null, 0)).toBe('Type a roll from 1 to 6.');
   });
 });
+
+describe("a character's own subclass features", () => {
+  const wild = () =>
+    character('Wild Magic Sorcerer', 5, {
+      slots: [4, 3, 2, 0, 0, 0, 0, 0, 0],
+      resources: [res('sp', 'Sorcery points', 5)],
+      subclassFeatures: [
+        {
+          level: 6,
+          name: 'Bend Luck',
+          desc: 'Reaction: spend 1 Sorcery Point to add or subtract 1d4.',
+          resource: null,
+          action: { name: 'Bend Luck', cost: 'reaction', detail: '±1d4 to a d20 roll', resCost: 1, uses: 'Sorcery Points' },
+        },
+        {
+          level: 18,
+          name: 'Tamed Surge',
+          desc: 'Once per long rest, pick a surge.',
+          resource: { name: 'Tamed Surge', max: 1, reset: 'long', shortRegain: 0 },
+          action: { name: 'Tamed Surge', cost: 'free', detail: 'Pick a surge effect', resCost: 1, uses: '' },
+        },
+      ],
+    });
+
+  it('are added at their level, instead of the "add it from your book" to-do', () => {
+    const p = plan(wild());
+    expect(p.features).toEqual([{ name: 'Bend Luck', desc: 'Reaction: spend 1 Sorcery Point to add or subtract 1d4.', from: 'Wild Magic' }]);
+    expect(p.actions).toEqual(['Bend Luck']);
+    expect(p.todo.some((t) => /subclass/.test(t.text))).toBe(false);
+  });
+
+  it('bring an action that spends a resource the character already has', () => {
+    const c = wild();
+    levelUp(c, { roll: 4, bonus: 0, values: {} });
+    expect(c.features.map((f) => f.name)).toEqual(['Bend Luck']);
+    expect(c.actions.find((a) => a.name === 'Bend Luck')).toMatchObject({ cost: 'reaction', resId: 'sp', resCost: 1 });
+  });
+
+  it('bring their own uses, which their action spends', () => {
+    const c = wild();
+    c.level = 17;
+    const p = plan(c);
+    expect(row(p, 'new:Tamed Surge')).toMatchObject({ to: 1 });
+    levelUp(c, { roll: 4, bonus: 0, values: {} });
+    const r = c.resources.find((x) => x.name === 'Tamed Surge');
+    expect(c.actions.find((a) => a.name === 'Tamed Surge')).toMatchObject({ resId: r?.id, resCost: 1 });
+  });
+
+  it('are kept by normalize, and bad ones are tidied', () => {
+    const c = wild();
+    expect(normalize(JSON.parse(JSON.stringify(c))).subclassFeatures).toEqual(c.subclassFeatures);
+    const odd = normalize({ ...c, subclassFeatures: [{ level: 'x', name: 'Odd', resource: { max: 'wis' }, action: { cost: 'nope' } }] });
+    expect(odd.subclassFeatures[0]).toEqual({
+      level: 1,
+      name: 'Odd',
+      desc: '',
+      resource: { name: 'Odd', max: 'wis', reset: 'long', shortRegain: 0 },
+      action: { name: 'Odd', cost: 'action', detail: '', resCost: 0, uses: '' },
+    });
+  });
+});

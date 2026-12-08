@@ -16,6 +16,7 @@ import type {
   ResetOn,
   SkinId,
   Spell,
+  SubclassFeature,
   TodoItem,
   Turn,
 } from './types';
@@ -88,6 +89,7 @@ export function blankCharacter(): Character {
     notes: '',
     journal: [],
     todo: [],
+    subclassFeatures: [],
     bodySex: 'm',
     bodySize: 'm',
     companions: [],
@@ -203,6 +205,33 @@ const normTodo = (t: Obj): TodoItem => ({
   form: oneOf(t.form, TODO_FORMS, ''),
 });
 
+const normSubclassFeature = (f: Obj): SubclassFeature => {
+  const r = f.resource && typeof f.resource === 'object' ? (f.resource as Obj) : null;
+  const a = f.action && typeof f.action === 'object' ? (f.action as Obj) : null;
+  return {
+    level: int(f.level, 1, 1),
+    name: str(f.name, 'Feature'),
+    desc: str(f.desc),
+    resource: r
+      ? {
+          name: str(r.name, str(f.name, 'Feature')),
+          max: ABILITY_KEYS.includes(r.max as AbilityKey) ? (r.max as AbilityKey) : int(r.max, 1, 0),
+          reset: oneOf(r.reset, RESETS, 'long'),
+          shortRegain: int(r.shortRegain, 0, 0),
+        }
+      : null,
+    action: a
+      ? {
+          name: str(a.name, str(f.name, 'Feature')),
+          cost: oneOf(a.cost, COSTS, 'action'),
+          detail: str(a.detail),
+          resCost: int(a.resCost, 0, 0),
+          uses: str(a.uses),
+        }
+      : null,
+  };
+};
+
 const normJournal = (j: Obj): JournalEntry => ({
   id: str(j.id) || newId(),
   session: int(j.session, 0, 0),
@@ -302,6 +331,7 @@ export function normalize(raw: unknown): Character {
     notes: str(d.notes),
     journal: objs(d.journal).map(normJournal),
     todo: objs(d.todo).map(normTodo),
+    subclassFeatures: objs(d.subclassFeatures).map(normSubclassFeature),
     bodySex: oneOf(d.bodySex, ['m', 'f'] as const, 'm'),
     bodySize: oneOf(d.bodySize, ['s', 'm', 'l'] as const, 'm'),
     companions: objs(d.companions).map(normCompanion),

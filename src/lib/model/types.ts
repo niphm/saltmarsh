@@ -159,6 +159,21 @@ export interface Feature {
   desc: string;
 }
 
+/**
+ * A subclass feature the level-up wizard adds at its level, for a subclass that isn't in the SRD
+ * (Tempest, Wild Magic, Divine Soul). Kept with the character, so the app's public code holds no
+ * non-SRD rules text.
+ */
+export interface SubclassFeature {
+  level: number;
+  name: string;
+  desc: string;
+  /** Uses it brings: a number, or an ability modifier (at least 1). */
+  resource: { name: string; max: number | AbilityKey; reset: ResetOn; shortRegain: number } | null;
+  /** An action it brings. `uses` names an existing resource it spends from; '' spends the feature's own. */
+  action: { name: string; cost: Cost; detail: string; resCost: number; uses: string } | null;
+}
+
 /** The form a to-do item opens: character details, a new spell, a new feature, a new action, or none. */
 export type TodoForm = 'character' | 'spell' | 'feature' | 'ability' | '';
 
@@ -264,6 +279,8 @@ export interface Character {
   journal: JournalEntry[];
   /** What is left to do after levelling up, shown on the Sheet until ticked off. */
   todo: TodoItem[];
+  /** Features of a non-SRD subclass for the level-up wizard to add. */
+  subclassFeatures: SubclassFeature[];
   bodySex: 'm' | 'f';
   bodySize: 's' | 'm' | 'l';
   companions: Companion[];

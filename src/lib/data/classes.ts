@@ -25,6 +25,8 @@ export interface NewAction {
   cost: Cost;
   detail: string;
   resCost?: number;
+  /** The name of a resource the character already has that it spends from (Sorcery Points); otherwise the feature's own. */
+  uses?: string;
 }
 
 export interface FeatureInfo {

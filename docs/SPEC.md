@@ -197,6 +197,7 @@ The Sheet's Level up button opens a wizard; nothing changes until its last step,
 - Hit points: the fixed amount (half the die + 1) or a typed roll, plus Constitution, plus extra per level from features such as Tough (suggested from the character's features), at least 1. Hit dice follow the level.
 - From the class table, each number editable: proficiency bonus, attacks, class speed bonus, spell slots (Pact slots move up a level), and resource maximums matched by name (Rage, Channel Divinity, Sorcery Points, Focus Points, Wild Shape...), plus resources the level brings. Numbers move by the table's change, so a character's own difference is kept (one extra Channel Divinity stays one extra). Resources the table doesn't know, such as free casts, are left alone.
 - New features from the class and SRD subclasses, skipping ones the character already has, with any uses and actions they bring.
+- A subclass not in the SRD (Tempest, Wild Magic, Divine Soul) has its features in the character's own `subclassFeatures`, written in our own words and kept in the character's private record, not in the public code. The wizard adds them at their level like SRD ones; an action can spend a resource the character already has (Bend Luck spends Sorcery Points). Without them, the to-do list says to add the feature from the book.
 - Afterwards, a to-do list on the Sheet: Ability Score Improvement or Epic Boon, a subclass feature for a subclass not in the SRD, more cantrips or prepared spells, a new spell level, changed dice (Rage Damage, Martial Arts, Sneak Attack), and the new proficiency bonus.
 Decided by David on 2026-12-08: load the SRD class tables and keep each character's own variations. Level 6 is expected around February 2027.
 
@@ -225,6 +226,7 @@ Character:
 - `coins {gp, sp, cp}`
 - `conditions [name]`, `conc` (name of the concentration spell), `effects [{id, name, conc, rounds|null}]`
 - `features [{id, name, desc}]`, `notes`
+- `subclassFeatures [{level, name, desc, resource {name, max (number or ability), reset, shortRegain} | null, action {name, cost, detail, resCost, uses} | null}]` (a non-SRD subclass's features for the level-up wizard)
 - `todo [{id, level, text, form}]` (what is left after levelling up; `form` is the form its button opens)
 - `journal [{id, session, date (YYYY-MM-DD), title, summary, events, npcs, places, quests, loot, followUps, tags, createdAt, updatedAt}]`
 - `bodySex: m|f`, `bodySize: s|m|l`
