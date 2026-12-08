@@ -67,5 +67,6 @@ David's brief (2026-12-08, from feedback he collected and trimmed): improve usab
 ## Status
 
 - [x] Phase 1 (branch `ui-phase-1`): 1 tracker, 2 HP, 3 coins, 4 tabs, validation (390px and 360px phones, 1280px desktop, all eight themes, local sync, console), PR. Reported to David; waiting for his OK to merge and to start Phase 2.
-- [ ] Phase 2 (branch `ui-phase-2`): 5 consumables, 6 cast feedback, 7 favourites, validation, PR, report. David approved Phase 1 and said to start Phase 2 (2026-12-08).
+- [x] Phase 1 merged (PR #11) and live, with David's OK (2026-12-08).
+- [x] Phase 2 (branch `ui-phase-2`): 5 consumables, 6 cast feedback, 7 favourites, validation (390px phone, 1280px desktop, themes, local sync, console), PR. Reported to David; waiting for his OK to merge and to start Phase 3.
 - [ ] Phase 3: waiting for David's go-ahead after the Phase 2 report
