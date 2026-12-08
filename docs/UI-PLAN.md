@@ -84,4 +84,5 @@ David's brief (2026-12-08, from feedback he collected and trimmed): improve usab
 - [x] Phase 1 merged (PR #11) and live, with David's OK (2026-12-08).
 - [x] Phase 2 (branch `ui-phase-2`): 5 consumables, 6 cast feedback, 7 favourites, validation (390px phone, 1280px desktop, themes, local sync, console), PR. Reported to David; waiting for his OK to merge and to start Phase 3.
 - [x] Phase 2 merged (PR #12) and live, with David's OK (2026-12-08).
-- [x] Phase 3 (branch `ui-phase-3`): 8 overview, 9 text levels, 10 empty states, 11 density, validation (390px and 360px phones, 1280px desktop, contrast audit of every tab in all eight themes, six local characters, edit mode, combat, local sync, console), PR. Reported to David; waiting for his OK to merge. This is the last phase.
+- [x] Phase 3 (branch `ui-phase-3`): 8 overview, 9 text levels, 10 empty states, 11 density, validation (390px and 360px phones, 1280px desktop, contrast audit of every tab in all eight themes, six local characters, edit mode, combat, local sync, console), PR. Reported to David.
+- [x] Phase 3 merged (PR #13) and live, with David's OK (2026-12-08). The plan is complete.
