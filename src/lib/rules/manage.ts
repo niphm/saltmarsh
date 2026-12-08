@@ -8,10 +8,14 @@ import { fail, ok, type Result } from './result';
 
 /** The themes, in the order the swatches show. Each has a CSS file in src/styles/themes/. */
 export const SKINS: { id: SkinId; name: string }[] = [
-  { id: 'tide', name: 'Tidewater' },
-  { id: 'ember', name: 'Ember' },
-  { id: 'fey', name: 'Feywild' },
-  { id: 'vellum', name: 'Vellum' },
+  { id: 'harbor', name: 'Harbor' },
+  { id: 'midnight', name: 'Midnight' },
+  { id: 'hearth', name: 'Hearth' },
+  { id: 'storm', name: 'Storm' },
+  { id: 'forge', name: 'Forge' },
+  { id: 'corsair', name: 'Corsair' },
+  { id: 'lighthouse', name: 'Lighthouse' },
+  { id: 'sailcloth', name: 'Sailcloth' },
 ];
 
 export const skinChoices = (c: Character): { id: SkinId; name: string; on: boolean }[] =>

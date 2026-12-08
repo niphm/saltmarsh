@@ -1,0 +1,18 @@
+/* Storm: storm-giant violet, sea teal, gold. From Miku's page in the old tracker. */
+body[data-skin='storm'],
+.swatch[data-skin='storm'] {
+  --bg: #0f0a1c;
+  --panel: #1c1430;
+  --panel2: #281d42;
+  --line: #4a3a78;
+  --ink: #f8f0df;
+  --mute: #bcb1c9;
+  --accent: #35c8bd;
+  --accent-ink: #032220;
+  --pet: #e7bd62;
+  --pet-ink: #241805;
+  --good: #6fcf97;
+  --warn: #e8b84a;
+  --bad: #ec7f7a;
+  color-scheme: dark;
+}

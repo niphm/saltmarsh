@@ -11,7 +11,7 @@ export type CoinKey = 'a' | 'b' | 'r';
 
 export type ResetOn = 'short' | 'long' | 'none';
 
-export type SkinId = 'tide' | 'ember' | 'fey' | 'vellum';
+export type SkinId = 'harbor' | 'midnight' | 'hearth' | 'storm' | 'forge' | 'corsair' | 'lighthouse' | 'sailcloth';
 
 export type AbilityKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 

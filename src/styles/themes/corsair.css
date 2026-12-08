@@ -1,0 +1,18 @@
+/* Corsair: burgundy, gold, bone. */
+body[data-skin='corsair'],
+.swatch[data-skin='corsair'] {
+  --bg: #1a0c12;
+  --panel: #2a131d;
+  --panel2: #381a27;
+  --line: #5e2c40;
+  --ink: #f6e9e2;
+  --mute: #c4a8ad;
+  --accent: #f0b54a;
+  --accent-ink: #261802;
+  --pet: #d9c9ac;
+  --pet-ink: #221a0e;
+  --good: #6fcf97;
+  --warn: #f2c14e;
+  --bad: #ff8a80;
+  color-scheme: dark;
+}

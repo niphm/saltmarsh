@@ -1,0 +1,19 @@
+/* Harbor: hull navy, sea teal, brass. From Azrael's page in the old tracker. The default theme. */
+:root,
+body[data-skin='harbor'],
+.swatch[data-skin='harbor'] {
+  --bg: #071723;
+  --panel: #102936;
+  --panel2: #173544;
+  --line: #315969;
+  --ink: #f1ebdd;
+  --mute: #a9bdc0;
+  --accent: #69bcc0;
+  --accent-ink: #04191b;
+  --pet: #c6a15b;
+  --pet-ink: #1f1606;
+  --good: #6fcf97;
+  --warn: #e8b84a;
+  --bad: #e5867b;
+  color-scheme: dark;
+}

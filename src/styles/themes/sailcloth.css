@@ -1,0 +1,18 @@
+/* Sailcloth: sun-bleached canvas, navy, deep sea blue, rust. The light theme, for reading in daylight. */
+body[data-skin='sailcloth'],
+.swatch[data-skin='sailcloth'] {
+  --bg: #ece6d8;
+  --panel: #faf7f0;
+  --panel2: #e2dac8;
+  --line: #bfb39b;
+  --ink: #1c2733;
+  --mute: #4f5a64;
+  --accent: #1d5a8a;
+  --accent-ink: #f4f9fd;
+  --pet: #8a4b14;
+  --pet-ink: #fff6ea;
+  --good: #2e7d4f;
+  --warn: #876000;
+  --bad: #b3261e;
+  color-scheme: light;
+}

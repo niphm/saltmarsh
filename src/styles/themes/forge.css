@@ -1,0 +1,18 @@
+/* Forge: forged iron, ember copper, steel. From Kenpachi's page in the old tracker. */
+body[data-skin='forge'],
+.swatch[data-skin='forge'] {
+  --bg: #111415;
+  --panel: #202728;
+  --panel2: #2b3334;
+  --line: #503b33;
+  --ink: #eee7d8;
+  --mute: #a7afb0;
+  --accent: #d27a4d;
+  --accent-ink: #1d0b03;
+  --pet: #aeb9bd;
+  --pet-ink: #121617;
+  --good: #6fcf97;
+  --warn: #e8b84a;
+  --bad: #ec6f62;
+  color-scheme: dark;
+}

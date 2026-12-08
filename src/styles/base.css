@@ -1,8 +1,12 @@
 /* Shared tokens and controls, ported from the prototype. Component layout lives in the components. */
-@import './themes/tide.css';
-@import './themes/ember.css';
-@import './themes/fey.css';
-@import './themes/vellum.css';
+@import './themes/harbor.css';
+@import './themes/midnight.css';
+@import './themes/hearth.css';
+@import './themes/storm.css';
+@import './themes/forge.css';
+@import './themes/corsair.css';
+@import './themes/lighthouse.css';
+@import './themes/sailcloth.css';
 
 :root {
   --disp: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;

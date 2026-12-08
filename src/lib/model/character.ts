@@ -18,7 +18,14 @@ import type {
 
 export const ABILITY_KEYS: AbilityKey[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const COSTS: Cost[] = ['action', 'bonus', 'reaction', 'free', 'long'];
-const SKINS: SkinId[] = ['tide', 'ember', 'fey', 'vellum'];
+const SKINS: SkinId[] = ['harbor', 'midnight', 'hearth', 'storm', 'forge', 'corsair', 'lighthouse', 'sailcloth'];
+/** Themes that were replaced, and the closest theme now. index.html has the same list for its first paint. */
+const RETIRED_SKINS = new Map<string, SkinId>([
+  ['tide', 'harbor'],
+  ['ember', 'forge'],
+  ['fey', 'storm'],
+  ['vellum', 'sailcloth'],
+]);
 const RESETS: ResetOn[] = ['short', 'long', 'none'];
 const SPOTS: BodySpot[] = ['head', 'neck', 'back', 'body', 'hands', 'waist', 'main', 'off', 'ring1', 'ring2', 'feet', 'other', ''];
 
@@ -36,7 +43,7 @@ export function blankCharacter(): Character {
     className: '',
     level: 1,
     background: '',
-    skin: 'tide',
+    skin: 'harbor',
     portrait: '',
     example: false,
     hp: { cur: 10, max: 10, temp: 0 },
@@ -210,7 +217,7 @@ export function normalize(raw: unknown): Character {
     className: str(d.className),
     level: Math.min(20, int(d.level, 1, 1)),
     background: str(d.background),
-    skin: oneOf(d.skin, SKINS, 'tide'),
+    skin: oneOf(RETIRED_SKINS.get(str(d.skin)) ?? d.skin, SKINS, 'harbor'),
     portrait: str(d.portrait),
     example: bool(d.example),
     hp: { max: hpMax, cur: Math.min(hpMax, int(hp.cur, hpMax, 0)), temp: int(hp.temp, 0, 0) },

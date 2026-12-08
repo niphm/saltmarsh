@@ -1,0 +1,18 @@
+/* Hearth: hearth green, wild-magic violet, gold. From Hestia's page in the old tracker. */
+body[data-skin='hearth'],
+.swatch[data-skin='hearth'] {
+  --bg: #10170f;
+  --panel: #1a2719;
+  --panel2: #243522;
+  --line: #3e5a36;
+  --ink: #f1eadc;
+  --mute: #b9b9ab;
+  --accent: #c69be0;
+  --accent-ink: #26103a;
+  --pet: #d0ad70;
+  --pet-ink: #241a08;
+  --good: #6fcf97;
+  --warn: #e8b84a;
+  --bad: #e8857e;
+  color-scheme: dark;
+}

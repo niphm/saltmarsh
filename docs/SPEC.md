@@ -157,7 +157,7 @@ Every change shows a confirmation message with **Undo**, which restores the char
 
 ## 4. Visual design
 
-- Four themes, chosen per character: Tidewater (dark teal, brass), Ember (charcoal, orange), Feywild (plum, mint), Vellum (light parchment, oxblood). Each defines an accent and a second "companion" color. Token values are at the top of `prototype/index.html`.
+- Eight themes, chosen per character. Five come from the players' pages in David's earlier character tracker: Harbor (Azrael: hull navy, sea teal, brass; the default), Midnight (Tidewick: midnight navy, sky blue, gold), Hearth (Hestia: hearth green, violet, gold), Storm (Miku: violet, sea teal, gold) and Forge (Kenpachi: iron, ember copper, steel). Three more: Corsair (burgundy, gold), Lighthouse (slate, signal yellow) and Sailcloth (the light theme: canvas, navy, sea blue). Each defines an accent and a second "companion" color, and every text color meets WCAG AA contrast (`src/styles/themes.test.ts` checks). They replaced the prototype's four (Tidewater, Ember, Feywild, Vellum); a saved character on one of those gets the closest new theme (Harbor, Forge, Storm, Sailcloth).
 - Type: Source Serif 4 for the character name, big numbers, coin letters, round counter and dialog titles. Alegreya Sans for all body text, buttons and labels. David rejected a blackletter display face and a geometric sans. The fonts are served with the app (Fontsource packages), not from Google.
 - Coins are the signature element: round, filled with the accent, a short flip animation when spent. Respect `prefers-reduced-motion`.
 - Rows are compact: name and details on the left, buttons on the right, description expands on tap.

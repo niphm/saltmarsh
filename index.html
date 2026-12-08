@@ -4,17 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="A D&amp;D character tracker for use at the table: action, bonus action, reaction and movement each round, casting from the spellbook, resources and companions." />
-    <meta name="theme-color" content="#0d1f24" />
+    <meta name="theme-color" content="#071723" />
     <title>Oar Else Crew</title>
   </head>
-  <body data-skin="tide">
+  <body data-skin="harbor">
     <script>
       // Show the last character's theme (and browser bar colour) straight away, before the app loads.
       try {
         var list = JSON.parse(localStorage.getItem('turnwise.v2.characters') || '[]');
         var id = localStorage.getItem('turnwise.v2.current');
         var c = list.filter(function (x) { return x && x.id === id; })[0] || list[0];
-        if (c && ['tide', 'ember', 'fey', 'vellum'].indexOf(c.skin) >= 0) document.body.setAttribute('data-skin', c.skin);
+        // Same lists as src/lib/model/character.ts: the themes, and replaced themes with the closest theme now.
+        var skins = ['harbor', 'midnight', 'hearth', 'storm', 'forge', 'corsair', 'lighthouse', 'sailcloth'];
+        var retired = { tide: 'harbor', ember: 'forge', fey: 'storm', vellum: 'sailcloth' };
+        var skin = c && (Object.prototype.hasOwnProperty.call(retired, c.skin) ? retired[c.skin] : c.skin);
+        if (skins.indexOf(skin) >= 0) document.body.setAttribute('data-skin', skin);
         var bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
         if (bg) document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
       } catch (e) {}

@@ -1,0 +1,18 @@
+/* Lighthouse: slate, signal yellow, sky. */
+body[data-skin='lighthouse'],
+.swatch[data-skin='lighthouse'] {
+  --bg: #14181c;
+  --panel: #1f252b;
+  --panel2: #2a3239;
+  --line: #46525c;
+  --ink: #f2f4f5;
+  --mute: #a9b3bb;
+  --accent: #ffd23f;
+  --accent-ink: #231b00;
+  --pet: #8fd3e8;
+  --pet-ink: #05222b;
+  --good: #6fcf97;
+  --warn: #f0a848;
+  --bad: #f2776b;
+  color-scheme: dark;
+}
