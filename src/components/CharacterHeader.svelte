@@ -211,8 +211,8 @@
     cursor: pointer;
   }
 
-  /* Phone: a picture on the left filling the height of the name and stats, the stats in two rows of
-     three beside it; with no picture, a small avatar beside the name and the stats full width. The hit
+  /* Phone: a picture on the left filling the height of the name and stats, the stats in two rows
+     beside it; with no picture, a small avatar beside the name and the stats full width. The hit
      point bar runs full width with its controls on one row beneath. */
   @media (max-width: 640px) {
     .hero {
@@ -288,6 +288,18 @@
       flex-direction: row;
       align-items: baseline;
       gap: 5px;
+    }
+    /* Without spellcasting there's one group of four: two rows of two beside a picture, or one row of
+       four full width, each number above its label. */
+    .grp:only-child {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .noport .grp:only-child {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .noport .grp:only-child .stat {
+      flex-direction: column;
+      gap: 0;
     }
     .hp,
     .chips {

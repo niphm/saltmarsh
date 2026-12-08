@@ -12,7 +12,7 @@ export interface StatView {
   full: string;
 }
 
-/** Related stats shown together: combat, then proficiency and spellcasting. */
+/** Related stats shown together: combat, then proficiency and spellcasting (one group of four for a non-caster). */
 export interface StatGroup {
   /** For screen readers: "Combat", "Proficiency and spellcasting". */
   label: string;
@@ -31,19 +31,23 @@ export function headerView(c: Character): HeaderView {
     { value: signed(abilityMod(c.abilities.dex) + c.initBonus), label: 'Initiative', full: 'Initiative' },
     { value: String(c.speed), label: 'Speed', full: 'Speed in feet' },
   ];
-  const skill: StatView[] = [{ value: signed(c.prof), label: 'Prof.', full: 'Proficiency bonus' }];
+  const prof: StatView = { value: signed(c.prof), label: 'Prof.', full: 'Proficiency bonus' };
   const st = spellStats(c);
-  if (st) {
-    skill.push(
-      { value: String(st.dc), label: 'Spell DC', full: 'Spell save DC' },
-      { value: signed(st.attack), label: 'Spell atk', full: 'Spell attack bonus' },
-    );
-  }
+  const subtitle = [c.species, c.className, `level ${c.level}`, c.background].filter(Boolean).join(' · ');
+  // Without spellcasting, proficiency joins the combat stats rather than sitting alone.
+  if (!st) return { subtitle, groups: [{ label: 'Combat and proficiency', stats: [...combat, prof] }] };
   return {
-    subtitle: [c.species, c.className, `level ${c.level}`, c.background].filter(Boolean).join(' · '),
+    subtitle,
     groups: [
       { label: 'Combat', stats: combat },
-      { label: st ? 'Proficiency and spellcasting' : 'Proficiency', stats: skill },
+      {
+        label: 'Proficiency and spellcasting',
+        stats: [
+          prof,
+          { value: String(st.dc), label: 'Spell DC', full: 'Spell save DC' },
+          { value: signed(st.attack), label: 'Spell atk', full: 'Spell attack bonus' },
+        ],
+      },
     ],
   };
 }

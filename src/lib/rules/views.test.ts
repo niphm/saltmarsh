@@ -13,17 +13,16 @@ describe('character header', () => {
     ]);
   });
 
-  it('adds the initiative bonus, skips blank parts and drops spell stats without a casting ability', () => {
+  it('adds the initiative bonus, skips blank parts, and without a casting ability puts proficiency with the combat stats', () => {
     const c = tidewick();
     c.initBonus = -3;
     c.background = '';
     c.spellAbility = '';
     const v = headerView(c);
     expect(v.subtitle).toBe('Human · Divine Soul Sorcerer · level 4');
-    const [combat, skill] = v.groups;
-    expect(combat?.stats.find((s) => s.label === 'Initiative')?.value).toBe('−1');
-    expect(skill?.label).toBe('Proficiency');
-    expect(skill?.stats.map((s) => s.label)).toEqual(['Prof.']);
+    expect(v.groups.map((g) => g.label)).toEqual(['Combat and proficiency']);
+    expect(v.groups[0]?.stats.find((s) => s.label === 'Initiative')?.value).toBe('−1');
+    expect(v.groups[0]?.stats.map((s) => s.label)).toEqual(['Armor', 'Initiative', 'Speed', 'Prof.']);
   });
 
   it('signs numbers with a typographic minus', () => {
