@@ -133,6 +133,7 @@ const normAbility = (x: Obj): Ability => ({
   attack: bool(x.attack),
   grants: oneOf(x.grants, ['a', 'b', 'r', ''] as const, ''),
   desc: str(x.desc),
+  fav: bool(x.fav),
 });
 
 const normSpell = (s: Obj): Spell => ({
@@ -147,6 +148,7 @@ const normSpell = (s: Obj): Spell => ({
   ritual: bool(s.ritual),
   prepared: bool(s.prepared, true),
   desc: str(s.desc),
+  fav: bool(s.fav),
 });
 
 const normItem = (x: Obj): Item => ({
@@ -157,6 +159,8 @@ const normItem = (x: Obj): Item => ({
   cost: oneOf(x.cost, COSTS, 'action'),
   slot: oneOf(x.slot, SPOTS, ''),
   desc: str(x.desc),
+  fav: bool(x.fav),
+  quick: bool(x.quick, true),
 });
 
 const normEffect = (e: Obj): Effect => ({

@@ -85,6 +85,15 @@ describe('castDialog', () => {
       { level: 2, label: 'Use a 2nd level slot (upcast) · 3 left', available: true },
     ]);
     expect(v.defaultCost).toBe('action');
+    expect(v.empty).toBe('');
+  });
+
+  it('says why when every slot that could pay for it is used', () => {
+    const c = fighting();
+    c.slotsUsed = [4, 3, 0, 0, 0, 0, 0, 0, 0];
+    expect(castDialog(c, spell(c, 'Magic Missile')).empty).toBe(
+      'No spell slots of 1st level or higher left. A long rest brings them back.',
+    );
   });
 
   it('offers a ritual when the spell allows it', () => {
@@ -165,7 +174,7 @@ describe('castSpell', () => {
   it('spends the slot and the coin, and logs it', () => {
     const c = fighting();
     const r = castSpell(c, spell(c, 'Magic Missile').id, 1, 'action');
-    expect(r).toEqual({ ok: true, message: 'Cast Magic Missile, 1st level slot.' });
+    expect(r).toEqual({ ok: true, message: 'Cast Magic Missile with a 1st level slot (2 left). Action spent.' });
     expect(c.slotsUsed[0]).toBe(2);
     expect(c.turn.a).toBe(true);
     expect(c.turn.slotSpell).toBe('Magic Missile');
@@ -174,14 +183,20 @@ describe('castSpell', () => {
 
   it('upcasts with a higher slot', () => {
     const c = fighting();
-    castSpell(c, spell(c, 'Magic Missile').id, 2, 'action');
+    expect(castSpell(c, spell(c, 'Magic Missile').id, 2, 'action')).toEqual({
+      ok: true,
+      message: 'Cast Magic Missile with a 2nd level slot (upcast, 2 left). Action spent.',
+    });
     expect(c.slotsUsed).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it('replaces concentration and its effect', () => {
     const c = fighting();
     const r = castSpell(c, spell(c, 'Hold Person').id, 2, 'action');
-    expect(r).toEqual({ ok: true, message: 'Cast Hold Person, 2nd level slot. Dropped Bless.' });
+    expect(r).toEqual({
+      ok: true,
+      message: 'Cast Hold Person with a 2nd level slot (2 left). Action spent. Concentrating on Hold Person; Bless ended.',
+    });
     expect(c.concentration).toBe('Hold Person');
     expect(c.effects.map((e) => [e.name, e.conc, e.rounds])).toEqual([['Hold Person', true, 10]]);
   });
@@ -209,7 +224,7 @@ describe('castSpell', () => {
     c.effects = [];
     const s = spell(c, 'Cure Wounds');
     s.ritual = true;
-    expect(castSpell(c, s.id, 'ritual', 'action')).toEqual({ ok: true, message: 'Cast Cure Wounds, ritual.' });
+    expect(castSpell(c, s.id, 'ritual', 'action')).toEqual({ ok: true, message: 'Cast Cure Wounds as a ritual (no slot).' });
     expect(c.slotsUsed[0]).toBe(1);
     expect(c.turn.a).toBe(false);
     expect(c.turn.slotSpell).toBe('');
@@ -218,7 +233,10 @@ describe('castSpell', () => {
   it('ends concentration when casting something that takes longer than one action', () => {
     const c = fighting();
     const r = castSpell(c, spell(c, 'Cure Wounds').id, 1, 'long');
-    expect(r).toEqual({ ok: true, message: 'Cast Cure Wounds, 1st level slot. Dropped Bless.' });
+    expect(r).toEqual({
+      ok: true,
+      message: 'Cast Cure Wounds with a 1st level slot (2 left). Bless ended: casting this needs your concentration.',
+    });
     expect(c.concentration).toBe('');
     expect(c.effects).toEqual([]);
   });
@@ -239,11 +257,25 @@ describe('castSpell', () => {
   it('refuses with no slot left, an unprepared spell, or a spent coin', () => {
     const c = fighting();
     c.slotsUsed[1] = 3;
-    expect(castSpell(c, spell(c, 'Misty Step').id, 2, 'bonus')).toEqual({ ok: false, error: 'No 2nd level slots left.' });
+    expect(castSpell(c, spell(c, 'Misty Step').id, 2, 'bonus')).toEqual({ ok: false, error: "Can't cast Misty Step: no 2nd level slots left." });
     spell(c, 'Fire Bolt').prepared = false;
     expect(castSpell(c, spell(c, 'Fire Bolt').id, 0, 'action').ok).toBe(false);
     spendCoin(c, PC, 'action');
-    expect(castSpell(c, spell(c, 'Magic Missile').id, 1, 'action').ok).toBe(false);
+    expect(castSpell(c, spell(c, 'Magic Missile').id, 1, 'action')).toEqual({
+      ok: false,
+      error: "Can't cast Magic Missile. Tidewick's action is already spent this round. Tap its coin to free it.",
+    });
+  });
+
+  it('says nothing about coins out of combat, and names a cantrip plainly', () => {
+    const c = tidewick();
+    expect(castSpell(c, spell(c, 'Fire Bolt').id, 0, 'action')).toEqual({ ok: true, message: 'Cast Fire Bolt.' });
+  });
+
+  it('says which coin a changed casting time spent', () => {
+    const c = fighting();
+    expect(castSpell(c, spell(c, 'Magic Missile').id, 1, 'bonus')).toMatchObject({ message: 'Cast Magic Missile with a 1st level slot (2 left). Bonus action spent.' });
+    expect(castSpell(c, spell(c, 'Shield').id, 1, 'reaction')).toMatchObject({ message: 'Cast Shield with a 1st level slot (1 left). Reaction spent.' });
   });
 });
 

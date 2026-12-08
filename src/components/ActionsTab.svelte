@@ -1,10 +1,35 @@
 <script lang="ts">
   import { app } from '../lib/state/app.svelte';
-  import { abilityGroups } from '../lib/rules';
-  import Row from './Row.svelte';
+  import { abilityGroups, favoritesView, quickItems } from '../lib/rules';
+  import AbilityLine from './AbilityLine.svelte';
+  import ItemLine from './ItemLine.svelte';
+  import SpellLine from './SpellLine.svelte';
 
   const groups = $derived(abilityGroups(app.current));
+  const fav = $derived(favoritesView(app.current));
+  const quick = $derived(quickItems(app.current));
 </script>
+
+<!-- Shortcuts first: what the player starred, then their consumables. Both use the same records as their own tabs. -->
+{#if !fav.empty}
+  <div class="sec">
+    <h2>Favorites</h2>
+    <div class="rows">
+      {#each fav.abilities as x (x.id)}<AbilityLine {x} />{/each}
+      {#each fav.spells as s (s.id)}<SpellLine {s} showLevel />{/each}
+      {#each fav.items as x (x.id)}<ItemLine {x} quick />{/each}
+    </div>
+  </div>
+{/if}
+
+{#if quick.length}
+  <div class="sec">
+    <h2>Consumables</h2>
+    <div class="rows">
+      {#each quick as x (x.id)}<ItemLine {x} quick />{/each}
+    </div>
+  </div>
+{/if}
 
 {#each groups as g (g.cost)}
   <div class="sec">
@@ -16,21 +41,7 @@
     </h2>
     <div class="rows">
       {#each g.rows as x (x.id)}
-        <Row desc={x.desc}>
-          {#snippet summary()}
-            <b>{x.name}</b>
-            {#if x.detail}<span class="meta">{x.detail}</span>{/if}
-            {#if x.resource}<span class="tag c">{x.resource}</span>{/if}
-          {/snippet}
-          {#snippet actions()}
-            <button class="btn pri sm hit" type="button" aria-label="Use {x.name}" onclick={() => app.useAbility(x.id)}>Use</button>
-            {#if app.edit}
-              <button class="btn sm ghost hit" type="button" aria-label="Edit {x.name}" onclick={() => app.openEdit({ kind: 'ability', id: x.id })}
-                >Edit</button
-              >
-            {/if}
-          {/snippet}
-        </Row>
+        <AbilityLine {x} />
       {:else}
         <div class="empty">Nothing here yet.</div>
       {/each}

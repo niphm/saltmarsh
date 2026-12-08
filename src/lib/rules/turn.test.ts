@@ -105,6 +105,7 @@ const surge = (c: ReturnType<typeof fighting>) => {
     attack: false,
     grants: 'a',
     desc: '',
+    fav: false,
   });
   return () => useAbility(c, ability(c, 'Action Surge').id);
 };
@@ -122,6 +123,7 @@ describe('granting actions back', () => {
       attack: false,
       grants: 'a',
       desc: '',
+      fav: false,
     });
     useUniversal(c, PC, 'Dodge');
     expect(c.turn.a).toBe(true);

@@ -246,12 +246,13 @@ export function editForm(c: Character, t: EditTarget): EditForm | null {
           num('qty', 'Quantity', 'qty'),
           { key: 'consumable', label: 'Consumable (gets a Use button)', type: 'check', wide: true },
           { key: 'cost', label: 'Using it takes', type: 'select', options: COST_OPTIONS },
+          { key: 'quick', label: 'Consumable: show it on the Actions tab', type: 'check', wide: true },
           { key: 'slot', label: 'Worn or held on', type: 'select', options: ITEM_SPOT_OPTIONS },
           DESC,
         ],
         values: x
-          ? { name: x.name, qty: x.qty, consumable: x.consumable, cost: x.cost, slot: x.slot, desc: x.desc }
-          : { name: '', qty: 1, consumable, cost: consumable ? 'bonus' : 'action', slot: '', desc: '' },
+          ? { name: x.name, qty: x.qty, consumable: x.consumable, cost: x.cost, quick: x.quick, slot: x.slot, desc: x.desc }
+          : { name: '', qty: 1, consumable, cost: consumable ? 'bonus' : 'action', quick: true, slot: '', desc: '' },
       };
     }
 
@@ -380,7 +381,7 @@ export function saveEdit(c: Character, t: EditTarget, v: FormValues): Result {
         desc: text(v.desc),
       };
       if (x) Object.assign(x, fields);
-      else c.actions.push({ id: newId(), ...fields });
+      else c.actions.push({ id: newId(), fav: false, ...fields });
       return ok(`${t.id ? 'Saved' : 'Added'} ${name}.`);
     }
 
@@ -402,7 +403,7 @@ export function saveEdit(c: Character, t: EditTarget, v: FormValues): Result {
         desc: text(v.desc),
       };
       if (s) Object.assign(s, fields);
-      else c.spells.push({ id: newId(), ...fields });
+      else c.spells.push({ id: newId(), fav: false, ...fields });
       return ok(`${t.id ? 'Saved' : 'Added'} ${name}.`);
     }
 
@@ -414,9 +415,16 @@ export function saveEdit(c: Character, t: EditTarget, v: FormValues): Result {
       const consumable = flag(v.consumable);
       // Consumables are used, not worn.
       const slot = consumable ? '' : oneOf(v.slot, ITEM_SPOTS, '');
-      const fields = { name, qty: read(v.qty, 1, 'qty'), consumable, cost: oneOf(v.cost, COSTS, 'action'), desc: text(v.desc) };
+      const fields = {
+        name,
+        qty: read(v.qty, 1, 'qty'),
+        consumable,
+        cost: oneOf(v.cost, COSTS, 'action'),
+        quick: flag(v.quick),
+        desc: text(v.desc),
+      };
       if (x) Object.assign(x, fields);
-      else c.items.push((x = { id: newId(), slot: '', ...fields }));
+      else c.items.push((x = { id: newId(), slot: '', fav: false, ...fields }));
       let moved = '';
       if (slot && slot !== x.slot) {
         const old = wear(c, x, slot);

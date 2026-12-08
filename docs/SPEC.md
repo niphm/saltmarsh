@@ -108,6 +108,8 @@ Casting:
 - From a coin menu, a leveled spell casts immediately when exactly one slot level can pay for it and it is not a ritual.
 - Otherwise a dialog offers one button per usable slot level (upcasting marked), a ritual button if the spell allows it, and a folded "Change casting time" override (used for Quickened Spell).
 - Casting spends the slot and the matching coin and logs it.
+- The message after casting says what happened: the slot level used and how many of that level are left (marked upcast when higher than the spell's level), or "as a ritual (no slot)"; which coin was spent (in combat, for costs that use one); and "Concentrating on X", naming any spell it replaced. When nothing can pay for a spell, the message or the cast dialog says what's missing.
+- A quick second tap on the same Cast or Use button (within 0.8 seconds) is ignored, so a double tap doesn't cast or use twice.
 
 Lasting effects:
 - Any spell whose duration is not instantaneous is added to the combat card's Active row. Concentration spells are marked.
@@ -129,7 +131,11 @@ End concentration automatically, and say so:
 On taking damage while concentrating, show the save DC (10 or half the damage, whichever is higher). The app does not roll or resolve the save.
 
 ### 3.8 Actions tab
-Abilities grouped by cost: Actions, Bonus actions, Reactions, No action needed, Longer than a turn. Each has a name, a roll/effect line, an optional linked resource with a cost per use, an attack flag, an optional "gives back" setting and a description. Use spends the coin and the resource. Universal actions sit under Actions as buttons.
+Abilities grouped by cost: Actions, Bonus actions, Reactions, No action needed, Longer than a turn. Each has a name, a roll/effect line, an optional linked resource with a cost per use, an attack flag, an optional "gives back" setting and a description. Use spends the coin and the resource, and the message says what's left of the resource (free casts, sorcery points) and which coin was spent. Universal actions sit under Actions as buttons.
+
+Above the groups, two shortcut sections, each shown only when it has something in it:
+- **Favorites.** Abilities, spells and items the player starred, each with its usual button (Use, Cast, Equip). Every ability, spell and item row has a star (Actions, Spellbook, Inventory). The star is a flag on the record, so it syncs with the character and nothing is copied.
+- **Consumables.** Every consumable, with what using it takes, how many are left and Use (disabled at none left). Using one here is the same as on the Inventory tab. A consumable's edit form can hide it from this list; a starred one shows under Favorites instead.
 
 ### 3.9 Inventory
 - **Coin purse.** Amount, coin type (gold, silver, copper), Add or Spend. The purse always normalizes: 10 copper = 1 silver, 10 silver = 1 gold. Adding 36 copper gives 3 silver 6 copper. Spending 7 copper from 1 gp 2 sp 5 cp leaves 1 gp 1 sp 8 cp. Overspending is refused with a message. No platinum or electrum.
@@ -179,9 +185,9 @@ Character:
 - `abil {str, dex, con, int, wis, cha}`, `saves [ability]`, `skills [name]`, `expertise [name]` (a subset of skills), `spellAbil`
 - `slots [9]`, `slotsUsed [9]`
 - `resources [{id, name, max, used, reset: short|long|none, desc}]`
-- `actions [{id, name, cost, detail, resId, resCost, attack, grants: a|b|r, desc}]`
-- `spells [{id, name, level, cost, range, duration, detail, conc, ritual, prepared, desc}]`
-- `items [{id, name, qty, consumable, cost, slot, desc}]`
+- `actions [{id, name, cost, detail, resId, resCost, attack, grants: a|b|r, desc, fav}]`
+- `spells [{id, name, level, cost, range, duration, detail, conc, ritual, prepared, desc, fav}]`
+- `items [{id, name, qty, consumable, cost, slot, desc, fav, quick}]` (`fav`: starred; `quick`: a consumable listed on the Actions tab, on by default)
 - `coins {gp, sp, cp}`
 - `conditions [name]`, `conc` (name of the concentration spell), `effects [{id, name, conc, rounds|null}]`
 - `features [{id, name, desc}]`, `notes`

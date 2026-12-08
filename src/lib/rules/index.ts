@@ -16,3 +16,4 @@ export * from './use';
 export * from './views';
 export * from './forms';
 export * from './manage';
+export * from './favorites';

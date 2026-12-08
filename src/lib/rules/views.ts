@@ -1,5 +1,5 @@
 /* View models for the character header and the Actions and Spellbook tabs. Components only display these. */
-import type { Character, Cost } from '../model/types';
+import type { Ability, Character, Cost, Spell } from '../model/types';
 import { COST_LABEL, anyoneCan, ordinal, signed } from './constants';
 import { abilityMod, slotsLeft, spellStats } from './spells';
 
@@ -47,6 +47,19 @@ export interface AbilityRow {
   desc: string;
   /** "Sorcery points 3/4", or '' with no linked resource. */
   resource: string;
+  fav: boolean;
+}
+
+export function abilityRow(c: Character, x: Ability): AbilityRow {
+  const r = c.resources.find((res) => res.id === x.resId);
+  return {
+    id: x.id,
+    name: x.name,
+    detail: x.detail,
+    desc: x.desc,
+    resource: r ? `${r.name} ${r.max - r.used}/${r.max}` : '',
+    fav: x.fav,
+  };
 }
 
 export interface AbilityGroup {
@@ -72,10 +85,7 @@ export function abilityGroups(c: Character): AbilityGroup[] {
     const list = c.actions.filter((x) => x.cost === cost);
     const anyone = cost === 'action' || cost === 'reaction';
     if (!list.length && !anyone) return [];
-    const rows = list.map((x) => {
-      const r = c.resources.find((res) => res.id === x.resId);
-      return { id: x.id, name: x.name, detail: x.detail, desc: x.desc, resource: r ? `${r.name} ${r.max - r.used}/${r.max}` : '' };
-    });
+    const rows = list.map((x) => abilityRow(c, x));
     return [{ cost, title: GROUP_TITLE[cost], rows, universal: anyone ? anyoneCan(cost, list) : [] }];
   });
 }
@@ -93,6 +103,25 @@ export interface SpellRow {
   detail: string;
   desc: string;
   prepared: boolean;
+  /** "Cantrip", or "1st level · 2 slots left", for lists that aren't grouped by level (Favorites). */
+  level: string;
+  fav: boolean;
+}
+
+export function spellRow(c: Character, s: Spell): SpellRow {
+  return {
+    id: s.id,
+    name: s.name,
+    costLabel: COST_LABEL[s.cost],
+    conc: s.conc,
+    ritual: s.ritual,
+    meta: [s.range, s.duration].filter(Boolean).join(' · '),
+    detail: s.detail,
+    desc: s.desc,
+    prepared: s.prepared,
+    level: s.level ? `${ordinal(s.level)} level · ${slotsLeft(c, s.level)} slot${slotsLeft(c, s.level) === 1 ? '' : 's'} left` : 'Cantrip',
+    fav: s.fav,
+  };
 }
 
 export interface SpellGroup {
@@ -117,17 +146,7 @@ export function spellbookView(c: Character): SpellbookView {
     groups.push({
       level,
       title: level ? `${ordinal(level)} level · ${slotsLeft(c, level)} of ${c.slots[level - 1] ?? 0} slots left` : 'Cantrips',
-      rows: list.map((s) => ({
-        id: s.id,
-        name: s.name,
-        costLabel: COST_LABEL[s.cost],
-        conc: s.conc,
-        ritual: s.ritual,
-        meta: [s.range, s.duration].filter(Boolean).join(' · '),
-        detail: s.detail,
-        desc: s.desc,
-        prepared: s.prepared,
-      })),
+      rows: list.map((s) => spellRow(c, s)),
     });
   }
   return { heading: st ? `Spell save DC ${st.dc} · attack ${signed(st.attack)}` : 'Spells', groups };
