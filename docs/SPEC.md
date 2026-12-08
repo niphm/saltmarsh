@@ -61,6 +61,7 @@ Always available: spending and restoring anything (hit points, slots, resources,
 - Stats in two groups: combat (Armor, Initiative, Speed), and proficiency and spellcasting (Prof., Spell DC, Spell atk). DC is 8 + proficiency + casting ability modifier. A character without a casting ability has one group of four (Armor, Initiative, Speed, Prof.): on a phone one row with no picture, or two rows of two beside a picture. On desktop the groups sit side by side with a rule between them, to the right of the name when there's room.
 - Hit point bar with the current amount larger than the maximum, one amount box and Damage, Heal, Temp buttons. Damage uses temporary hit points first. Colour by health: green above 60%, amber from 30% to 60%, red below 30%, and at 0 a red outlined bar that also says "Down" (not colour alone). Companions use the same bands. The dark themes share one green, amber and red; Sailcloth has darker versions of the same hues.
 - Conditions as removable chips, with a picker to add one.
+- Death saves, only at 0 hit points: three success dots and three failure dots (44px tap areas), marked from the player's own d20 rolls, with a line on how they work. Damage at 0 hit points adds a failure (the player marks a second for a critical hit); healing clears them; three successes shows "Stable", three failures "Dead".
 - Phone layout: a picture on the left filling the height of the name and stats, with the stats in two rows of three beside it; with no picture, the avatar beside the name and the stats full width, each label beside its number. Hit point bar full width with its controls on one row beneath.
 
 ### 3.4 Combat card (the core of the app)
@@ -98,7 +99,7 @@ Universal actions (2024): Dash, Disengage, Dodge, Help, Hide, Influence, Ready, 
 Actions, Spellbook, Inventory, Equipped, Companions, Sheet in one horizontal row. The selected tab has a tinted background and an underline. The row scrolls sideways by itself to show the selected tab (never the page), and fades at an edge when more tabs are off screen.
 
 ### 3.5 Resources strip
-Spell slots per level and class resources (sorcery points, etc.) as diamonds. Tap a filled diamond to spend one, a hollow one to restore it. Resources with more than 12 uses show a number with − and +. Each resource resets on short rest, long rest, or never.
+Spell slots per level and class resources (sorcery points, etc.) as diamonds. Tap a filled diamond to spend one, a hollow one to restore it. Resources with more than 12 uses show a number with − and +. Each resource resets on short rest, long rest, or never. A long-rest resource can also give back a set number of uses on a short rest (2024 Rage and Channel Divinity: one), and a resource can be a short-rest option that refills another (Sorcerous Restoration: 2 Sorcery Points, once per long rest). Hit dice come last ("Hit dice (d6)", one per level); tapping them only marks them, since healing from them happens in the short rest dialog.
 
 ### 3.6 Spells
 Spellbook tab: spells grouped by level, each with casting time, concentration and ritual tags, range, duration, a roll/effect line, and an expandable description. Unprepared spells are dimmed and cannot be cast. On phones the concentration tag reads "Conc." (the full word for screen readers).
@@ -163,8 +164,13 @@ Selecting a companion in the combat card, or using one of its actions, switches 
 Ability scores and modifiers, saving throws, skills (with proficiency or Expertise; in edit mode a tap steps a skill through proficient, Expertise and back), features and traits with descriptions, free-text notes, and Delete character (edit mode only).
 
 ### 3.13 Rests
-- Short rest: restores short-rest resources.
-- Long rest: restores all resources and spell slots, full hit points for the character and companions, clears temporary hit points and all effects.
+- Short rest opens a dialog:
+  - Hit dice: how many are left, and a box for the roll from the player's own die. Each die spent heals the roll plus the Constitution modifier (at least 1), and the hit points update as dice are added. A roll typed but not yet added counts when Rest is pressed.
+  - Options: short-rest refills that would do something (a use left, and something to refill), each with a checkbox, unticked.
+  - Comes back: what returns on its own.
+  - Rest applies it all as one change (one Undo).
+- The table allows 2 short rests between long rests (David's rule, `SHORT_REST_LIMIT`). A third says to take a long rest first.
+- Long rest: restores all resources and spell slots, all hit dice (2024), full hit points for the character and companions, clears temporary hit points, death saves and all effects, and counts short rests afresh.
 - Both end combat.
 
 ### 3.14 Undo
@@ -185,10 +191,10 @@ The prototype stores one JSON document per character. Field names below are the 
 
 Character:
 - `id`, `name`, `race` (species), `cls`, `level`, `background`, `skin` (theme), `portrait`
-- `hp {cur, max, temp}`, `ac`, `speed`, `initBonus`, `prof`, `attacks`
+- `hp {cur, max, temp}`, `hitDice {die, used}` (one per level), `deathSaves {success, fail}`, `shortRests` (since the last long rest), `ac`, `speed`, `initBonus`, `prof`, `attacks`
 - `abil {str, dex, con, int, wis, cha}`, `saves [ability]`, `skills [name]`, `expertise [name]` (a subset of skills), `spellAbil`
 - `slots [9]`, `slotsUsed [9]`
-- `resources [{id, name, max, used, reset: short|long|none, desc}]`
+- `resources [{id, name, max, used, reset: short|long|none, shortRegain, refillId, refillAmount, desc}]`
 - `actions [{id, name, cost, detail, resId, resCost, attack, grants: a|b|r, desc, fav}]`
 - `spells [{id, name, level, cost, range, duration, detail, conc, ritual, prepared, desc, fav}]`
 - `items [{id, name, qty, consumable, cost, slot, desc, fav, quick}]` (`fav`: starred; `quick`: a consumable listed on the Actions tab, on by default)
@@ -218,7 +224,7 @@ Whether combat state (`turn`, `round`, `roundLog`) belongs in the same document 
 Carry these forward as known gaps, not as requirements, unless David asks:
 - No dice roller. Nothing is rolled or resolved automatically.
 - No rules database. Spells, abilities and items are typed in by hand. Level-up is manual.
-- No death saves, hit dice, exhaustion levels, inspiration or initiative order.
+- No exhaustion levels, inspiration or initiative order. (Hit dice and death saves were added with the wish list's Phase A; see docs/WISHLIST-PLAN.md.)
 - Two-Weapon Fighting, weapon masteries and similar are not enforced.
 - Reaction spells are not checked against the one-slot-per-turn rule.
 - Lasting effects are tracked for spells only, and only for the character, not companions.
