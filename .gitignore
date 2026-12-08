@@ -15,3 +15,5 @@ Thumbs.db
 .claude/settings.local.json
 # Players' characters, made from their sheets. The repo is public, so they stay out of git.
 characters/
+# Dry-run screenshots from scripts/record-tour.mjs --frames
+.tour-frames/

@@ -1,0 +1,16 @@
+[
+  { "id": "hello", "text": "Your character, on your phone. Armor class, speed and spell numbers sit at the top." },
+  { "id": "hp", "text": "Type an amount, then tap Damage or Heal." },
+  { "id": "combat", "text": "Start combat when a fight starts. A, B and R are your action, bonus action and reaction." },
+  { "id": "menu", "text": "Tap one to see everything you can do with it." },
+  { "id": "cast", "text": "Casting a spell spends the slot for you." },
+  { "id": "undo", "text": "Made a slip? Every change has Undo." },
+  { "id": "round", "text": "Next round gives your action, bonus action and reaction back." },
+  { "id": "pips", "text": "Tap a diamond to spend a slot or a use. Tap again to get it back." },
+  { "id": "spells", "text": "The Spellbook lists your spells and what they do." },
+  { "id": "items", "text": "Inventory holds your things. Group is the party's shared stash and purse." },
+  { "id": "rest", "text": "Short rest: spend hit dice using your own rolls. Long rest brings everything back." },
+  { "id": "journal", "text": "The Journal keeps notes for each session." },
+  { "id": "sheet", "text": "The Sheet has scores, skills and features, and Level up when you reach a new level." },
+  { "id": "edit", "text": "Edit adds your own spells, items and actions. Everything saves as you go." }
+]
