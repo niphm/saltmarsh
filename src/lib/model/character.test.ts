@@ -18,6 +18,11 @@ describe('normalize', () => {
     expect(c.turn).toEqual({ a: false, b: false, r: false, moved: 0, dash: 0, extra: 0, atk: 0, slotSpell: '' });
   });
 
+  it('moves a character off a replaced theme to the closest theme now', () => {
+    const skins = ['tide', 'ember', 'fey', 'vellum', 'storm', 'neon', 'constructor'].map((skin) => normalize({ skin }).skin);
+    expect(skins).toEqual(['harbor', 'forge', 'storm', 'sailcloth', 'storm', 'harbor', 'harbor']);
+  });
+
   it('keeps level 1 to 20, proficiency bonus not negative, and Expertise only on proficient skills', () => {
     const c = normalize({ level: 99, prof: -3, skills: ['Arcana'], expertise: ['Arcana', 'Stealth'] });
     expect([c.level, c.prof]).toEqual([20, 0]);

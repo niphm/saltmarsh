@@ -1,0 +1,18 @@
+/* Midnight: midnight navy, sky blue, cream, gold. From Tidewick's page in the old tracker. */
+body[data-skin='midnight'],
+.swatch[data-skin='midnight'] {
+  --bg: #030c17;
+  --panel: #0a2131;
+  --panel2: #123149;
+  --line: #2a5f80;
+  --ink: #f7eddc;
+  --mute: #c8bbac;
+  --accent: #69c9ff;
+  --accent-ink: #021a2b;
+  --pet: #d8b66a;
+  --pet-ink: #1f1503;
+  --good: #6fcf97;
+  --warn: #e8b84a;
+  --bad: #ec7a70;
+  color-scheme: dark;
+}

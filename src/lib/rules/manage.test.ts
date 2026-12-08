@@ -18,16 +18,20 @@ import {
 } from './manage';
 
 describe('themes', () => {
-  it('lists the four themes with the current one on', () => {
+  it('lists the eight themes with the current one on', () => {
     const c = tidewick();
     expect(skinChoices(c).map((s) => [s.name, s.on])).toEqual([
-      ['Tidewater', true],
-      ['Ember', false],
-      ['Feywild', false],
-      ['Vellum', false],
+      ['Harbor', true],
+      ['Midnight', false],
+      ['Hearth', false],
+      ['Storm', false],
+      ['Forge', false],
+      ['Corsair', false],
+      ['Lighthouse', false],
+      ['Sailcloth', false],
     ]);
-    expect(setSkin(c, 'vellum')).toEqual({ ok: true, message: 'Vellum theme.' });
-    expect(c.skin).toBe('vellum');
+    expect(setSkin(c, 'sailcloth')).toEqual({ ok: true, message: 'Sailcloth theme.' });
+    expect(c.skin).toBe('sailcloth');
   });
 
   it('refuses a theme that does not exist', () => {
@@ -115,9 +119,9 @@ describe('uploaded pictures', () => {
 describe('new and deleted characters', () => {
   it('makes a blank character in the current theme', () => {
     const c = tidewick();
-    c.skin = 'fey';
+    c.skin = 'storm';
     const n = newCharacter(c);
-    expect(n).toMatchObject({ name: 'New character', skin: 'fey', example: false });
+    expect(n).toMatchObject({ name: 'New character', skin: 'storm', example: false });
     expect(n.id).not.toBe(c.id);
   });
 
