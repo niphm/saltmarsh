@@ -25,17 +25,26 @@
   }
 </script>
 
-<section class="hero" aria-label={c.name}>
+<!-- With no picture the portrait becomes a small avatar beside the name, and the stats run full width. -->
+<section class="hero" class:noport={!c.portrait} aria-label={c.name}>
   <Portrait src={c.portrait} name={c.name} target={PC} kind="pc" />
   <div class="body">
-    <h1>{c.name}</h1>
-    <div class="sub">{v.subtitle}</div>
-    <div class="vit">
-      {#each v.stats as s (s.label)}
-        <div class="stat">
-          <b>{s.value}</b><span aria-hidden="true">{s.label}</span><span class="visually-hidden">{s.full}</span>
-        </div>
-      {/each}
+    <div class="top">
+      <div class="id">
+        <h1>{c.name}</h1>
+        <div class="sub">{v.subtitle}</div>
+      </div>
+      <div class="vit">
+        {#each v.groups as g (g.label)}
+          <div class="grp" role="group" aria-label={g.label}>
+            {#each g.stats as s (s.label)}
+              <div class="stat">
+                <b>{s.value}</b><span aria-hidden="true">{s.label}</span><span class="visually-hidden">{s.full}</span>
+              </div>
+            {/each}
+          </div>
+        {/each}
+      </div>
     </div>
 
     <div class="hp">
@@ -87,15 +96,36 @@
     grid-template-columns: auto 1fr;
     gap: 16px;
   }
+  /* A picture fills the height of the name, stats and hit points beside it, rather than setting it. */
   .hero :global(.port) {
-    width: 176px;
+    width: 132px;
     height: auto;
-    min-height: 235px;
+    min-height: 164px;
     align-self: stretch;
-    border-radius: 14px;
-    font-size: 72px;
+    border-radius: 12px;
+    font-size: 56px;
+  }
+  /* No picture: a small avatar with the first letter. */
+  .noport :global(.port) {
+    width: 72px;
+    height: 72px;
+    min-height: 0;
+    align-self: start;
+    font-size: 36px;
   }
   .body {
+    min-width: 0;
+  }
+  /* Name on the left, stats on the right when there's room; the stats wrap beneath when there isn't. */
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px 24px;
+  }
+  .id {
+    flex: 1 1 260px;
     min-width: 0;
   }
   h1 {
@@ -106,13 +136,22 @@
   }
   .sub {
     color: var(--mute);
-    margin: 2px 0 10px;
+    margin-top: 4px;
   }
+  /* Two groups of stats, side by side with a rule between them. */
   .vit {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 18px;
-    align-items: flex-end;
+    gap: 8px 0;
+  }
+  .grp {
+    display: flex;
+    gap: 18px;
+  }
+  .grp + .grp {
+    border-left: 1px solid var(--line);
+    margin-left: 18px;
+    padding-left: 18px;
   }
   .stat {
     position: relative;
@@ -172,42 +211,68 @@
     cursor: pointer;
   }
 
-  /* Phone: portrait on the left filling the height of the name and stats; stats in three columns;
-     hit point bar full width with its controls on one row beneath. */
+  /* Phone: a picture on the left filling the height of the name and stats, the stats in two rows of
+     three beside it; with no picture, a small avatar beside the name and the stats full width. The hit
+     point bar runs full width with its controls on one row beneath. */
   @media (max-width: 640px) {
     .hero {
-      grid-template-columns: 112px 1fr;
-      gap: 4px 12px;
+      grid-template-columns: 104px 1fr;
+      gap: 6px 12px;
       padding: 12px;
       align-items: start;
     }
-    .body {
+    .noport {
+      grid-template-columns: 56px 1fr;
+    }
+    .body,
+    .top {
       display: contents;
     }
     .hero :global(.port) {
-      width: 112px;
-      min-height: 150px;
-      grid-row: 1 / span 3;
-      font-size: 48px;
+      width: 104px;
+      min-height: 0;
+      grid-row: 1 / span 2;
+      font-size: 44px;
+    }
+    .noport :global(.port) {
+      width: 56px;
+      height: 56px;
+      grid-row: 1;
+      align-self: center;
+      border-radius: 10px;
+      font-size: 28px;
+    }
+    .id {
+      grid-column: 2;
+      align-self: center;
     }
     h1 {
       font-size: 26px;
-      grid-column: 2;
-      align-self: end;
     }
     .sub {
-      grid-column: 2;
-      margin: 0;
+      margin-top: 2px;
       font-size: 14px;
       line-height: 1.25;
     }
     .vit {
       grid-column: 2;
-      display: grid;
-      grid-template-columns: repeat(3, auto);
-      justify-content: start;
-      gap: 6px 12px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .noport .vit {
+      grid-column: 1 / -1;
       margin-top: 4px;
+    }
+    /* Each group a row of three equal columns, so the two rows line up. */
+    .grp {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .grp + .grp {
+      border-left: 0;
+      margin-left: 0;
+      padding-left: 0;
     }
     .stat {
       min-width: 0;
@@ -216,7 +281,13 @@
       font-size: 19px;
     }
     .stat span {
-      font-size: 10px;
+      letter-spacing: 0.04em;
+    }
+    /* Full width there's room for each label beside its number, which keeps the card short. */
+    .noport .stat {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 5px;
     }
     .hp,
     .chips {
@@ -244,6 +315,15 @@
     }
     .chip.add {
       min-height: 44px;
+    }
+  }
+  /* The narrowest phones: a slimmer picture, so the longest stat label still fits. */
+  @media (max-width: 350px) {
+    .hero:not(.noport) {
+      grid-template-columns: 88px 1fr;
+    }
+    .hero:not(.noport) :global(.port) {
+      width: 88px;
     }
   }
 </style>

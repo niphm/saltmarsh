@@ -12,29 +12,39 @@ export interface StatView {
   full: string;
 }
 
-export interface HeaderView {
-  /** "Human · Divine Soul Sorcerer · level 4 · Sailor" */
-  subtitle: string;
+/** Related stats shown together: combat, then proficiency and spellcasting. */
+export interface StatGroup {
+  /** For screen readers: "Combat", "Proficiency and spellcasting". */
+  label: string;
   stats: StatView[];
 }
 
+export interface HeaderView {
+  /** "Human · Divine Soul Sorcerer · level 4 · Sailor" */
+  subtitle: string;
+  groups: StatGroup[];
+}
+
 export function headerView(c: Character): HeaderView {
-  const stats: StatView[] = [
+  const combat: StatView[] = [
     { value: String(c.ac), label: 'Armor', full: 'Armor class' },
     { value: signed(abilityMod(c.abilities.dex) + c.initBonus), label: 'Initiative', full: 'Initiative' },
     { value: String(c.speed), label: 'Speed', full: 'Speed in feet' },
-    { value: signed(c.prof), label: 'Prof.', full: 'Proficiency bonus' },
   ];
+  const skill: StatView[] = [{ value: signed(c.prof), label: 'Prof.', full: 'Proficiency bonus' }];
   const st = spellStats(c);
   if (st) {
-    stats.push(
+    skill.push(
       { value: String(st.dc), label: 'Spell DC', full: 'Spell save DC' },
       { value: signed(st.attack), label: 'Spell atk', full: 'Spell attack bonus' },
     );
   }
   return {
     subtitle: [c.species, c.className, `level ${c.level}`, c.background].filter(Boolean).join(' · '),
-    stats,
+    groups: [
+      { label: 'Combat', stats: combat },
+      { label: st ? 'Proficiency and spellcasting' : 'Proficiency', stats: skill },
+    ],
   };
 }
 
