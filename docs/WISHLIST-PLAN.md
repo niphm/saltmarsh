@@ -66,7 +66,7 @@ Needs A (somewhere to put hit dice) and B (somewhere to put the group inventory)
   - After sign-in, if the device has old tracker data for that character, a one-time card says "Found your old tracker data on this device. Bring it over?"
   - It shows a preview of what will change: hit points, used resources and slots, hit dice, conditions and concentration, inventory items added or changed (matched by name), coins, and the number of journal entries.
   - Applying it is one step with Undo. A device without the data can import the old Data page's backup file instead.
-- **Group inventory:** the first import seeds it from that device's copy. Later imports offer to add only the items the group is missing, never to replace it.
+- **Group inventory:** an import offers to start it from that device's copy only while it is empty (David's device first, decision 9). After that the group inventory is the shared one, and players add to it with Give.
 - **Afterwards:** a notice on the old tracker pointing to the new app. That's a change in the old app, so it's David's call and done with him.
 - **Timing:** if players switch right after a long rest, most tracker state resets anyway, and the import mostly carries inventory, coins and the journal.
 
@@ -93,17 +93,17 @@ Last, so the video doesn't go stale, and ready before players get the switch-ove
 2. **Hit dice rolls:** the player types in the result of a real roll; the app doesn't roll. *(David)*
 3. **Rage and Channel Divinity:** yes, fix them, and add Sorcerous Restoration to Hestia and Tidewick. *(David)*
 4. **Death saves:** yes. *(David)*
-5. **Journal:** add a Journal (dated session entries with search, as in the old app), or append old entries to Notes? Recommended: a Journal, since players have entries. (Phase C)
-6. **Coins:** add electrum and platinum, or convert them on import (1 pp = 10 gp, 1 ep = 5 sp)? (Phase C)
+5. **Journal:** yes, bring it across, as a Journal tab. *(David, 2026-12-08)*
+6. **Coins:** players can add or spend electrum and platinum, but the purse shows gold, silver and copper; they convert to gold automatically (1 pp = 10 gp, 1 ep = 5 sp). *(David, 2026-12-08)*
 7. **Level-up:** numbers plus a checklist (no class data), or load the SRD 5.2 class tables? And roughly when is level 6? (Phase D)
 8. **Video hosting:** in the app, or unlisted on YouTube? (Phase E)
-9. **Group inventory starting copy:** whose device copy of the old Group inventory should be the starting point? Recommended: the first player to import, with later imports adding only missing items. (Phase B/C)
+9. **Group inventory starting copy:** David's device (Tidewick). The import offers to start the group inventory only while it is empty, so David imports first. *(David, 2026-12-08)*
 
 ## Status
 
 - [x] Order agreed and Phase A decisions answered (2026-12-08).
 - [x] Phase A (branch `wishlist-phase-a`): hit dice (on the resources strip, set in Character details), the short rest dialog (typed rolls, refills, what comes back, 2 per long rest), long rest regains all hit dice, death saves at 0 hit points, resource form fields for short-rest regain and refills, character files updated. Checked on the local stack at 390px and desktop.
 - [x] Phase B (branch `wishlist-phase-b`): group inventory. Mine | Group switch on the Inventory tab, shared purse, consumables and gear with shared counts, Give and Take, edit-mode add, edit and delete (with a confirm), live updates through Realtime, the last copy read only when offline. Checked on the local stack with two players, at 390px and desktop. Live since 2026-12-08: David OK'd the migration, and the party "Saltmarsh crew" has the five players, an empty purse and no items.
-- [ ] Phase C: migration.
+- [x] Phase C (branch `wishlist-phase-c`): electrum and platinum in both purses; a Journal tab; the import card, review dialog and Sheet section, from this device or an old backup file; the group inventory can start from the old one while empty. Checked on the local stack at 390px and desktop. The notice on the old tracker pointing to this app is still David's call.
 - [ ] Phase D: level-up wizard.
 - [ ] Phase E: video demo.

@@ -96,7 +96,7 @@ Always reachable while scrolling, full or compact:
 Universal actions (2024): Dash, Disengage, Dodge, Help, Hide, Influence, Ready, Search, Study, Utilize. (Attack and Magic are covered by the Attack and Cast a spell groups.)
 
 ### 3.4a Tabs
-Actions, Spellbook, Inventory, Equipped, Companions, Sheet in one horizontal row. The selected tab has a tinted background and an underline. The row scrolls sideways by itself to show the selected tab (never the page), and fades at an edge when more tabs are off screen.
+Actions, Spellbook, Inventory, Equipped, Companions, Sheet, Journal in one horizontal row. The selected tab has a tinted background and an underline. The row scrolls sideways by itself to show the selected tab (never the page), and fades at an edge when more tabs are off screen.
 
 ### 3.5 Resources strip
 Spell slots per level and class resources (sorcery points, etc.) as diamonds. Tap a filled diamond to spend one, a hollow one to restore it. Resources with more than 12 uses show a number with − and +. Each resource resets on short rest, long rest, or never. A long-rest resource can also give back a set number of uses on a short rest (2024 Rage and Channel Divinity: one), and a resource can be a short-rest option that refills another (Sorcerous Restoration: 2 Sorcery Points, once per long rest). Hit dice come last ("Hit dice (d6)", one per level); tapping them only marks them, since healing from them happens in the short rest dialog.
@@ -141,7 +141,7 @@ Above the groups, two shortcut sections, each shown only when it has something i
 - **Consumables.** Every consumable, with what using it takes, how many are left and Use (disabled at none left). Using one here is the same as on the Inventory tab. A consumable's edit form can hide it from this list; a starred one shows under Favorites instead.
 
 ### 3.9 Inventory
-- **Coin purse.** Amount, coin type (gold, silver, copper), Add or Spend. The purse always normalizes: 10 copper = 1 silver, 10 silver = 1 gold. Adding 36 copper gives 3 silver 6 copper. Spending 7 copper from 1 gp 2 sp 5 cp leaves 1 gp 1 sp 8 cp. Overspending is refused with a message. No platinum or electrum.
+- **Coin purse.** Amount, coin type (gold, silver, copper), Add or Spend. The purse always normalizes: 10 copper = 1 silver, 10 silver = 1 gold. Adding 36 copper gives 3 silver 6 copper. Spending 7 copper from 1 gp 2 sp 5 cp leaves 1 gp 1 sp 8 cp. Overspending is refused with a message. Platinum and electrum can be added or spent (1 pp = 10 gp, 1 ep = 5 sp) but the purse shows only gold, silver and copper (David, 2026-12-08).
 - **Consumables.** Count with − and +, and Use, which spends the item's action cost and one of the item. In 2024 drinking a potion is a bonus action.
 - **Gear.** Count, Equip or Unequip, and a tag showing where it is worn.
 - **Mine | Group.** A switch at the top of the tab. Group is the party's shared inventory, for signed-in players who are in a party:
@@ -168,7 +168,10 @@ Each pet or companion has a portrait, kind, hit points, armor, speed, attacks pe
 Selecting a companion in the combat card, or using one of its actions, switches to a **companion-only view**: the combat card recolors to the theme's companion color and reads "Companion turn: NAME", the companion's full card docks directly beneath it as one continuous frame, and the character's header, resources and tabs are hidden. A "Back to CHARACTER" button returns.
 
 ### 3.12 Sheet
-Ability scores and modifiers, saving throws, skills (with proficiency or Expertise; in edit mode a tap steps a skill through proficient, Expertise and back), features and traits with descriptions, free-text notes, and Delete character (edit mode only).
+Ability scores and modifiers, saving throws, skills (with proficiency or Expertise; in edit mode a tap steps a skill through proficient, Expertise and back), features and traits with descriptions, free-text notes, the Old tracker section (bring data over from this device or from the old Data page's backup file; see 3.15), and Delete character (edit mode only).
+
+### 3.12a Journal
+One entry per session, newest first (by date played, then session number). Each has a title, session number, date played, summary, key events, NPCs, places, quests and leads, loot and rewards, follow-ups and tags, as in the old tracker. A closed entry shows its title, "Session 7 · Nov 22, 2026" and the start of the summary; opening it shows the filled-in parts under headings. A search box matches any part. New entry and Edit are always there, not only in edit mode, since writing up a session is part of play. A new entry suggests the next session number and today's date. Add, edit and delete have Undo.
 
 ### 3.13 Rests
 - Short rest opens a dialog:
@@ -182,6 +185,12 @@ Ability scores and modifiers, saving throws, skills (with proficiency or Experti
 
 ### 3.14 Undo
 Every change shows a confirmation message with **Undo**, which restores the character to the state before that change. One level is enough. This matters at the table; keep it. The message stays up while the pointer or keyboard focus is on it, and Ctrl+Z (Cmd+Z on a Mac) also undoes.
+
+### 3.15 Bringing data over from the old tracker
+The old character pages (niphm.github.io/characters/) saved to the same site's storage as this app, so the app reads a player's old data straight off their device. `src/lib/data/oldTracker.ts` lists each character's old keys and maps its old pip names to this app's resource ids; `src/lib/rules/oldapp.ts` does the rest.
+- When the device has old data for the open character, a card above the header says "Found your old tracker data … Bring it over?" with Review and Not now. Not now hides it on this device; the Sheet tab's Old tracker section always offers it, plus a backup file from the old Data page for a device without the data.
+- Review lists what would change: hit points, used pips and slots, hit dice, death saves, short rests, conditions (free text matched to known conditions; the rest is listed as left out), concentration, coins (platinum and electrum turned into gold and silver), item counts matched by name, new items, and journal entries not already here. Items only in this app stay. Bringing it over is one change with Undo.
+- While the shared group inventory is empty, Review also offers to start it with this device's old Group inventory (items and coins). That can't be undone. David's device (Tidewick) goes first, so his copy is the starting point (David, 2026-12-08).
 
 ## 4. Visual design
 
@@ -208,6 +217,7 @@ Character:
 - `coins {gp, sp, cp}`
 - `conditions [name]`, `conc` (name of the concentration spell), `effects [{id, name, conc, rounds|null}]`
 - `features [{id, name, desc}]`, `notes`
+- `journal [{id, session, date (YYYY-MM-DD), title, summary, events, npcs, places, quests, loot, followUps, tags, createdAt, updatedAt}]`
 - `bodySex: m|f`, `bodySize: s|m|l`
 - `pets [{id, name, kind, portrait, hp {cur, max}, ac, speed, attacks, desc, actions [...], turn}]`
 - Combat state: `round`, `roundLog [text]`, `turn {a, b, r, moved, dash, extra, atk, lsp}`
