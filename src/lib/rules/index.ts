@@ -20,3 +20,4 @@ export * from './favorites';
 export * from './group';
 export * from './journal';
 export * from './oldapp';
+export * from './levelup';

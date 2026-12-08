@@ -16,6 +16,7 @@ import type {
   ResetOn,
   SkinId,
   Spell,
+  TodoItem,
   Turn,
 } from './types';
 import { JOURNAL_PARTS } from './types';
@@ -86,6 +87,7 @@ export function blankCharacter(): Character {
     features: [],
     notes: '',
     journal: [],
+    todo: [],
     bodySex: 'm',
     bodySize: 'm',
     companions: [],
@@ -193,6 +195,14 @@ const normEffect = (e: Obj): Effect => ({
 const normFeature = (f: Obj): Feature => ({ id: str(f.id) || newId(), name: str(f.name, 'Feature'), desc: str(f.desc) });
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TODO_FORMS = ['character', 'spell', 'feature', 'ability', ''] as const;
+const normTodo = (t: Obj): TodoItem => ({
+  id: str(t.id) || newId(),
+  level: int(t.level, 0, 0),
+  text: str(t.text),
+  form: oneOf(t.form, TODO_FORMS, ''),
+});
+
 const normJournal = (j: Obj): JournalEntry => ({
   id: str(j.id) || newId(),
   session: int(j.session, 0, 0),
@@ -291,6 +301,7 @@ export function normalize(raw: unknown): Character {
     features: objs(d.features).map(normFeature),
     notes: str(d.notes),
     journal: objs(d.journal).map(normJournal),
+    todo: objs(d.todo).map(normTodo),
     bodySex: oneOf(d.bodySex, ['m', 'f'] as const, 'm'),
     bodySize: oneOf(d.bodySize, ['s', 'm', 'l'] as const, 'm'),
     companions: objs(d.companions).map(normCompanion),

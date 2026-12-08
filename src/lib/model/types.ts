@@ -159,6 +159,18 @@ export interface Feature {
   desc: string;
 }
 
+/** The form a to-do item opens: character details, a new spell, a new feature, a new action, or none. */
+export type TodoForm = 'character' | 'spell' | 'feature' | 'ability' | '';
+
+/** Something left to do after levelling up (choose a feat, add a subclass feature...). */
+export interface TodoItem {
+  id: string;
+  /** The level it came from. */
+  level: number;
+  text: string;
+  form: TodoForm;
+}
+
 /** The parts of a journal entry beyond its title, in the order they show. */
 export const JOURNAL_PARTS = ['summary', 'events', 'npcs', 'places', 'quests', 'loot', 'followUps'] as const;
 export type JournalPart = (typeof JOURNAL_PARTS)[number];
@@ -250,6 +262,8 @@ export interface Character {
   notes: string;
   /** Session entries, newest first when shown. */
   journal: JournalEntry[];
+  /** What is left to do after levelling up, shown on the Sheet until ticked off. */
+  todo: TodoItem[];
   bodySex: 'm' | 'f';
   bodySize: 's' | 'm' | 'l';
   companions: Companion[];
