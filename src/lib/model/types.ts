@@ -61,7 +61,31 @@ export interface Resource {
   max: number;
   used: number;
   reset: ResetOn;
+  /**
+   * For a resource that comes back on a long rest: how many uses a short rest also gives back
+   * (2024 Rage and Channel Divinity regain one). Ignored when `reset` is 'short' (all come back).
+   */
+  shortRegain: number;
+  /**
+   * An optional recovery offered on a short rest: one use of this resource gives back `refillAmount`
+   * spent uses of the resource with id `refillId` (Sorcerous Restoration refills Sorcery Points). '' for none.
+   */
+  refillId: string;
+  refillAmount: number;
   desc: string;
+}
+
+/** Hit dice: one per level, of the class's size. Spent on short rests; a long rest gives them all back (2024). */
+export interface HitDice {
+  /** Die size: 6, 8, 10 or 12. */
+  die: number;
+  used: number;
+}
+
+/** Death saving throws while at 0 hit points: three successes is stable, three failures is dead. */
+export interface DeathSaves {
+  success: number;
+  fail: number;
 }
 
 export interface Ability {
@@ -174,6 +198,10 @@ export interface Character {
   example: boolean;
 
   hp: HitPoints;
+  hitDice: HitDice;
+  deathSaves: DeathSaves;
+  /** Short rests taken since the last long rest (the table allows SHORT_REST_LIMIT). */
+  shortRests: number;
   ac: number;
   speed: number;
   initBonus: number;

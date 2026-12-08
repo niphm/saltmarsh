@@ -56,6 +56,7 @@ export function exampleCharacter(): Character {
     bodySex: 'm',
     bodySize: 's',
     hp: { cur: 22, max: 26, temp: 0 },
+    hitDice: { die: 6, used: 1 },
     ac: 13,
     speed: 30,
     prof: 2,
@@ -66,8 +67,8 @@ export function exampleCharacter(): Character {
     slots: [4, 3, 0, 0, 0, 0, 0, 0, 0],
     slotsUsed: [1, 0, 0, 0, 0, 0, 0, 0, 0],
     resources: [
-      { id: 'sp', name: 'Sorcery points', max: 4, used: 1, reset: 'long', desc: 'Fuel for metamagic, or convert to and from spell slots.' },
-      { id: 'fav', name: 'Favored by the Gods', max: 1, used: 0, reset: 'short', desc: 'Add 2d4 to a failed save or missed attack.' },
+      { id: 'sp', name: 'Sorcery points', max: 4, used: 1, reset: 'long', shortRegain: 0, refillId: '', refillAmount: 0, desc: 'Fuel for metamagic, or convert to and from spell slots.' },
+      { id: 'fav', name: 'Favored by the Gods', max: 1, used: 0, reset: 'short', shortRegain: 0, refillId: '', refillAmount: 0, desc: 'Add 2d4 to a failed save or missed attack.' },
     ],
     actions: [
       ability({ name: 'Dagger', attack: true, detail: '+4 to hit, 1d4+2 piercing', desc: 'Finesse, light, thrown (20/60 ft).' }),

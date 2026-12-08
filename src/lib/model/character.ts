@@ -6,6 +6,7 @@ import type {
   Companion,
   CompanionAction,
   Cost,
+  DeathSaves,
   Effect,
   Feature,
   Item,
@@ -27,6 +28,15 @@ const RETIRED_SKINS = new Map<string, SkinId>([
   ['vellum', 'sailcloth'],
 ]);
 const RESETS: ResetOn[] = ['short', 'long', 'none'];
+export const HIT_DICE = [6, 8, 10, 12] as const;
+/** The 2024 hit die by class, to guess one for a character saved before hit dice were tracked. */
+const CLASS_HIT_DIE: [RegExp, number][] = [
+  [/barbarian/i, 12],
+  [/fighter|paladin|ranger/i, 10],
+  [/sorcerer|wizard/i, 6],
+];
+/** The hit die for a class name (8, the commonest, when nothing matches). */
+export const hitDieFor = (className: string): number => CLASS_HIT_DIE.find(([re]) => re.test(className))?.[1] ?? 8;
 const SPOTS: BodySpot[] = ['head', 'neck', 'back', 'body', 'hands', 'waist', 'main', 'off', 'ring1', 'ring2', 'feet', 'other', ''];
 
 /** A new random id. Characters use it as their database id later, so it is a UUID. */
@@ -47,6 +57,9 @@ export function blankCharacter(): Character {
     portrait: '',
     example: false,
     hp: { cur: 10, max: 10, temp: 0 },
+    hitDice: { die: 8, used: 0 },
+    deathSaves: { success: 0, fail: 0 },
+    shortRests: 0,
     ac: 10,
     speed: 30,
     initBonus: 0,
@@ -119,6 +132,9 @@ const normResource = (r: Obj): Resource => {
     max,
     used: Math.min(max, int(r.used, 0, 0)),
     reset: oneOf(r.reset, RESETS, 'long'),
+    shortRegain: int(r.shortRegain, 0, 0),
+    refillId: str(r.refillId),
+    refillAmount: int(r.refillAmount, 0, 0),
     desc: str(r.desc),
   };
 };
@@ -211,6 +227,11 @@ export function normalize(raw: unknown): Character {
   const ab = isObj(d.abilities) ? d.abilities : {};
   const coins = isObj(d.coins) ? d.coins : {};
   const hpMax = int(hp.max, b.hp.max, 1);
+  const hd = isObj(d.hitDice) ? d.hitDice : {};
+  const ds = isObj(d.deathSaves) ? d.deathSaves : {};
+  const level = Math.min(20, int(d.level, 1, 1));
+  const className = str(d.className);
+  const deathSaves: DeathSaves = { success: Math.min(3, int(ds.success, 0, 0)), fail: Math.min(3, int(ds.fail, 0, 0)) };
   const slots = nine(d.slots);
   const slotsUsed = nine(d.slotsUsed).map((u, i) => Math.min(u, slots[i] ?? 0));
   const c: Character = {
@@ -218,13 +239,19 @@ export function normalize(raw: unknown): Character {
     id: str(d.id) || b.id,
     name: str(d.name, b.name),
     species: str(d.species),
-    className: str(d.className),
-    level: Math.min(20, int(d.level, 1, 1)),
+    className,
+    level,
     background: str(d.background),
     skin: oneOf(RETIRED_SKINS.get(str(d.skin)) ?? d.skin, SKINS, 'harbor'),
     portrait: str(d.portrait),
     example: bool(d.example),
     hp: { max: hpMax, cur: Math.min(hpMax, int(hp.cur, hpMax, 0)), temp: int(hp.temp, 0, 0) },
+    hitDice: {
+      die: HIT_DICE.includes(num(hd.die) as 6) ? num(hd.die) : hitDieFor(className),
+      used: Math.min(level, int(hd.used, 0, 0)),
+    },
+    deathSaves,
+    shortRests: int(d.shortRests, 0, 0),
     ac: int(d.ac, b.ac),
     speed: int(d.speed, b.speed, 0),
     initBonus: int(d.initBonus),
@@ -254,6 +281,13 @@ export function normalize(raw: unknown): Character {
     roundLog: strs(d.roundLog),
     turn: normTurn(d.turn),
   };
+  // A refill must point at another resource that still exists.
+  for (const r of c.resources) {
+    if (r.refillId === r.id || !c.resources.some((x) => x.id === r.refillId)) r.refillId = '';
+    if (!r.refillId) r.refillAmount = 0;
+  }
+  // Death saves only mean something at 0 hit points.
+  if (c.hp.cur > 0) c.deathSaves = { success: 0, fail: 0 };
   // A concentration spell with no effect on the Active row gets one, so it can be ended.
   if (c.concentration && !c.effects.some((e) => e.conc)) {
     c.effects.push({ id: newId(), name: c.concentration, conc: true, rounds: null });
