@@ -1,6 +1,7 @@
 import { exampleCharacter } from '../model/example';
 import { authErrorMessage, emailToUsername, normalizeUsername, passwordProblem, usernameProblem, usernameToEmail } from '../cloud/account';
 import { db } from '../cloud/client';
+import { party } from '../cloud/party.svelte';
 import { portraits } from '../cloud/portraits.svelte';
 import { CloudSync, type SyncHost } from '../cloud/sync';
 import { PC, type AbilityKey, type Character, type CoinKey, type Cost, type SkinId } from '../model/types';
@@ -20,6 +21,14 @@ import {
   doneAttacking,
   editForm,
   endCombat,
+  giveChoices,
+  giveItem,
+  groupCoinDelta,
+  groupCoinMessage,
+  groupCopyOf,
+  groupItemForm,
+  readGroupItem,
+  takeItem,
   endConcentration,
   endEffect,
   equipChoices,
@@ -131,6 +140,8 @@ class AppState {
   tab = $state<TabId>('actions');
   /** Edit mode: Add and Edit buttons, themes, portraits, proficiency and the body switches. */
   edit = $state(false);
+  /** The Inventory tab shows this character's things or the group's. */
+  inventory = $state<'mine' | 'group'>('mine');
 
   current: Character = $derived(this.characters.find((c) => c.id === this.currentId) ?? (this.characters[0] as Character));
   actor = $derived(resolveActor(this.current, this.actorId));
@@ -156,23 +167,25 @@ class AppState {
 
   /* ---------- core: run a rules function on a copy, commit on success ---------- */
 
-  run(fn: (draft: Character) => Result, opts: { actor?: string } = {}): boolean {
+  run(fn: (draft: Character) => Result, opts: { actor?: string; undo?: boolean } = {}): boolean {
     const r = this.apply(fn, opts);
     if (!r.ok) this.showToast(r.error, false);
     return r.ok;
   }
 
   /** As run, but a failure is returned for the caller to show (a form shows it beside its buttons). */
-  private apply(fn: (draft: Character) => Result, opts: { actor?: string } = {}): Result {
+  private apply(fn: (draft: Character) => Result, opts: { actor?: string; undo?: boolean } = {}): Result {
     const prev = this.current;
     const draft = structuredClone(prev);
     const r = fn(draft);
     if (!r.ok) return r;
     draft.example = false;
     this.replace(draft);
-    this.undoSnapshot = prev;
+    // A change tied to shared data (the group inventory) can't be undone here alone: no Undo for it.
+    const undo = opts.undo !== false;
+    this.undoSnapshot = undo ? prev : null;
     if (opts.actor !== undefined) this.actorId = opts.actor;
-    if (r.message) this.showToast(r.message, true);
+    if (r.message) this.showToast(r.message, undo);
     else this.hideToast(); // a silent change: don't leave an Undo on screen that would undo it instead
     return r;
   }
@@ -221,7 +234,10 @@ class AppState {
       void this.resumeSession();
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') this.sync?.refresh();
+      if (document.visibilityState === 'visible') {
+        this.sync?.refresh();
+        void party.load();
+      }
     });
   }
 
@@ -243,6 +259,7 @@ class AppState {
     if (!this.account || this.needsSignIn) return;
     this.sync?.stop();
     this.sync = null;
+    party.stop();
     this.needsSignIn = true;
     this.closeDialog();
   }
@@ -255,6 +272,7 @@ class AppState {
     this.needsSignIn = false;
     if (!this.sync) this.sync = new CloudSync(id, this.syncHost);
     this.sync.start();
+    party.start(id);
   }
 
   /** Sign in with a login David made. Returns what went wrong, or '' when signed in. */
@@ -288,6 +306,8 @@ class AppState {
   private async finishSignOut(): Promise<void> {
     this.sync?.stop();
     this.sync = null;
+    party.stop();
+    this.inventory = 'mine';
     // Cleared first, so the sign-out event below isn't taken for a session that ended by itself.
     this.account = null;
     try {
@@ -594,6 +614,7 @@ class AppState {
 
   /** Save a form. Returns the problem to show in the form, or '' when saved (and the form closes). */
   saveForm(d: Extract<Dialog, { kind: 'form' }>, values: FormValues): string {
+    if (d.target.kind === 'groupItem') return this.saveGroupForm(d, d.target.id, values);
     const r = this.apply((c) => saveEdit(c, d.target, values));
     if (!r.ok) return r.error;
     this.closeDialog(d);
@@ -603,6 +624,14 @@ class AppState {
   deleteFromForm(d: Extract<Dialog, { kind: 'form' }>): void {
     this.closeDialog(d);
     const t = d.target;
+    if (t.kind === 'groupItem') {
+      // Shared, so there's no Undo: ask first.
+      const id = t.id;
+      const x = party.items.find((i) => i.id === id);
+      if (id && x)
+        this.confirm(`Delete ${x.name}?`, "It goes from the group inventory for everyone. This can't be undone.", 'Delete', () => void this.groupRemove(id), true);
+      return;
+    }
     // Removing the companion whose turn is showing goes back to the character.
     const back = t.kind === 'companion' && t.id === this.actorId ? { actor: PC } : {};
     this.run((c) => deleteEdit(c, t), back);
@@ -665,6 +694,86 @@ class AppState {
       for (const x of added) this.sync?.changed(x.id);
       this.showToast(`Deleted ${c.name}.`, false);
     }, true);
+  }
+
+  /* ---------- group inventory (shared with the party; see cloud/party.svelte.ts) ---------- */
+
+  private groupToast(r: { ok: true } | { ok: false; error: string }, message: string): boolean {
+    this.showToast(r.ok ? message : r.error, false);
+    return r.ok;
+  }
+
+  /** Add or Spend on the group purse. Returns true when it changed (so the amount box can clear). */
+  async groupCoins(kind: 'add' | 'spend', amount: number, type: CoinType): Promise<boolean> {
+    const d = groupCoinDelta(party.party?.copper ?? 0, kind, amount, type);
+    if (!d.ok) return this.groupToast(d, '');
+    const r = await party.coins(d.delta);
+    return this.groupToast(r, r.ok ? groupCoinMessage(kind, amount, type, r.value) : '');
+  }
+
+  async groupAdjust(id: string, delta: number): Promise<void> {
+    const x = party.items.find((i) => i.id === id);
+    if (!x) return;
+    if (delta < 0 && x.qty === 0) {
+      this.showToast(`No ${x.name} left.`, false);
+      return;
+    }
+    const r = await party.adjust(id, delta);
+    this.groupToast(r, r.ok ? `Group: ${x.name} ${r.value}.` : '');
+  }
+
+  /** Take one of a group item into this character's inventory. */
+  async groupTake(id: string): Promise<void> {
+    const r = await party.take(id, 1);
+    if (!r.ok) return void this.showToast(r.error, false);
+    this.run((c) => takeItem(c, r.value, 1), { undo: false });
+  }
+
+  /** The Give dialog: pick one of this character's items to hand to the group. */
+  openGive(): void {
+    const options = giveChoices(this.current);
+    if (!options.length) return void this.showToast('Nothing to give: your inventory is empty.', false);
+    this.dialog = {
+      kind: 'choose',
+      title: 'Give to the group',
+      message: "Pick an item. One of it moves from your inventory to the group's.",
+      options,
+      onChoose: (id) => void this.groupGive(id),
+    };
+  }
+
+  async groupGive(itemId: string): Promise<void> {
+    const x = this.current.items.find((i) => i.id === itemId);
+    if (!x) return;
+    const characterId = this.current.id;
+    const r = await party.add(groupCopyOf(x));
+    if (!r.ok) return void this.showToast(r.error, false);
+    // The group has it now; take it off the same character even if the player switched meanwhile.
+    if (this.currentId === characterId) this.run((c) => giveItem(c, itemId), { undo: false });
+  }
+
+  openGroupEdit(id?: string, consumable = false): void {
+    const x = id ? party.items.find((i) => i.id === id) : undefined;
+    if (id && !x) return void this.showToast("That's gone.", false);
+    this.dialog = { kind: 'form', target: { kind: 'groupItem', id, consumable }, form: groupItemForm(x, consumable) };
+  }
+
+  private saveGroupForm(d: Extract<Dialog, { kind: 'form' }>, id: string | undefined, values: FormValues): string {
+    const read = readGroupItem(values);
+    if (!read.ok) return read.error;
+    if (party.status !== 'ready') return "The group inventory isn't loaded. Check your connection.";
+    this.closeDialog(d);
+    void (async () => {
+      const r = id ? await party.update(id, read.fields) : await party.add(read.fields);
+      this.groupToast(r, `${id ? 'Saved' : 'Added'} ${read.fields.name} ${id ? 'in' : 'to'} the group inventory.`);
+    })();
+    return '';
+  }
+
+  async groupRemove(id: string): Promise<void> {
+    const x = party.items.find((i) => i.id === id);
+    const r = await party.remove(id);
+    this.groupToast(r, `Removed ${x?.name ?? 'it'} from the group inventory.`);
   }
 
   /* ---------- rests ---------- */
