@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { signed } from './constants';
 import { spell, tidewick } from './fixtures';
-import { abilityGroups, headerView, spellbookView } from './views';
+import { abilityGroups, headerView, spellbookView, trackerChoiceAt, trackerMode, trackerToggle } from './views';
 
 describe('character header', () => {
   it('builds the subtitle and the stats, with spell DC and attack from the casting ability', () => {
@@ -83,5 +83,39 @@ describe('Spellbook tab', () => {
     const c = tidewick();
     c.spells = [];
     expect(spellbookView(c).groups).toEqual([]);
+  });
+});
+
+describe('combat tracker size', () => {
+  const full = { compact: false, sticky: true, pinned: false };
+
+  it('is full at the top of the page and pins a compact bar once scrolled past, leaving the page still', () => {
+    expect(trackerMode(false, null, false)).toEqual(full);
+    expect(trackerMode(true, null, false)).toEqual({ compact: false, sticky: false, pinned: true });
+  });
+
+  it('follows the player: opened stays full, closed stays compact, wherever the page is', () => {
+    expect(trackerMode(true, 'open', false)).toEqual(full);
+    expect(trackerMode(false, 'closed', false)).toEqual({ compact: true, sticky: true, pinned: false });
+    expect(trackerMode(true, 'closed', false)).toEqual({ compact: true, sticky: true, pinned: false });
+  });
+
+  it("is always full in a companion's turn", () => {
+    expect(trackerMode(true, null, true)).toEqual(full);
+    expect(trackerMode(false, 'closed', true)).toEqual(full);
+  });
+
+  it('opens what looks compact and closes what looks full', () => {
+    expect(trackerToggle(trackerMode(true, null, false))).toBe('open');
+    expect(trackerToggle(trackerMode(false, 'closed', false))).toBe('open');
+    expect(trackerToggle(trackerMode(false, null, false))).toBe('closed');
+    expect(trackerToggle(trackerMode(true, 'open', false))).toBe('closed');
+  });
+
+  it('forgets an opened tracker back at the top, but remembers a closed one', () => {
+    expect(trackerChoiceAt(true, 'open')).toBe('open');
+    expect(trackerChoiceAt(false, 'open')).toBeNull();
+    expect(trackerChoiceAt(false, 'closed')).toBe('closed');
+    expect(trackerChoiceAt(true, null)).toBeNull();
   });
 });

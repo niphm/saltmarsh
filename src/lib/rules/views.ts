@@ -132,3 +132,36 @@ export function spellbookView(c: Character): SpellbookView {
   }
   return { heading: st ? `Spell save DC ${st.dc} · attack ${signed(st.attack)}` : 'Spells', groups };
 }
+
+/* ---------- combat tracker size ---------- */
+
+/** A player's own choice for the combat tracker: opened or closed by hand, or none (automatic). */
+export type TrackerChoice = 'open' | 'closed' | null;
+
+export interface TrackerMode {
+  /** The tracker in the page shows the one-line compact bar rather than the full card. */
+  compact: boolean;
+  /** The tracker in the page sticks to the top of the screen while scrolling. */
+  sticky: boolean;
+  /** A separate compact bar is pinned to the top (the full tracker stays in the page, scrolled away). */
+  pinned: boolean;
+}
+
+/**
+ * How the combat tracker shows. Automatic: full at the top of the page, and once scrolled past, a
+ * compact bar pinned to the top (the full card stays where it was, so nothing on the page moves).
+ * Opened by hand: full and sticky. Closed by hand: compact and sticky everywhere. A companion's turn
+ * is always full, since the companion's card docks beneath it.
+ */
+export function trackerMode(scrolledPast: boolean, choice: TrackerChoice, companionTurn: boolean): TrackerMode {
+  if (companionTurn || choice === 'open') return { compact: false, sticky: true, pinned: false };
+  if (choice === 'closed') return { compact: true, sticky: true, pinned: false };
+  return scrolledPast ? { compact: false, sticky: false, pinned: true } : { compact: false, sticky: true, pinned: false };
+}
+
+/** Tapping the round title: a compact tracker opens, a full one closes. */
+export const trackerToggle = (m: TrackerMode): TrackerChoice => (m.compact || m.pinned ? 'open' : 'closed');
+
+/** Opening the tracker by hand lasts until the page is back at the top; closing it lasts until opened. */
+export const trackerChoiceAt = (scrolledPast: boolean, choice: TrackerChoice): TrackerChoice =>
+  !scrolledPast && choice === 'open' ? null : choice;
