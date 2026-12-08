@@ -13,6 +13,7 @@ The earlier proof of concept was removed on purpose; it is in git history, but d
 - GitHub for code, Supabase for auth and data.
 - Phone first. Check every screen at about 390px wide, then desktop, before calling a phase done.
 - Do not change or delete anything in an existing Supabase project without asking David first. Never touch the `saltmarsh-dm` project.
+- Players can't sign themselves up: David creates each login in the Supabase dashboard, and sign-ups stay off.
 - Merging to `main` deploys to the live site. Only merge with David's explicit OK.
 - Keep `THIRD_PARTY_NOTICES.md` up to date (the body outline art and the self-hosted fonts).
 
@@ -33,7 +34,9 @@ src/components/    Svelte components
 src/styles/        base.css (shared tokens and controls), themes/*.css (one file per theme)
 prototype/         the approved design (reference only, not built)
 docs/SPEC.md       the build spec
-supabase/          migrations and the local stack config; README.md covers sign-in settings and password resets
+supabase/          migrations and the local stack config; README.md covers sign-in settings, creating logins, loading characters and password resets
+characters/        players' characters as JSON, made from their sheets (gitignored: the repo is public); checked by npm test
+scripts/           character-sql.mjs prints the SQL that loads a character into a player's account
 public/sw.js       retires the old proof of concept's service worker in browsers that still have it; keep it
 ```
 

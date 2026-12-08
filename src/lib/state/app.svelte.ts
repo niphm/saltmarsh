@@ -246,17 +246,13 @@ class AppState {
     this.sync.start();
   }
 
-  /** Sign in, or make an account. Returns what went wrong, or '' when signed in. */
-  async signIn(username: string, password: string, isNew: boolean): Promise<string> {
-    const problem = usernameProblem(username) || passwordProblem(password, isNew);
+  /** Sign in with a login David made. Returns what went wrong, or '' when signed in. */
+  async signIn(username: string, password: string): Promise<string> {
+    const problem = usernameProblem(username) || passwordProblem(password);
     if (problem) return problem;
-    const email = usernameToEmail(username);
     try {
-      const { data, error } = isNew
-        ? await db.auth.signUp({ email, password, options: { data: { username: normalizeUsername(username) } } })
-        : await db.auth.signInWithPassword({ email, password });
-      if (error) return authErrorMessage(error.message, isNew);
-      if (!data.session || !data.user) return 'The account was made but needs confirming before it can sign in. Ask David to turn off email confirmation.';
+      const { data, error } = await db.auth.signInWithPassword({ email: usernameToEmail(username), password });
+      if (error) return authErrorMessage(error.message);
       if (this.account && this.account.id !== data.user.id) {
         // A different player on this device: the last player's pictures go too.
         this.sync?.stop();
@@ -266,7 +262,7 @@ class AppState {
       this.startCloud(data.user.id, normalizeUsername(username));
       return '';
     } catch (e) {
-      return authErrorMessage(e instanceof Error ? e.message : String(e), isNew);
+      return authErrorMessage(e instanceof Error ? e.message : String(e));
     }
   }
 

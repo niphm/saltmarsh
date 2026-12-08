@@ -19,16 +19,13 @@ describe('usernames', () => {
   });
 
   it('needs 8 characters for a new password, any for signing in', () => {
-    expect(passwordProblem('', false)).toBe('Enter a password.');
-    expect(passwordProblem('short', true)).toMatch(/at least 8/);
-    expect(passwordProblem('short', false)).toBe('');
-    expect(passwordProblem('long enough', true)).toBe('');
+    expect(passwordProblem('')).toBe('Enter a password.');
+    expect(passwordProblem('short')).toBe('');
   });
 
   it("puts Supabase's errors in plain words", () => {
-    expect(authErrorMessage('Invalid login credentials', false)).toBe("That username and password don't match.");
-    expect(authErrorMessage('User already registered', true)).toMatch(/taken/);
-    expect(authErrorMessage('Failed to fetch', false)).toMatch(/connection/);
+    expect(authErrorMessage('Invalid login credentials')).toBe("That username and password don't match.");
+    expect(authErrorMessage('Failed to fetch')).toMatch(/connection/);
   });
 });
 
