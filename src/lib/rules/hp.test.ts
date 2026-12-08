@@ -53,7 +53,10 @@ describe('hit points', () => {
     expect(c.hp.cur).toBe(0);
     expect(c.concentration).toBe('');
     expect(c.effects).toEqual([]);
-    expect(changeHp(c, 'damage', 3)).toEqual({ ok: true, message: 'Took 3 damage while at 0 hit points.' });
+    expect(changeHp(c, 'damage', 3)).toEqual({
+      ok: true,
+      message: 'Took 3 damage at 0 hit points: a death save failure (1 of 3). A critical hit counts as two.',
+    });
   });
 
   it('heals up to the maximum, and refuses at full', () => {

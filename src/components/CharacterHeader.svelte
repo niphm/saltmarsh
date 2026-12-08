@@ -2,6 +2,7 @@
   import { app } from '../lib/state/app.svelte';
   import { conditionOptions, headerView, hpAmount, hpView, type HpChange } from '../lib/rules';
   import { PC } from '../lib/model/types';
+  import DeathSaves from './DeathSaves.svelte';
   import Portrait from './Portrait.svelte';
 
   const c = $derived(app.current);
@@ -69,6 +70,8 @@
       <button class="btn sm hit" type="button" onclick={() => change('heal')}>Heal</button>
       <button class="btn sm hit" type="button" onclick={() => change('temp')}>Temp</button>
     </div>
+
+    <DeathSaves />
 
     <div class="chips">
       {#each c.conditions as n (n)}
