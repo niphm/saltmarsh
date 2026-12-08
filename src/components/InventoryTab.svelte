@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/state/app.svelte';
   import { COIN_TYPES, inventoryView, parseAmount, purseView, type CoinType } from '../lib/rules';
+  import Empty from './Empty.svelte';
   import ItemLine from './ItemLine.svelte';
 
   const purse = $derived(purseView(app.current));
@@ -48,7 +49,7 @@
     {#each v.consumables as x (x.id)}
       <ItemLine {x} />
     {:else}
-      <div class="empty">No consumables.</div>
+      <Empty icon="bag" text="No consumables yet." />
     {/each}
   </div>
 </div>
@@ -62,7 +63,7 @@
     {#each v.gear as x (x.id)}
       <ItemLine {x} />
     {:else}
-      <div class="empty">No gear.</div>
+      <Empty icon="bag" text="No gear yet." />
     {/each}
   </div>
 </div>

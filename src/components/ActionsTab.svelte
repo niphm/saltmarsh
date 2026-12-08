@@ -2,6 +2,7 @@
   import { app } from '../lib/state/app.svelte';
   import { abilityGroups, favoritesView, quickItems } from '../lib/rules';
   import AbilityLine from './AbilityLine.svelte';
+  import Empty from './Empty.svelte';
   import ItemLine from './ItemLine.svelte';
   import SpellLine from './SpellLine.svelte';
 
@@ -43,7 +44,7 @@
       {#each g.rows as x (x.id)}
         <AbilityLine {x} />
       {:else}
-        <div class="empty">Nothing here yet.</div>
+        <Empty icon={g.cost === 'reaction' ? 'bolt' : 'list'} text={g.empty} />
       {/each}
     </div>
     {#if g.universal.length}

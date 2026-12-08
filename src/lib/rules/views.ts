@@ -76,6 +76,8 @@ export interface AbilityGroup {
   cost: Cost;
   title: string;
   rows: AbilityRow[];
+  /** Said when the group has none of the character's own: "No reactions of your own yet." */
+  empty: string;
   /** Things anyone can do sit under their group as buttons: Dash, Dodge, ... and Opportunity attack. */
   universal: { name: string; help: string }[];
 }
@@ -96,7 +98,8 @@ export function abilityGroups(c: Character): AbilityGroup[] {
     const anyone = cost === 'action' || cost === 'reaction';
     if (!list.length && !anyone) return [];
     const rows = list.map((x) => abilityRow(c, x));
-    return [{ cost, title: GROUP_TITLE[cost], rows, universal: anyone ? anyoneCan(cost, list) : [] }];
+    const empty = `No ${GROUP_TITLE[cost].toLowerCase()} of your own yet.`;
+    return [{ cost, title: GROUP_TITLE[cost], rows, empty, universal: anyone ? anyoneCan(cost, list) : [] }];
   });
 }
 

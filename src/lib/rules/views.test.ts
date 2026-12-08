@@ -41,6 +41,7 @@ describe('Actions tab', () => {
     expect(actions?.rows.map((r) => r.name)).toEqual(['Dagger', 'Light crossbow']);
     expect(actions?.universal.map((u) => u.name)).toContain('Dash');
     expect(bonus?.universal).toEqual([]);
+    expect(groups[2]?.empty).toBe('No reactions of your own yet.');
     expect(bonus?.rows[0]?.name).toBe('Create spell slot');
     expect(free?.rows.map((r) => `${r.name}: ${r.resource}`)).toEqual([
       'Quickened Spell: Sorcery points 3/4',

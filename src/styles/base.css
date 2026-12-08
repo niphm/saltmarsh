@@ -189,11 +189,6 @@ textarea {
 .desc.meta {
   color: var(--mute);
 }
-.empty {
-  color: var(--mute);
-  font-style: italic;
-  padding: 4px 2px;
-}
 .stat {
   display: flex;
   flex-direction: column;

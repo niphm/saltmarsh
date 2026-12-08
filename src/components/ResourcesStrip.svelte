@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/state/app.svelte';
   import { resourcePools } from '../lib/rules';
+  import Empty from './Empty.svelte';
 
   const pools = $derived(resourcePools(app.current));
 </script>
@@ -34,7 +35,7 @@
       {/if}
     </div>
   {:else}
-    <span class="empty">No spell slots or resources yet.</span>
+    <Empty text="No spell slots or resources yet." />
   {/each}
   {#if app.edit}
     <span class="sp"></span>
