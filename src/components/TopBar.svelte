@@ -136,5 +136,18 @@
       flex-basis: 100%;
       height: 0;
     }
+    /* The swatches get a line of their own. The 10px either side is the empty part of the outer
+       buttons, so the circles line up with the bar's edge and eight fit on a 390px phone. */
+    .skins {
+      flex-basis: calc(100% + 20px);
+      margin: -10px;
+    }
+  }
+  /* Narrower phones: two rows of four. */
+  @media (max-width: 381px) {
+    .skins {
+      display: grid;
+      grid-template-columns: repeat(4, 44px);
+    }
   }
 </style>
