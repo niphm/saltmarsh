@@ -4,16 +4,12 @@ import { spell, tidewick } from './fixtures';
 import { abilityGroups, headerView, spellbookView, trackerChoiceAt, trackerMode, trackerToggle } from './views';
 
 describe('character header', () => {
-  it('builds the subtitle and the stats, with spell DC and attack from the casting ability', () => {
+  it('builds the subtitle and the stats in two groups, with spell DC and attack from the casting ability', () => {
     const v = headerView(tidewick());
     expect(v.subtitle).toBe('Human · Divine Soul Sorcerer · level 4 · Sailor');
-    expect(v.stats.map((s) => `${s.label} ${s.value}`)).toEqual([
-      'Armor 13',
-      'Initiative +2',
-      'Speed 30',
-      'Prof. +2',
-      'Spell DC 14',
-      'Spell atk +6',
+    expect(v.groups.map((g) => [g.label, g.stats.map((s) => `${s.label} ${s.value}`)])).toEqual([
+      ['Combat', ['Armor 13', 'Initiative +2', 'Speed 30']],
+      ['Proficiency and spellcasting', ['Prof. +2', 'Spell DC 14', 'Spell atk +6']],
     ]);
   });
 
@@ -24,8 +20,10 @@ describe('character header', () => {
     c.spellAbility = '';
     const v = headerView(c);
     expect(v.subtitle).toBe('Human · Divine Soul Sorcerer · level 4');
-    expect(v.stats.find((s) => s.label === 'Initiative')?.value).toBe('−1');
-    expect(v.stats.map((s) => s.label)).not.toContain('Spell DC');
+    const [combat, skill] = v.groups;
+    expect(combat?.stats.find((s) => s.label === 'Initiative')?.value).toBe('−1');
+    expect(skill?.label).toBe('Proficiency');
+    expect(skill?.stats.map((s) => s.label)).toEqual(['Prof.']);
   });
 
   it('signs numbers with a typographic minus', () => {
@@ -43,6 +41,7 @@ describe('Actions tab', () => {
     expect(actions?.rows.map((r) => r.name)).toEqual(['Dagger', 'Light crossbow']);
     expect(actions?.universal.map((u) => u.name)).toContain('Dash');
     expect(bonus?.universal).toEqual([]);
+    expect(groups[2]?.empty).toBe('No reactions of your own yet.');
     expect(bonus?.rows[0]?.name).toBe('Create spell slot');
     expect(free?.rows.map((r) => `${r.name}: ${r.resource}`)).toEqual([
       'Quickened Spell: Sorcery points 3/4',

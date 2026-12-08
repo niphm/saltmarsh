@@ -27,7 +27,11 @@ html {
   scroll-padding-top: 200px;
   scroll-padding-bottom: 80px;
 }
+/* Four text levels, the same in every theme: --ink for names and numbers, --ink-2 for descriptions and
+   details, --mute for labels and metadata, and disabled controls (mute text, no fill, a dashed edge).
+   No opacity on text. themes.test.ts keeps the levels apart. */
 body {
+  --ink-2: color-mix(in srgb, var(--ink) 60%, var(--mute));
   background: var(--bg);
   color: var(--ink);
   font: 16px/1.4 var(--body);
@@ -75,6 +79,10 @@ textarea {
   padding: 2px 8px;
   font-size: 14px;
 }
+/* A row's main button (Use, Cast, Equip): one minimum width, so the stars and buttons line up. */
+.btn.main {
+  min-width: 56px;
+}
 .btn.ghost {
   background: transparent;
 }
@@ -83,8 +91,13 @@ textarea {
   color: var(--bad);
   background: transparent;
 }
-.btn:disabled {
-  opacity: 0.45;
+/* Disabled: still readable, but unfilled with a dashed edge, so it doesn't rely on colour. */
+.btn:disabled,
+.btn:disabled:hover {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--line);
+  color: var(--mute);
   cursor: not-allowed;
 }
 
@@ -173,14 +186,12 @@ textarea {
 }
 .desc {
   margin: 6px 0 2px;
-  opacity: 0.9;
+  color: var(--ink-2);
   white-space: pre-wrap;
   max-width: 65ch;
 }
-.empty {
+.desc.meta {
   color: var(--mute);
-  font-style: italic;
-  padding: 4px 2px;
 }
 .stat {
   display: flex;
@@ -300,10 +311,17 @@ textarea {
   display: block;
 }
 
-/* Words dropped at phone width, e.g. "Bonus action" reads "Bonus". Boxes are finger-sized. */
+/* Words dropped at phone width, e.g. "Bonus action" reads "Bonus"; .ph is a short form shown only on
+   phones ("Conc."). Boxes are finger-sized. */
+.ph {
+  display: none;
+}
 @media (max-width: 640px) {
   .xs {
     display: none;
+  }
+  .ph {
+    display: inline;
   }
   input:not([type='checkbox']):not([type='radio']):not([type='file']),
   select {

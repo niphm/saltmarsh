@@ -64,9 +64,24 @@ David's brief (2026-12-08, from feedback he collected and trimmed): improve usab
 - **Cast feedback.** The toast after casting says the spell, the slot used and how many of that level are left (or cantrip, or ritual), which coin was spent (only in combat, and only for costs that use one), and concentration started or replaced. Abilities say the resource spent and what's left (free casts, sorcery points) and the coin. Items say how many are left and the coin. Failures say what's missing.
 - **No double casts.** The same Cast or Use tap within 0.8 seconds is ignored (app state, with a test).
 
+## Findings (Phase 3 inspection)
+
+- Header: `src/components/CharacterHeader.svelte`, stats from `headerView()` in `src/lib/rules/views.ts` (a flat list: Armor, Initiative, Speed, Prof., then Spell DC and Spell atk for casters). With no picture, `Portrait.svelte` shows the first letter in a full-size box: 112x150 on a phone, 176x235 on desktop. On desktop the portrait's minimum height (235px) sets the card's height while the name, stats and HP take about 150px, and the stats sit bunched at the left of a 1000px-wide card. On a phone the stat labels are 10px.
+- Text levels: themes have only `--ink` and `--mute`. Descriptions use `opacity: .9`; "No description yet." stacks that on `--mute`. Disabled buttons use `opacity: .45`, which drops their text to 2.5 to 3.7:1. The no-options Bonus coin uses `opacity: .4`. Small text: phone coin captions 11px (10px for "N more"), equipped slot labels 11px, header stat labels 10px. Lowest `--mute`: Sailcloth (5.1 on `--panel2`, 5.7 on `--bg`), Forge (5.8 on `--panel2`).
+- Empty states are plain italic `.empty` lines with different wording in each tab: "Nothing here yet." (Actions, Reactions), "No consumables.", "No gear.", "The spellbook is empty.", "No features yet.", "No actions yet." (companion), a long sentence on Companions. Empty body spots say "Empty" in italics. Concentration shows only as a chip in the tracker's Active row; nothing says when you aren't concentrating.
+- Rows (`Row.svelte`): 7 to 8px padding, 6px apart. Spell rows with the Concentration tag wrap to a third line on a phone (82px instead of 60px). Row buttons vary in width (Use, Cast, Equip, Unequip), so the stars don't line up in mixed lists like Favorites.
+
+## Phase 3 decisions
+
+- **Overview.** Name and details first. With no picture, a compact avatar with the first letter (56px on a phone, 72px on desktop) sits beside the name, and the stats run full width beneath. With a picture, the portrait stays on the left at a smaller size that matches the card's content instead of setting its height. Stats come in two groups from `headerView()`: combat (Armor, Initiative, Speed) and proficiency and spellcasting (Prof., Spell DC, Spell atk); on a phone a row each, on desktop side by side with a divider, to the right of the name when there's room. HP and the conditions stay where they are. Nothing is removed.
+- **Four text levels**, the same in every theme: primary `--ink` (names, numbers), secondary `--ink-2` (descriptions, details; a mix of ink and mute, about 8:1 or better), metadata and labels `--mute` (raised to at least 5.5:1 on every surface: Sailcloth's mute gets darker), and disabled (mute text, no fill, dashed border, so it doesn't rely on colour or fading). No more opacity on text. Labels at least 12px. A test keeps the levels apart.
+- **Empty states.** One `Empty.svelte`: a subtle line icon and a short sentence in a dashed outline, used everywhere a list can be empty. Group wording from the rules engine ("No reactions of your own yet."). Empty body spots get the same placeholder look with a plus sign. The Spellbook tab shows concentration: "Concentrating on X" with an End button, or "Not concentrating", for characters with concentration spells.
+- **Density.** Slightly tighter rows (spacing kept so 44px tap areas don't overlap), a short "Conc." tag on phones (the full word for screen readers and on desktop) so spell rows don't wrap to a third line, and the main row button at a fixed minimum width so the stars and buttons line up.
+
 ## Status
 
 - [x] Phase 1 (branch `ui-phase-1`): 1 tracker, 2 HP, 3 coins, 4 tabs, validation (390px and 360px phones, 1280px desktop, all eight themes, local sync, console), PR. Reported to David; waiting for his OK to merge and to start Phase 2.
 - [x] Phase 1 merged (PR #11) and live, with David's OK (2026-12-08).
 - [x] Phase 2 (branch `ui-phase-2`): 5 consumables, 6 cast feedback, 7 favourites, validation (390px phone, 1280px desktop, themes, local sync, console), PR. Reported to David; waiting for his OK to merge and to start Phase 3.
-- [ ] Phase 3: waiting for David's go-ahead after the Phase 2 report
+- [x] Phase 2 merged (PR #12) and live, with David's OK (2026-12-08).
+- [x] Phase 3 (branch `ui-phase-3`): 8 overview, 9 text levels, 10 empty states, 11 density, validation (390px and 360px phones, 1280px desktop, contrast audit of every tab in all eight themes, six local characters, edit mode, combat, local sync, console), PR. Reported to David; waiting for his OK to merge. This is the last phase.

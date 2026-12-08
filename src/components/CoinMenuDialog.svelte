@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { app, type Dialog } from '../lib/state/app.svelte';
   import { coinMenu } from '../lib/rules';
+  import Empty from './Empty.svelte';
   import Modal from './Modal.svelte';
 
   let { d: live }: { d: Extract<Dialog, { kind: 'menu' }> } = $props();
@@ -40,7 +41,7 @@
     </details>
   {/each}
 
-  {#if m.empty}<div class="empty">{m.empty}</div>{/if}
+  {#if m.empty}<Empty text={m.empty} />{/if}
 
   <div class="dbtn">
     {#if m.footer}

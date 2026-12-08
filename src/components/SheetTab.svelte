@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte';
   import { app } from '../lib/state/app.svelte';
   import { sheetView } from '../lib/rules';
+  import Empty from './Empty.svelte';
   import Row from './Row.svelte';
 
   const c = $derived(app.current);
@@ -104,7 +105,7 @@
         {/snippet}
       </Row>
     {:else}
-      <div class="empty">No features yet.</div>
+      <Empty icon="scroll" text="No features yet." />
     {/each}
   </div>
 </div>

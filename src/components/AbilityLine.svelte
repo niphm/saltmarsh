@@ -16,7 +16,7 @@
   {/snippet}
   {#snippet actions()}
     <Star on={x.fav} name={x.name} onclick={() => app.toggleFavorite('ability', x.id)} />
-    <button class="btn pri sm hit" type="button" aria-label="Use {x.name}" onclick={() => app.useAbility(x.id)}>Use</button>
+    <button class="btn pri sm hit main" type="button" aria-label="Use {x.name}" onclick={() => app.useAbility(x.id)}>Use</button>
     {#if app.edit}
       <button class="btn sm ghost hit" type="button" aria-label="Edit {x.name}" onclick={() => app.openEdit({ kind: 'ability', id: x.id })}>Edit</button>
     {/if}

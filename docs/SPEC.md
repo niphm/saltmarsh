@@ -56,12 +56,12 @@ Hidden in play mode: every Add button; every per-row Edit button; spell slot set
 Always available: spending and restoring anything (hit points, slots, resources, item counts, coins), conditions, rests, equipping and unequipping gear, switching characters, Undo.
 
 ### 3.3 Character header
-- Tall portrait (3:4, cropped on upload, biased to the top of the image so faces stay in).
+- Tall portrait (3:4, cropped on upload, biased to the top of the image so faces stay in). It fills the height of the name, stats and hit points beside it rather than setting the card's height. With no picture, a small avatar with the name's first letter sits beside the name instead (56px on a phone, 72px on desktop).
 - Name, species, class, level, background.
-- Armor, initiative, speed, proficiency bonus, spell save DC, spell attack bonus. DC is 8 + proficiency + casting ability modifier.
+- Stats in two groups: combat (Armor, Initiative, Speed), and proficiency and spellcasting (Prof., Spell DC, Spell atk). DC is 8 + proficiency + casting ability modifier. On desktop the groups sit side by side with a rule between them, to the right of the name when there's room.
 - Hit point bar with the current amount larger than the maximum, one amount box and Damage, Heal, Temp buttons. Damage uses temporary hit points first. Colour by health: green above 60%, amber from 30% to 60%, red below 30%, and at 0 a red outlined bar that also says "Down" (not colour alone). Companions use the same bands. The dark themes share one green, amber and red; Sailcloth has darker versions of the same hues.
 - Conditions as removable chips, with a picker to add one.
-- Phone layout: portrait on the left filling the height of the name and stats; stats in a 3-column grid; hit point bar full width with its controls on one row beneath.
+- Phone layout: a picture on the left filling the height of the name and stats, with the stats in two rows of three beside it; with no picture, the avatar beside the name and the stats full width, each label beside its number. Hit point bar full width with its controls on one row beneath.
 
 ### 3.4 Combat card (the core of the app)
 Always reachable while scrolling, full or compact:
@@ -101,7 +101,9 @@ Actions, Spellbook, Inventory, Equipped, Companions, Sheet in one horizontal row
 Spell slots per level and class resources (sorcery points, etc.) as diamonds. Tap a filled diamond to spend one, a hollow one to restore it. Resources with more than 12 uses show a number with − and +. Each resource resets on short rest, long rest, or never.
 
 ### 3.6 Spells
-Spellbook tab: spells grouped by level, each with casting time, concentration and ritual tags, range, duration, a roll/effect line, and an expandable description. Unprepared spells are dimmed and cannot be cast.
+Spellbook tab: spells grouped by level, each with casting time, concentration and ritual tags, range, duration, a roll/effect line, and an expandable description. Unprepared spells are dimmed and cannot be cast. On phones the concentration tag reads "Conc." (the full word for screen readers).
+
+Under the spell save DC heading, for characters with concentration spells: "Concentrating on X" with the time left and an End button, or a "Not concentrating." placeholder.
 
 Casting:
 - Cantrips cast immediately.
@@ -131,7 +133,7 @@ End concentration automatically, and say so:
 On taking damage while concentrating, show the save DC (10 or half the damage, whichever is higher). The app does not roll or resolve the save.
 
 ### 3.8 Actions tab
-Abilities grouped by cost: Actions, Bonus actions, Reactions, No action needed, Longer than a turn. Each has a name, a roll/effect line, an optional linked resource with a cost per use, an attack flag, an optional "gives back" setting and a description. Use spends the coin and the resource, and the message says what's left of the resource (free casts, sorcery points) and which coin was spent. Universal actions sit under Actions as buttons.
+Abilities grouped by cost: Actions, Bonus actions, Reactions, No action needed, Longer than a turn. Each has a name, a roll/effect line, an optional linked resource with a cost per use, an attack flag, an optional "gives back" setting and a description. Use spends the coin and the resource, and the message says what's left of the resource (free casts, sorcery points) and which coin was spent. Universal actions sit under Actions as buttons. Actions and Reactions always show; with none of the character's own they say so ("No reactions of your own yet.") above the universal ones.
 
 Above the groups, two shortcut sections, each shown only when it has something in it:
 - **Favorites.** Abilities, spells and items the player starred, each with its usual button (Use, Cast, Equip). Every ability, spell and item row has a star (Actions, Spellbook, Inventory). The star is a flag on the record, so it syncs with the character and nothing is copied.
@@ -143,7 +145,7 @@ Above the groups, two shortcut sections, each shown only when it has something i
 - **Gear.** Count, Equip or Unequip, and a tag showing where it is worn.
 
 ### 3.10 Equipped
-A body outline with eleven spots: head, neck, back/cloak, armor/body, hands/arms, waist, main hand, off hand, ring left, ring right, feet. Each spot is a card joined by a line to a marker on the body. Filled spots use the accent color.
+A body outline with eleven spots: head, neck, back/cloak, armor/body, hands/arms, waist, main hand, off hand, ring left, ring right, feet. Each spot is a card joined by a line to a marker on the body. Filled spots use the accent color; empty ones read "+ Empty" in the placeholder style.
 
 - Tapping a spot picks, swaps or clears the item. One item per spot.
 - Inventory and Equipped are two views of the same `slot` field on an item. Changing either updates the other.
@@ -173,7 +175,9 @@ Every change shows a confirmation message with **Undo**, which restores the char
 - Eight themes, chosen per character. Five come from the players' pages in David's earlier character tracker: Harbor (Azrael: hull navy, sea teal, brass; the default), Midnight (Tidewick: midnight navy, sky blue, gold), Hearth (Hestia: hearth green, violet, gold), Storm (Miku: violet, sea teal, gold) and Forge (Kenpachi: iron, ember copper, steel). Three more: Corsair (burgundy, gold), Lighthouse (slate, signal yellow) and Sailcloth (the light theme: canvas, navy, sea blue). Each defines an accent and a second "companion" color, and every text color meets WCAG AA contrast (`src/styles/themes.test.ts` checks). They replaced the prototype's four (Tidewater, Ember, Feywild, Vellum); a saved character on one of those gets the closest new theme (Harbor, Forge, Storm, Sailcloth).
 - Type: Source Serif 4 for the character name, big numbers, coin letters, round counter and dialog titles. Alegreya Sans for all body text, buttons and labels. David rejected a blackletter display face and a geometric sans. The fonts are served with the app (Fontsource packages), not from Google.
 - Coins are the signature element: round, filled with the accent, a short flip animation when spent. Respect `prefers-reduced-motion`.
-- Rows are compact: name and details on the left, buttons on the right, description expands on tap.
+- Rows are compact: buttons at the top right, the name and details flowing around them (so a second line uses the full width), description expands on tap. The buttons' 44px tap areas reach up into the gap above the row, not down over the details. The main button (Use, Cast, Equip) has one minimum width so stars and buttons line up.
+- Four text levels in every theme: `--ink` for names and numbers, `--ink-2` (a mix of ink and mute) for descriptions and details, `--mute` for labels and metadata (at least 5.5:1 on every surface), and disabled controls, which are unfilled with a dashed edge and mute text rather than faded. No opacity on text; no text under 12px. `themes.test.ts` checks the levels stay apart.
+- Empty lists and spots use one placeholder (`Empty.svelte`): a subtle line icon and a short sentence in a dashed outline.
 
 ## 5. Data model
 

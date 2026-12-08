@@ -12,29 +12,39 @@ export interface StatView {
   full: string;
 }
 
-export interface HeaderView {
-  /** "Human · Divine Soul Sorcerer · level 4 · Sailor" */
-  subtitle: string;
+/** Related stats shown together: combat, then proficiency and spellcasting. */
+export interface StatGroup {
+  /** For screen readers: "Combat", "Proficiency and spellcasting". */
+  label: string;
   stats: StatView[];
 }
 
+export interface HeaderView {
+  /** "Human · Divine Soul Sorcerer · level 4 · Sailor" */
+  subtitle: string;
+  groups: StatGroup[];
+}
+
 export function headerView(c: Character): HeaderView {
-  const stats: StatView[] = [
+  const combat: StatView[] = [
     { value: String(c.ac), label: 'Armor', full: 'Armor class' },
     { value: signed(abilityMod(c.abilities.dex) + c.initBonus), label: 'Initiative', full: 'Initiative' },
     { value: String(c.speed), label: 'Speed', full: 'Speed in feet' },
-    { value: signed(c.prof), label: 'Prof.', full: 'Proficiency bonus' },
   ];
+  const skill: StatView[] = [{ value: signed(c.prof), label: 'Prof.', full: 'Proficiency bonus' }];
   const st = spellStats(c);
   if (st) {
-    stats.push(
+    skill.push(
       { value: String(st.dc), label: 'Spell DC', full: 'Spell save DC' },
       { value: signed(st.attack), label: 'Spell atk', full: 'Spell attack bonus' },
     );
   }
   return {
     subtitle: [c.species, c.className, `level ${c.level}`, c.background].filter(Boolean).join(' · '),
-    stats,
+    groups: [
+      { label: 'Combat', stats: combat },
+      { label: st ? 'Proficiency and spellcasting' : 'Proficiency', stats: skill },
+    ],
   };
 }
 
@@ -66,6 +76,8 @@ export interface AbilityGroup {
   cost: Cost;
   title: string;
   rows: AbilityRow[];
+  /** Said when the group has none of the character's own: "No reactions of your own yet." */
+  empty: string;
   /** Things anyone can do sit under their group as buttons: Dash, Dodge, ... and Opportunity attack. */
   universal: { name: string; help: string }[];
 }
@@ -86,7 +98,8 @@ export function abilityGroups(c: Character): AbilityGroup[] {
     const anyone = cost === 'action' || cost === 'reaction';
     if (!list.length && !anyone) return [];
     const rows = list.map((x) => abilityRow(c, x));
-    return [{ cost, title: GROUP_TITLE[cost], rows, universal: anyone ? anyoneCan(cost, list) : [] }];
+    const empty = `No ${GROUP_TITLE[cost].toLowerCase()} of your own yet.`;
+    return [{ cost, title: GROUP_TITLE[cost], rows, empty, universal: anyone ? anyoneCan(cost, list) : [] }];
   });
 }
 

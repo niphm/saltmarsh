@@ -20,6 +20,7 @@ import {
   doneAttacking,
   editForm,
   endCombat,
+  endConcentration,
   endEffect,
   equipChoices,
   equipItem,
@@ -440,6 +441,10 @@ class AppState {
 
   endEffect(id: string): void {
     this.run((c) => endEffect(c, id));
+  }
+
+  endConcentration(): void {
+    this.run((c) => endConcentration(c));
   }
 
   adjustPool(kind: PoolView['kind'], key: string, delta: 1 | -1): void {

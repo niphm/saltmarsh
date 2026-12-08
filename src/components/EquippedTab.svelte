@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/state/app.svelte';
   import { bodyChoices, bodyView } from '../lib/rules';
+  import Empty from './Empty.svelte';
   import Row from './Row.svelte';
 
   const c = $derived(app.current);
@@ -47,7 +48,9 @@
           style:top="{s.top}%"
           onclick={() => app.pickSpot(s.key)}
         >
-          <span>{s.label}</span><b>{s.item || 'Empty'}</b>
+          <span>{s.label}</span>{#if s.item}<b>{s.item}</b>{:else}<b
+              ><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" /></svg>Empty</b
+            >{/if}
         </button>
       {/each}
     </div>
@@ -65,7 +68,7 @@
         {/snippet}
       </Row>
     {:else}
-      <div class="empty">Nothing. Items equipped without a body spot show up here.</div>
+      <Empty icon="gem" text="Nothing yet." hint="Gear equipped without a body spot shows up here." />
     {/each}
   </div>
 </div>
@@ -94,7 +97,7 @@
     max-width: 780px;
     margin: 0 auto;
   }
-  svg {
+  .doll > svg {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -149,7 +152,7 @@
   }
   .slotc span {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--mute);
@@ -159,9 +162,18 @@
     font-size: 15px;
     overflow-wrap: anywhere;
   }
+  /* An empty spot: the same quiet placeholder look as empty lists, with a plus to say tap to fill it. */
   .slotc:not(.on) b {
     font-weight: 400;
     color: var(--mute);
-    font-style: italic;
+  }
+  .slotc svg {
+    width: 11px;
+    height: 11px;
+    margin-right: 5px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
   }
 </style>

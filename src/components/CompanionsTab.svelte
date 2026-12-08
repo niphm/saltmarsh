@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/state/app.svelte';
   import CompanionCard from './CompanionCard.svelte';
+  import Empty from './Empty.svelte';
 </script>
 
 <div class="sec">
@@ -14,5 +15,9 @@
 {#each app.current.companions as p (p.id)}
   <CompanionCard {p} />
 {:else}
-  <div class="empty">No companions yet. Add a familiar, mount, beast or sidekick in edit mode and it gets its own hit points, actions and turn.</div>
+  <Empty
+    icon="paw"
+    text="No companions yet."
+    hint="A familiar, mount or sidekick added in edit mode gets its own hit points, actions and turn."
+  />
 {/each}

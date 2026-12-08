@@ -7,7 +7,9 @@ import {
   castSpell,
   castWarnings,
   durationToRounds,
+  concentrationView,
   effectLabel,
+  endConcentration,
   endEffect,
   spellStats,
 } from './spells';
@@ -296,5 +298,30 @@ describe('effects', () => {
     expect(endEffect(c, id)).toEqual({ ok: true, message: 'Ended Bless.' });
     expect(c.concentration).toBe('');
     expect(c.effects).toEqual([]);
+  });
+});
+
+describe('concentration', () => {
+  it('says what you are concentrating on and how long is left', () => {
+    const c = fighting();
+    const rounds = c.effects[0]!.rounds;
+    expect(concentrationView(c)).toEqual({ show: true, on: true, text: `Concentrating on Bless · ${rounds} rounds left` });
+  });
+
+  it('says when you are not concentrating, only for characters with concentration spells', () => {
+    const c = tidewick();
+    endConcentration(c);
+    expect(c.spells.some((s) => s.conc)).toBe(true);
+    expect(concentrationView(c)).toEqual({ show: true, on: false, text: 'Not concentrating.' });
+    c.spells = c.spells.filter((s) => !s.conc);
+    expect(concentrationView(c).show).toBe(false);
+  });
+
+  it('ends concentration and its effect', () => {
+    const c = fighting();
+    expect(endConcentration(c)).toEqual({ ok: true, message: 'Ended concentration on Bless.' });
+    expect(c.concentration).toBe('');
+    expect(c.effects.some((e) => e.conc)).toBe(false);
+    expect(endConcentration(c)).toEqual({ ok: false, error: "You aren't concentrating on anything." });
   });
 });

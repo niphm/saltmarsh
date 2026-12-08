@@ -186,17 +186,33 @@ export function castSpell(c: Character, spellId: string, level: CastLevel, cost:
 
 /* ---------- lasting effects ---------- */
 
+/** "3 rounds left", "9 min left", "1 hour left", or '' for an effect tracked with no countdown. */
+export function effectTimeLeft(e: Effect): string {
+  if (e.rounds === null) return '';
+  const r = e.rounds;
+  const hours = Math.round(r / 600);
+  return (r <= 20 ? `${r} round${r === 1 ? '' : 's'}` : r < 600 ? `${Math.round(r / 10)} min` : `${hours} hour${hours === 1 ? '' : 's'}`) + ' left';
+}
+
 export function effectLabel(e: Effect): string {
-  let t = e.name + (e.conc ? ' · concentration' : '');
-  if (e.rounds !== null) {
-    const r = e.rounds;
-    const hours = Math.round(r / 600);
-    t +=
-      ' · ' +
-      (r <= 20 ? `${r} round${r === 1 ? '' : 's'}` : r < 600 ? `${Math.round(r / 10)} min` : `${hours} hour${hours === 1 ? '' : 's'}`) +
-      ' left';
-  }
-  return t;
+  return [e.name + (e.conc ? ' · concentration' : ''), effectTimeLeft(e)].filter(Boolean).join(' · ');
+}
+
+export interface ConcentrationView {
+  /** Shown for characters with a concentration spell, or while concentrating. */
+  show: boolean;
+  on: boolean;
+  /** "Concentrating on Bless · 9 rounds left", or "Not concentrating." */
+  text: string;
+}
+
+/** What the Spellbook tab says about concentration. */
+export function concentrationView(c: Character): ConcentrationView {
+  const e = c.effects.find((x) => x.conc);
+  const name = c.concentration || e?.name || '';
+  if (!name) return { show: c.spells.some((s) => s.conc), on: false, text: 'Not concentrating.' };
+  const left = e ? effectTimeLeft(e) : '';
+  return { show: true, on: true, text: `Concentrating on ${name}${left ? ` · ${left}` : ''}` };
 }
 
 /** End concentration and its effect. Returns the spell's name, or '' if there was nothing to drop. */
@@ -205,6 +221,15 @@ export function dropConcentration(c: Character): string {
   c.concentration = '';
   c.effects = c.effects.filter((e) => !e.conc);
   return name;
+}
+
+/** Stop concentrating, ending the spell's effect. */
+export function endConcentration(c: Character): Result {
+  const e = c.effects.find((x) => x.conc);
+  const name = c.concentration || e?.name || '';
+  if (!name) return fail("You aren't concentrating on anything.");
+  dropConcentration(c);
+  return ok(`Ended concentration on ${name}.`);
 }
 
 export function endEffect(c: Character, effectId: string): Result {

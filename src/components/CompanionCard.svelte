@@ -2,6 +2,7 @@
   import { app } from '../lib/state/app.svelte';
   import { COMPANION_HP_STEPS, COST_LABEL, hpBand, hpPercent } from '../lib/rules';
   import type { Companion } from '../lib/model/types';
+  import Empty from './Empty.svelte';
   import Row from './Row.svelte';
   import Portrait from './Portrait.svelte';
 
@@ -71,7 +72,7 @@
           {/snippet}
         </Row>
       {:else}
-        <div class="empty">No actions yet.</div>
+        <Empty text="No actions yet." />
       {/each}
     </div>
   </div>
