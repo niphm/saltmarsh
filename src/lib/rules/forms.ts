@@ -36,7 +36,9 @@ export type EditTarget =
   | { kind: 'resource'; id?: string }
   | { kind: 'feature'; id?: string }
   | { kind: 'companion'; id?: string }
-  | { kind: 'companionAction'; companionId: string; id?: string };
+  | { kind: 'companionAction'; companionId: string; id?: string }
+  /** A group inventory item: shared data, saved by the party store, not by saveEdit. */
+  | { kind: 'groupItem'; id?: string; consumable?: boolean };
 
 export interface EditForm {
   title: string;
@@ -323,6 +325,10 @@ export function editForm(c: Character, t: EditTarget): EditForm | null {
       };
     }
 
+    // Group items aren't part of a character; groupItemForm() makes their form.
+    case 'groupItem':
+      return null;
+
     case 'companionAction': {
       const p = c.companions.find((x) => x.id === t.companionId);
       if (!p) return null;
@@ -511,6 +517,9 @@ export function saveEdit(c: Character, t: EditTarget, v: FormValues): Result {
       return ok(`${t.id ? 'Saved' : 'Added'} ${name}.`);
     }
 
+    case 'groupItem':
+      return fail('Group items are saved to the group, not the character.');
+
     case 'companionAction': {
       const p = c.companions.find((x) => x.id === t.companionId);
       if (!p) return fail('That companion is gone.');
@@ -568,6 +577,9 @@ export function deleteEdit(c: Character, t: EditTarget): Result {
       const x = removeById(c.companions, t.id);
       return x ? ok(`Removed ${x.name}.`) : gone;
     }
+    case 'groupItem':
+      return fail('Group items are removed from the group, not the character.');
+
     case 'companionAction': {
       const p = c.companions.find((x) => x.id === t.companionId);
       const x = p && removeById(p.actions, t.id);

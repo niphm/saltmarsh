@@ -240,5 +240,25 @@ export interface Character {
   turn: Turn;
 }
 
+/** The party a player belongs to, with its shared purse (in copper). Shared data, not part of a character. */
+export interface Party {
+  id: string;
+  name: string;
+  copper: number;
+}
+
+/** An item in the party's group inventory. */
+export interface GroupItem {
+  id: string;
+  name: string;
+  qty: number;
+  consumable: boolean;
+  cost: Cost;
+  desc: string;
+  /** Username of whoever changed it last. */
+  changedBy: string;
+  updatedAt: string;
+}
+
 /** The character's own id on the combat card's actor switch. Companions use their own ids. */
 export const PC = 'pc';
