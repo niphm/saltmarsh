@@ -10,12 +10,15 @@ import type {
   Effect,
   Feature,
   Item,
+  JournalEntry,
+  JournalPart,
   Resource,
   ResetOn,
   SkinId,
   Spell,
   Turn,
 } from './types';
+import { JOURNAL_PARTS } from './types';
 
 export const ABILITY_KEYS: AbilityKey[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const COSTS: Cost[] = ['action', 'bonus', 'reaction', 'free', 'long'];
@@ -82,6 +85,7 @@ export function blankCharacter(): Character {
     effects: [],
     features: [],
     notes: '',
+    journal: [],
     bodySex: 'm',
     bodySize: 'm',
     companions: [],
@@ -188,6 +192,18 @@ const normEffect = (e: Obj): Effect => ({
 
 const normFeature = (f: Obj): Feature => ({ id: str(f.id) || newId(), name: str(f.name, 'Feature'), desc: str(f.desc) });
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const normJournal = (j: Obj): JournalEntry => ({
+  id: str(j.id) || newId(),
+  session: int(j.session, 0, 0),
+  date: DATE.test(str(j.date)) ? str(j.date) : '',
+  title: str(j.title, 'Session'),
+  ...(Object.fromEntries(JOURNAL_PARTS.map((k) => [k, str(j[k])])) as Record<JournalPart, string>),
+  tags: str(j.tags),
+  createdAt: str(j.createdAt),
+  updatedAt: str(j.updatedAt),
+});
+
 const normCompanionAction = (x: Obj): CompanionAction => ({
   id: str(x.id) || newId(),
   name: str(x.name, 'Action'),
@@ -274,6 +290,7 @@ export function normalize(raw: unknown): Character {
     effects: objs(d.effects).map(normEffect),
     features: objs(d.features).map(normFeature),
     notes: str(d.notes),
+    journal: objs(d.journal).map(normJournal),
     bodySex: oneOf(d.bodySex, ['m', 'f'] as const, 'm'),
     bodySize: oneOf(d.bodySize, ['s', 'm', 'l'] as const, 'm'),
     companions: objs(d.companions).map(normCompanion),

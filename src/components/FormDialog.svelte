@@ -51,6 +51,11 @@
             {f.label}
             <textarea id="{id}-{f.key}" bind:value={values[f.key]}></textarea>
           </label>
+        {:else if f.type === 'date'}
+          <label class:w={f.wide} for="{id}-{f.key}">
+            {f.label}
+            <input id="{id}-{f.key}" type="date" bind:value={values[f.key]} />
+          </label>
         {:else if f.type === 'number'}
           <label class="n" class:w={f.wide} for="{id}-{f.key}">
             {f.label}

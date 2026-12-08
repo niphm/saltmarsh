@@ -159,6 +159,24 @@ export interface Feature {
   desc: string;
 }
 
+/** The parts of a journal entry beyond its title, in the order they show. */
+export const JOURNAL_PARTS = ['summary', 'events', 'npcs', 'places', 'quests', 'loot', 'followUps'] as const;
+export type JournalPart = (typeof JOURNAL_PARTS)[number];
+
+/** One session in the character's journal. */
+export interface JournalEntry extends Record<JournalPart, string> {
+  id: string;
+  /** Session number, or 0 when not given. */
+  session: number;
+  /** The date played, as YYYY-MM-DD ('' if not set). */
+  date: string;
+  title: string;
+  /** Comma-separated. */
+  tags: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CompanionAction {
   id: string;
   name: string;
@@ -230,6 +248,8 @@ export interface Character {
   effects: Effect[];
   features: Feature[];
   notes: string;
+  /** Session entries, newest first when shown. */
+  journal: JournalEntry[];
   bodySex: 'm' | 'f';
   bodySize: 's' | 'm' | 'l';
   companions: Companion[];

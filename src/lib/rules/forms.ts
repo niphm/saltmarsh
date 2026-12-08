@@ -6,9 +6,10 @@ import { ABILITY_KEYS, HIT_DICE, newId, newTurn } from '../model/character';
 import type { AbilityKey, BodySpot, Character, CoinKey, Cost, ResetOn } from '../model/types';
 import { ABILITY_NAMES, COST_LABEL, ordinal, profForLevel } from './constants';
 import { BODY_SPOTS, spotLabel, wear } from './items';
+import { deleteJournal, journalForm, saveJournal } from './journal';
 import { fail, ok, type Result } from './result';
 
-export type FieldType = 'text' | 'number' | 'select' | 'check' | 'textarea';
+export type FieldType = 'text' | 'number' | 'select' | 'check' | 'textarea' | 'date';
 
 export interface FormField {
   key: string;
@@ -37,6 +38,7 @@ export type EditTarget =
   | { kind: 'feature'; id?: string }
   | { kind: 'companion'; id?: string }
   | { kind: 'companionAction'; companionId: string; id?: string }
+  | { kind: 'journal'; id?: string }
   /** A group inventory item: shared data, saved by the party store, not by saveEdit. */
   | { kind: 'groupItem'; id?: string; consumable?: boolean };
 
@@ -329,6 +331,9 @@ export function editForm(c: Character, t: EditTarget): EditForm | null {
     case 'groupItem':
       return null;
 
+    case 'journal':
+      return journalForm(c, t.id);
+
     case 'companionAction': {
       const p = c.companions.find((x) => x.id === t.companionId);
       if (!p) return null;
@@ -520,6 +525,9 @@ export function saveEdit(c: Character, t: EditTarget, v: FormValues): Result {
     case 'groupItem':
       return fail('Group items are saved to the group, not the character.');
 
+    case 'journal':
+      return saveJournal(c, t.id, v);
+
     case 'companionAction': {
       const p = c.companions.find((x) => x.id === t.companionId);
       if (!p) return fail('That companion is gone.');
@@ -579,6 +587,8 @@ export function deleteEdit(c: Character, t: EditTarget): Result {
     }
     case 'groupItem':
       return fail('Group items are removed from the group, not the character.');
+    case 'journal':
+      return deleteJournal(c, t.id);
 
     case 'companionAction': {
       const p = c.companions.find((x) => x.id === t.companionId);

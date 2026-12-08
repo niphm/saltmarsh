@@ -1,8 +1,15 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  /** A compact row: name and details on the left, buttons on the right, description expands on tap. */
-  let { summary, desc, actions, dim = false }: { summary: Snippet; desc: string; actions: Snippet; dim?: boolean } = $props();
+  /** A compact row: name and details on the left, buttons on the right, description expands on tap.
+      `body`, when given, replaces the plain-text description (e.g. a journal entry's headed parts). */
+  let {
+    summary,
+    desc = '',
+    body,
+    actions,
+    dim = false,
+  }: { summary: Snippet; desc?: string; body?: Snippet; actions: Snippet; dim?: boolean } = $props();
 
   // The buttons' size, so the name and details can flow around them (see the CSS).
   let w = $state(0);
@@ -12,7 +19,9 @@
 <div class="row" class:dim style:--rbw="{w}px" style:--rbh="{h}px">
   <details>
     <summary>{@render summary()}</summary>
-    {#if desc}
+    {#if body}
+      <div class="desc">{@render body()}</div>
+    {:else if desc}
       <div class="desc">{desc}</div>
     {:else}
       <div class="desc meta">No description yet.</div>
