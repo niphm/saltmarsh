@@ -79,6 +79,16 @@ describe('hit points', () => {
     c.hp.cur = 6;
     expect(hpView(c).band).toBe('low');
   });
+
+  it('gives the numbers separately, and says Down at 0 rather than relying on colour', () => {
+    const c = tidewick();
+    expect(hpView(c)).toMatchObject({ cur: 22, max: 26, temp: '', status: '' });
+    c.hp.temp = 4;
+    expect(hpView(c).temp).toBe('+4 temp');
+    c.hp.temp = 0;
+    c.hp.cur = 0;
+    expect(hpView(c)).toMatchObject({ band: 'down', status: 'Down', percent: 0, aria: 'Hit points 0 of 26. Down' });
+  });
 });
 
 describe('conditions', () => {

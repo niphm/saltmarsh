@@ -29,7 +29,7 @@
   </div>
 
   <div class="hp">
-    <div class="bar hpbar" role="img" aria-label="Hit points {p.hp.cur} of {p.hp.max}">
+    <div class="bar hpbar" class:down={hpBand(p.hp.cur, p.hp.max) === 'down'} role="img" aria-label="Hit points {p.hp.cur} of {p.hp.max}">
       <i class={hpBand(p.hp.cur, p.hp.max)} style:width="{hpPercent(p.hp.cur, p.hp.max)}%"></i>
       <em>{p.hp.cur} / {p.hp.max} HP</em>
     </div>
