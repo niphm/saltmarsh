@@ -78,6 +78,8 @@ export interface Ability {
   /** Using it gives back this coin (Action Surge gives back 'a'). */
   grants: CoinKey | '';
   desc: string;
+  /** Starred: also shown under Favourites on the Actions tab. */
+  fav: boolean;
 }
 
 export interface Spell {
@@ -93,6 +95,8 @@ export interface Spell {
   ritual: boolean;
   prepared: boolean;
   desc: string;
+  /** Starred: also shown under Favourites on the Actions tab. */
+  fav: boolean;
 }
 
 export interface Item {
@@ -104,6 +108,10 @@ export interface Item {
   cost: Cost;
   slot: BodySpot;
   desc: string;
+  /** Starred: also shown under Favourites on the Actions tab. */
+  fav: boolean;
+  /** A consumable listed on the Actions tab (on unless the player hides it). */
+  quick: boolean;
 }
 
 export interface Coins {

@@ -66,7 +66,7 @@ describe('coin menus', () => {
 
   it('dims abilities whose resource is short', () => {
     const c = fighting();
-    c.actions.push({ id: newId(), name: 'Twinned Spell', cost: 'bonus', detail: '', resId: 'sp', resCost: 4, attack: false, grants: '', desc: '' });
+    c.actions.push({ id: newId(), name: 'Twinned Spell', cost: 'bonus', detail: '', resId: 'sp', resCost: 4, attack: false, grants: '', desc: '', fav: false });
     const opt = coinMenu(c, PC, 'b').groups.find((g) => g.key === 'ability')!.options.find((o) => o.name === 'Twinned Spell')!;
     expect(opt.unavailable).toBe('Not enough Sorcery points left.');
     expect(opt.note).toBe('Sorcery points 3/4');

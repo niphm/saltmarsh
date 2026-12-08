@@ -16,6 +16,7 @@ export function exampleCharacter(): Character {
     attack: false,
     grants: '' as const,
     desc: '',
+    fav: false,
     ...a,
   });
   const spell = (s: Partial<Character['spells'][number]> & { name: string }) => ({
@@ -29,6 +30,7 @@ export function exampleCharacter(): Character {
     ritual: false,
     prepared: true,
     desc: '',
+    fav: false,
     ...s,
   });
   const item = (i: Partial<Character['items'][number]> & { name: string }) => ({
@@ -38,6 +40,8 @@ export function exampleCharacter(): Character {
     cost: 'action' as const,
     slot: '' as const,
     desc: '',
+    fav: false,
+    quick: true,
     ...i,
   });
 
