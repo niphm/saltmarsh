@@ -4,8 +4,11 @@ import { db } from '../cloud/client';
 import { party } from '../cloud/party.svelte';
 import { portraits } from '../cloud/portraits.svelte';
 import { CloudSync, type SyncHost } from '../cloud/sync';
-import { PC, type AbilityKey, type Character, type CoinKey, type Cost, type SkinId } from '../model/types';
+import { PC, type AbilityKey, type Character, type CoinKey, type Cost, type SkinId, type TodoItem } from '../model/types';
 import {
+  doneTodo,
+  levelUp,
+  type LevelChoice,
   addCondition,
   adjustCompanionHp,
   adjustItemQty,
@@ -109,7 +112,9 @@ export type Dialog =
   | { kind: 'form'; target: EditTarget; form: EditForm }
   | { kind: 'shortRest' }
   /** Bringing a character's data over from the old tracker. */
-  | { kind: 'oldImport'; data: OldData; from: 'device' | 'file' };
+  | { kind: 'oldImport'; data: OldData; from: 'device' | 'file' }
+  /** The level-up wizard. */
+  | { kind: 'levelUp' };
 
 /** Tabs under the header. */
 export type TabId = 'actions' | 'spells' | 'items' | 'gear' | 'companions' | 'sheet' | 'journal';
@@ -875,6 +880,30 @@ class AppState {
   shortRest(d: Dialog, plan: ShortRestPlan): void {
     this.closeDialog(d);
     this.run((c) => shortRest(c, plan));
+  }
+
+  /* ---------- levelling up ---------- */
+
+  openLevelUp(): void {
+    this.dialog = { kind: 'levelUp' };
+  }
+
+  /** Gain a level. Returns the problem to show in the wizard, or '' when done (and the wizard closes). */
+  levelUp(d: Dialog, choice: LevelChoice): string {
+    const r = this.apply((c) => levelUp(c, choice));
+    if (!r.ok) return r.error;
+    this.closeDialog(d);
+    this.tab = 'sheet';
+    return '';
+  }
+
+  /** Open the form a to-do item points at. */
+  openTodo(t: TodoItem): void {
+    if (t.form) this.openEdit({ kind: t.form });
+  }
+
+  doneTodo(id: string): void {
+    this.run((c) => doneTodo(c, id));
   }
 }
 

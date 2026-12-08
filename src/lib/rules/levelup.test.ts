@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blankCharacter, normalize } from '../model/character';
 import type { Character } from '../model/types';
 import { tidewick } from './fixtures';
-import { classFor, doneTodo, levelUp, levelUpPlan, slotTable, type LevelPlan } from './levelup';
+import { classFor, doneTodo, levelHpLine, levelUp, levelUpPlan, levelUpSummary, slotTable, type LevelPlan } from './levelup';
 import { CLASSES } from '../data/classes';
 
 const plan = (c: Character, classId?: string): LevelPlan => {
@@ -207,5 +207,33 @@ describe('to-do items', () => {
     expect(doneTodo(c, first.id).ok).toBe(true);
     expect(c.todo.some((t) => t.id === first.id)).toBe(false);
     expect(doneTodo(c, first.id).ok).toBe(false);
+  });
+});
+
+describe('levelUpSummary', () => {
+  it('lists what will change with the numbers the player chose', () => {
+    const c = character('Open Hand Monk', 5, {
+      hp: { cur: 43, max: 43, temp: 0 },
+      hitDice: { die: 8, used: 0 },
+      speed: 45,
+      abilities: { str: 15, dex: 17, con: 11, int: 12, wis: 12, cha: 8 },
+      resources: [res('focus', 'Focus points', 5, { reset: 'short' })],
+    });
+    const p = plan(c);
+    expect(levelUpSummary(c, p, { roll: 5, bonus: 0, values: { speed: 45 } })).toEqual([
+      'Level 5 → 6',
+      '+5 hit points: 43 → 48',
+      'Hit dice: 6 d8',
+      'Focus points: 5 → 6',
+      'New: Wholeness of Body, 1 use',
+      'New features: Empowered Strikes, Wholeness of Body',
+      'New actions: Wholeness of Body',
+    ]);
+  });
+
+  it('asks for a roll the die can make', () => {
+    const c = character('Wizard', 3, { hitDice: { die: 6, used: 0 } });
+    expect(levelHpLine(c, plan(c), 9, 0)).toBe('Type a roll from 1 to 6.');
+    expect(levelHpLine(c, plan(c), null, 0)).toBe('Type a roll from 1 to 6.');
   });
 });

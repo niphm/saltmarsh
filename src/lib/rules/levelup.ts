@@ -344,3 +344,40 @@ export function doneTodo(c: Character, id: string): Result {
   c.todo = c.todo.filter((x) => x.id !== id);
   return ok('Ticked off.');
 }
+
+/** The value a row will get: the player's number, or the suggestion. */
+const chosen = (row: LevelRow, values: LevelChoice['values']): number => {
+  const v = values[row.key];
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.trunc(v)) : row.to;
+};
+
+/** The wizard's hit point line: "+9 hit points: 51 → 60". */
+export function levelHpLine(c: Character, plan: LevelPlan, roll: number | null, bonus: number | null): string {
+  if (roll === null || !Number.isInteger(roll) || roll < 1 || roll > plan.hp.die) return `Type a roll from 1 to ${plan.hp.die}.`;
+  const gain = hpGain(roll, plan.hp.con, Math.max(0, Math.trunc(bonus ?? 0)));
+  return `+${gain} hit points: ${c.hp.max} → ${c.hp.max + gain}`;
+}
+
+/** The wizard's last step: everything that will change, one line each. */
+export function levelUpSummary(c: Character, plan: LevelPlan, choice: LevelChoice): string[] {
+  const lines = [`Level ${plan.from} → ${plan.to}`, levelHpLine(c, plan, choice.roll, choice.bonus)];
+  lines.push(`Hit dice: ${plan.to} d${plan.hp.die}`);
+  for (const r of plan.rows) {
+    const v = chosen(r, choice.values);
+    if (r.key.startsWith('new:')) {
+      if (v > 0) lines.push(`New: ${r.label.replace(/ \(new\)$/, '')}, ${v} ${v === 1 ? 'use' : 'uses'}`);
+    } else if (v !== r.from) lines.push(`${r.label}: ${r.from} → ${v}`);
+  }
+  if (plan.features.length) lines.push(`New features: ${plan.features.map((x) => x.name).join(', ')}`);
+  if (plan.actions.length) lines.push(`New actions: ${plan.actions.join(', ')}`);
+  if (plan.todo.length) lines.push(`Then ${plural(plan.todo.length, 'thing')} to do, listed on the Sheet`);
+  return lines;
+}
+
+/** The button on a to-do item, by the form it opens. */
+export const TODO_BUTTON: Record<Exclude<TodoForm, ''>, string> = {
+  character: 'Edit details',
+  spell: 'Add spell',
+  feature: 'Add feature',
+  ability: 'Add action',
+};

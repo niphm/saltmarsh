@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { app } from '../lib/state/app.svelte';
-  import { sheetView } from '../lib/rules';
+  import { MAX_LEVEL, sheetView, TODO_BUTTON } from '../lib/rules';
   import Empty from './Empty.svelte';
   import Row from './Row.svelte';
 
@@ -31,6 +31,26 @@
     if (f) void app.openOldBackup(f);
   }
 </script>
+
+<div class="sec">
+  <h2>
+    Level {c.level}
+    {#if c.level < MAX_LEVEL}<button class="btn sm hit" type="button" onclick={() => app.openLevelUp()}>Level up</button>{/if}
+  </h2>
+  {#if c.todo.length}
+    <ul class="todo" aria-label="To do after levelling up">
+      {#each c.todo as t (t.id)}
+        <li>
+          <span><small class="meta">Level {t.level}:</small> {t.text}</span>
+          <span class="tb">
+            {#if t.form}<button class="btn sm hit" type="button" onclick={() => app.openTodo(t)}>{TODO_BUTTON[t.form]}</button>{/if}
+            <button class="btn sm pri hit" type="button" aria-label="Done: {t.text}" onclick={() => app.doneTodo(t.id)}>Done</button>
+          </span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</div>
 
 <div class="sec">
   <h2>Abilities</h2>
@@ -155,6 +175,32 @@
 {/if}
 
 <style>
+  .todo {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .todo li {
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 6px 8px 6px 10px;
+  }
+  .todo li > span:first-child {
+    flex: 1;
+  }
+  .tb {
+    display: flex;
+    gap: 6px;
+    flex: none;
+  }
   .old {
     margin: 0 0 8px;
   }
@@ -275,6 +321,12 @@
     }
     .grid6 {
       grid-template-columns: repeat(3, 1fr);
+    }
+    .todo li {
+      flex-wrap: wrap;
+    }
+    .tb {
+      margin-left: auto;
     }
     .two {
       grid-template-columns: 1fr;

@@ -38,3 +38,13 @@ package's `LICENSE` file under `node_modules`.
   (https://github.com/huertatipografica/Alegreya-Sans).
 - Source Serif 4: Copyright Adobe (http://www.adobe.com/), with Reserved Font Name
   'Source'. Source is a trademark of Adobe in the United States and/or other countries.
+
+## System Reference Document 5.2.1 (`src/lib/data/classes.ts`)
+
+The level-up wizard's class tables (hit dice, proficiency bonus, spell slots, class resources, cantrips and
+prepared spells, feature names and the levels they come at, and the SRD subclasses) come from the System
+Reference Document 5.2.1. The feature descriptions are short summaries written for this app.
+
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC,
+available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0
+International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.

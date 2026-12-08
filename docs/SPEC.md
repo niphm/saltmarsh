@@ -168,7 +168,7 @@ Each pet or companion has a portrait, kind, hit points, armor, speed, attacks pe
 Selecting a companion in the combat card, or using one of its actions, switches to a **companion-only view**: the combat card recolors to the theme's companion color and reads "Companion turn: NAME", the companion's full card docks directly beneath it as one continuous frame, and the character's header, resources and tabs are hidden. A "Back to CHARACTER" button returns.
 
 ### 3.12 Sheet
-Ability scores and modifiers, saving throws, skills (with proficiency or Expertise; in edit mode a tap steps a skill through proficient, Expertise and back), features and traits with descriptions, free-text notes, the Old tracker section (bring data over from this device or from the old Data page's backup file; see 3.15), and Delete character (edit mode only).
+The level, with Level up (see 3.16) and any to-do items left from levelling up, each with a button to the right form and Done. Then ability scores and modifiers, saving throws, skills (with proficiency or Expertise; in edit mode a tap steps a skill through proficient, Expertise and back), features and traits with descriptions, free-text notes, the Old tracker section (bring data over from this device or from the old Data page's backup file; see 3.15), and Delete character (edit mode only).
 
 ### 3.12a Journal
 One entry per session, newest first (by date played, then session number). Each has a title, session number, date played, summary, key events, NPCs, places, quests and leads, loot and rewards, follow-ups and tags, as in the old tracker. A closed entry shows its title, "Session 7 · Nov 22, 2026" and the start of the summary; opening it shows the filled-in parts under headings. A search box matches any part. New entry and Edit are always there, not only in edit mode, since writing up a session is part of play. A new entry suggests the next session number and today's date. Add, edit and delete have Undo.
@@ -191,6 +191,14 @@ The old character pages (niphm.github.io/characters/) saved to the same site's s
 - When the device has old data for the open character, a card above the header says "Found your old tracker data … Bring it over?" with Review and Not now. Not now hides it on this device; the Sheet tab's Old tracker section always offers it, plus a backup file from the old Data page for a device without the data.
 - Review lists what would change: hit points, used pips and slots, hit dice, death saves, short rests, conditions (free text matched to known conditions; the rest is listed as left out), concentration, coins (platinum and electrum turned into gold and silver), item counts matched by name, new items, and journal entries not already here. Items only in this app stay. Bringing it over is one change with Undo.
 - While the shared group inventory is empty, Review also offers to start it with this device's old Group inventory (items and coins). That can't be undone. David's device (Tidewick) goes first, so his copy is the starting point (David, 2026-12-08).
+
+### 3.16 Level up
+The Sheet's Level up button opens a wizard; nothing changes until its last step, and the whole level-up is one Undo. It reads the 2024 class tables in `src/lib/data/classes.ts` (from the SRD 5.2.1, credited in THIRD_PARTY_NOTICES.md; the feature descriptions are short summaries written for the app). The class comes from the class name ("Berserker Barbarian"); if none is found the player picks it. Multiclassing isn't covered.
+- Hit points: the fixed amount (half the die + 1) or a typed roll, plus Constitution, plus extra per level from features such as Tough (suggested from the character's features), at least 1. Hit dice follow the level.
+- From the class table, each number editable: proficiency bonus, attacks, class speed bonus, spell slots (Pact slots move up a level), and resource maximums matched by name (Rage, Channel Divinity, Sorcery Points, Focus Points, Wild Shape...), plus resources the level brings. Numbers move by the table's change, so a character's own difference is kept (one extra Channel Divinity stays one extra). Resources the table doesn't know, such as free casts, are left alone.
+- New features from the class and SRD subclasses, skipping ones the character already has, with any uses and actions they bring.
+- Afterwards, a to-do list on the Sheet: Ability Score Improvement or Epic Boon, a subclass feature for a subclass not in the SRD, more cantrips or prepared spells, a new spell level, changed dice (Rage Damage, Martial Arts, Sneak Attack), and the new proficiency bonus.
+Decided by David on 2026-12-08: load the SRD class tables and keep each character's own variations. Level 6 is expected around February 2027.
 
 ## 4. Visual design
 
@@ -217,6 +225,7 @@ Character:
 - `coins {gp, sp, cp}`
 - `conditions [name]`, `conc` (name of the concentration spell), `effects [{id, name, conc, rounds|null}]`
 - `features [{id, name, desc}]`, `notes`
+- `todo [{id, level, text, form}]` (what is left after levelling up; `form` is the form its button opens)
 - `journal [{id, session, date (YYYY-MM-DD), title, summary, events, npcs, places, quests, loot, followUps, tags, createdAt, updatedAt}]`
 - `bodySex: m|f`, `bodySize: s|m|l`
 - `pets [{id, name, kind, portrait, hp {cur, max}, ac, speed, attacks, desc, actions [...], turn}]`
@@ -242,7 +251,7 @@ Group inventory (wish list Phase B): `parties (id, name, copper)`, `party_member
 
 Carry these forward as known gaps, not as requirements, unless David asks:
 - No dice roller. Nothing is rolled or resolved automatically.
-- No rules database. Spells, abilities and items are typed in by hand. Level-up is manual.
+- No rules database. Spells, abilities and items are typed in by hand. (The level-up wizard uses the SRD class tables; see 3.16.)
 - No exhaustion levels, inspiration or initiative order. (Hit dice and death saves were added with the wish list's Phase A; see docs/WISHLIST-PLAN.md.)
 - Two-Weapon Fighting, weapon masteries and similar are not enforced.
 - Reaction spells are not checked against the one-slot-per-turn rule.
