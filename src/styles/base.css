@@ -325,8 +325,9 @@ textarea {
   .ph {
     display: inline;
   }
+  /* As specific as the input selector, so components' own select heights don't win on phones. */
   input:not([type='checkbox']):not([type='radio']):not([type='file']),
-  select {
+  select:not([multiple]):not([size]):not([hidden]) {
     min-height: 44px;
   }
 }
