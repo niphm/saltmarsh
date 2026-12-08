@@ -2,7 +2,7 @@
  * Edit mode's Add and Edit forms. Each form is data (its fields and starting values); saving and deleting
  * are rules functions like any other, so they get the same one-level Undo.
  */
-import { ABILITY_KEYS, newId, newTurn } from '../model/character';
+import { ABILITY_KEYS, HIT_DICE, newId, newTurn } from '../model/character';
 import type { AbilityKey, BodySpot, Character, CoinKey, Cost, ResetOn } from '../model/types';
 import { ABILITY_NAMES, COST_LABEL, ordinal, profForLevel } from './constants';
 import { BODY_SPOTS, spotLabel, wear } from './items';
@@ -66,6 +66,7 @@ const RESET_OPTIONS: { value: ResetOn; label: string }[] = [
   { value: 'long', label: 'Long rest' },
   { value: 'none', label: 'Never (manual)' },
 ];
+const HIT_DIE_OPTIONS = HIT_DICE.map((d) => ({ value: String(d), label: `d${d}` }));
 const GRANT_OPTIONS: { value: CoinKey | ''; label: string }[] = [
   { value: '', label: 'Nothing' },
   { value: 'a', label: 'Your action (Action Surge)' },
@@ -99,6 +100,7 @@ const LIMIT = {
   qty: [0, 9999],
   resCost: [1, 99],
   resMax: [0, 99],
+  regain: [0, 99],
   slots: [0, 9],
 } as const satisfies Record<string, readonly [number, number]>;
 type LimitKey = keyof typeof LIMIT;
@@ -136,6 +138,7 @@ export function editForm(c: Character, t: EditTarget): EditForm | null {
           num('level', 'Level', 'level'),
           num('prof', 'Proficiency bonus', 'prof'),
           num('hpMax', 'Max hit points', 'hpMax'),
+          { key: 'hitDie', label: 'Hit die (one per level)', type: 'select', options: HIT_DIE_OPTIONS },
           num('ac', 'Armor class', 'ac'),
           num('speed', 'Speed (ft)', 'speed'),
           num('initBonus', 'Extra initiative bonus', 'initBonus'),
@@ -151,6 +154,7 @@ export function editForm(c: Character, t: EditTarget): EditForm | null {
           level: c.level,
           prof: c.prof,
           hpMax: c.hp.max,
+          hitDie: String(c.hitDice.die),
           ac: c.ac,
           speed: c.speed,
           initBonus: c.initBonus,
@@ -259,12 +263,29 @@ export function editForm(c: Character, t: EditTarget): EditForm | null {
     case 'resource': {
       const r = t.id ? c.resources.find((x) => x.id === t.id) : undefined;
       if (t.id && !r) return null;
+      const others = c.resources.filter((x) => x.id !== r?.id);
       return {
         title: r ? 'Edit resource' : 'Add resource',
         message: '',
         canDelete: !!r,
-        fields: [NAME, num('max', 'Maximum', 'resMax'), { key: 'reset', label: 'Comes back on', type: 'select', options: RESET_OPTIONS }, DESC],
-        values: r ? { name: r.name, max: r.max, reset: r.reset, desc: r.desc } : { name: '', max: 1, reset: 'long', desc: '' },
+        fields: [
+          NAME,
+          num('max', 'Maximum', 'resMax'),
+          { key: 'reset', label: 'Comes back on', type: 'select', options: RESET_OPTIONS },
+          num('shortRegain', 'Uses back on a short rest (long-rest resources, e.g. Rage 1)', 'regain', true),
+          {
+            key: 'refillId',
+            label: 'Short rest option: each use refills (e.g. Sorcerous Restoration)',
+            type: 'select',
+            wide: true,
+            options: [{ value: '', label: 'Nothing' }, ...others.map((x) => ({ value: x.id, label: x.name }))],
+          },
+          num('refillAmount', 'Uses it refills', 'regain'),
+          DESC,
+        ],
+        values: r
+          ? { name: r.name, max: r.max, reset: r.reset, shortRegain: r.shortRegain, refillId: r.refillId, refillAmount: r.refillAmount, desc: r.desc }
+          : { name: '', max: 1, reset: 'long', shortRegain: 0, refillId: '', refillAmount: 0, desc: '' },
       };
     }
 
@@ -349,6 +370,8 @@ export function saveEdit(c: Character, t: EditTarget, v: FormValues): Result {
       const max = read(v.hpMax, c.hp.max, 'hpMax');
       c.hp.cur = nextHp(c.hp.cur, c.hp.max, max);
       c.hp.max = max;
+      c.hitDice.die = HIT_DICE.find((d) => String(d) === String(v.hitDie)) ?? c.hitDice.die;
+      c.hitDice.used = Math.min(c.hitDice.used, c.level);
       c.ac = read(v.ac, c.ac, 'ac');
       c.speed = read(v.speed, c.speed, 'speed');
       c.initBonus = read(v.initBonus, c.initBonus, 'initBonus');
@@ -438,7 +461,18 @@ export function saveEdit(c: Character, t: EditTarget, v: FormValues): Result {
       if (!name) return fail(NEEDS_NAME);
       const r = t.id ? c.resources.find((x) => x.id === t.id) : undefined;
       if (t.id && !r) return fail('That resource is gone.');
-      const fields = { name, max: read(v.max, 1, 'resMax'), reset: oneOf(v.reset, ['short', 'long', 'none'] as const, 'long'), desc: text(v.desc) };
+      const refillId = c.resources.some((x) => x.id === v.refillId && x.id !== r?.id) ? String(v.refillId) : '';
+      const refillAmount = refillId ? read(v.refillAmount, 0, 'regain') : 0;
+      if (refillId && refillAmount === 0) return fail('Say how many uses it refills.');
+      const fields = {
+        name,
+        max: read(v.max, 1, 'resMax'),
+        reset: oneOf(v.reset, ['short', 'long', 'none'] as const, 'long'),
+        shortRegain: read(v.shortRegain, 0, 'regain'),
+        refillId,
+        refillAmount,
+        desc: text(v.desc),
+      };
       if (r) {
         Object.assign(r, fields);
         r.used = Math.min(r.used, r.max);
@@ -521,8 +555,9 @@ export function deleteEdit(c: Character, t: EditTarget): Result {
     case 'resource': {
       const x = removeById(c.resources, t.id);
       if (!x) return gone;
-      // Abilities that spent it no longer spend anything.
+      // Abilities that spent it no longer spend anything, and nothing refills it.
       for (const a of c.actions) if (a.resId === x.id) a.resId = '';
+      for (const o of c.resources) if (o.refillId === x.id) Object.assign(o, { refillId: '', refillAmount: 0 });
       return ok(`Deleted ${x.name}.`);
     }
     case 'feature': {

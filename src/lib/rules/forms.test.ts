@@ -19,7 +19,7 @@ describe('character details', () => {
     expect(f.canDelete).toBe(false);
     expect(f.values).toMatchObject({ name: 'Tidewick Greyholt', level: 4, hpMax: 26, cha: tidewick().abilities.cha, spellAbility: 'cha' });
     expect(f.fields.map((x) => x.key)).toEqual([
-      'name', 'className', 'species', 'background', 'level', 'prof', 'hpMax', 'ac', 'speed', 'initBonus', 'attacks',
+      'name', 'className', 'species', 'background', 'level', 'prof', 'hpMax', 'hitDie', 'ac', 'speed', 'initBonus', 'attacks',
       'str', 'dex', 'con', 'int', 'wis', 'cha', 'spellAbility',
     ]);
   });
