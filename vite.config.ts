@@ -8,5 +8,7 @@ export default defineConfig({
   plugins: [svelte()],
   test: {
     include: ['src/**/*.test.ts'],
+    // Vitest blanks CSS files by default; the theme files must be read for the contrast test.
+    css: { include: [/src\/styles\/themes\//] },
   },
 });
