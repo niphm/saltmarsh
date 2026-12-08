@@ -42,6 +42,7 @@ import {
   spotLabel,
   swapPortrait,
   toggleCoin,
+  toggleFavorite,
   toggleSave,
   toggleSkill,
   unequipItem,
@@ -55,6 +56,7 @@ import {
   type CoinType,
   type EditForm,
   type EditTarget,
+  type FavKind,
   type FormValues,
   type HpChange,
   type MenuCommand,
@@ -468,6 +470,11 @@ class AppState {
 
   useAbility(id: string): void {
     this.run((c) => useAbility(c, id));
+  }
+
+  /** The star on a row: Favorites at the top of the Actions tab. */
+  toggleFavorite(kind: FavKind, id: string): void {
+    this.run((c) => toggleFavorite(c, kind, id));
   }
 
   useUniversal(name: string): void {

@@ -46,21 +46,27 @@ export interface ItemRow {
   canUse: boolean;
   /** A consumable with none left is dimmed. */
   dim: boolean;
+  /** "2 left", for lists without the − and + buttons (the Actions tab). */
+  left: string;
+  fav: boolean;
 }
 
+export const itemRow = (x: Item): ItemRow => ({
+  id: x.id,
+  name: x.name,
+  desc: x.desc,
+  qty: x.qty,
+  worn: spotLabel(x.slot),
+  equipped: !!x.slot,
+  costLabel: x.consumable ? COST_LABEL[x.cost] : '',
+  canUse: x.consumable && x.qty > 0,
+  dim: x.consumable && x.qty < 1,
+  left: x.consumable ? (x.qty ? `${x.qty} left` : 'None left') : x.qty > 1 ? `${x.qty} carried` : '',
+  fav: x.fav,
+});
+
 export function inventoryView(c: Character): { consumables: ItemRow[]; gear: ItemRow[] } {
-  const row = (x: Item): ItemRow => ({
-    id: x.id,
-    name: x.name,
-    desc: x.desc,
-    qty: x.qty,
-    worn: spotLabel(x.slot),
-    equipped: !!x.slot,
-    costLabel: x.consumable ? COST_LABEL[x.cost] : '',
-    canUse: x.consumable && x.qty > 0,
-    dim: x.consumable && x.qty < 1,
-  });
-  return { consumables: c.items.filter((x) => x.consumable).map(row), gear: c.items.filter((x) => !x.consumable).map(row) };
+  return { consumables: c.items.filter((x) => x.consumable).map(itemRow), gear: c.items.filter((x) => !x.consumable).map(itemRow) };
 }
 
 /** The − and + beside an item's count. */
