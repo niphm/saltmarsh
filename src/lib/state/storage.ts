@@ -53,6 +53,17 @@ export const saveTrackerClosed = (closed: boolean): void => void set(TRACKER, cl
 const ACCOUNT = 'turnwise.v2.account';
 const SYNC = 'turnwise.v2.sync';
 const AUTH = 'turnwise.v2.auth';
+const GROUP = 'turnwise.v2.group';
+
+/** The last group inventory seen, so it can be shown (read only) while offline. Checked by the party store. */
+export function loadGroupCache(): unknown {
+  try {
+    return JSON.parse(get(GROUP) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+export const saveGroupCache = (value: unknown): void => void set(GROUP, JSON.stringify(value));
 
 /** Who the characters on this device belong to. Lets the app open signed in while offline. */
 export interface Account {
@@ -100,7 +111,7 @@ export const saveSyncState = (s: SyncState): void => void set(SYNC, JSON.stringi
 
 /** Signing out: remove this player's characters, sync bookkeeping and session from this device. */
 export function clearDevice(): void {
-  for (const k of [KEY, LAST, ACCOUNT, SYNC, AUTH]) {
+  for (const k of [KEY, LAST, ACCOUNT, SYNC, AUTH, GROUP]) {
     try {
       localStorage.removeItem(k);
     } catch {
