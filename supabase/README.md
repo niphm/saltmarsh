@@ -7,7 +7,8 @@ in `src/lib/config.ts`.
 - `migrations/` holds the schema: the `characters` table, its row-level security, the
   `updated_at` trigger, and the private `portraits` bucket with its policies; the group inventory
   (`parties`, `party_members`, `party_items`); and history (`character_history`, which players can
-  add to and read but not change, and `party_history`, written by triggers). See docs/SPEC.md section 6.
+  add to and read but not change, and `party_history`, written by triggers); and `admins` (logins that can
+  open every character, and their test mode). See docs/SPEC.md section 6.
 - `config.jsonc` is for the local stack only. It does not change the hosted project.
 
 ## How sign-in works
@@ -145,6 +146,16 @@ where p.name = 'Saltmarsh crew' and u.email = 'their-username@players.invalid';
 
 Remove a player with `delete from public.party_members where user_id = (select id from auth.users where email = 'their-username@players.invalid');`.
 The app picks up a change the next time it opens or comes back to the front.
+
+## Admins
+
+An admin can open, view and change every player's character from the app (docs/SPEC.md 3.19). Only
+David's `tidewick` login is one. Add or remove an admin in the SQL editor:
+
+```
+insert into public.admins (user_id) select id from auth.users where email = 'their-username@players.invalid';
+delete from public.admins where user_id = (select id from auth.users where email = 'their-username@players.invalid');
+```
 
 ## Changing the schema
 

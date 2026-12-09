@@ -216,6 +216,14 @@ An audit trail, on the History tab after Journal (David, 2026-12-09; plan in doc
 - **Undo:** the newest entry is held on the device while Undo could still take its change away; Undo drops it, so undone changes are never saved (David, 2026-12-09). It goes up with the next change, when Undo stops being possible, on sign-out, or the next time the app starts.
 - **Kept forever** (David, 2026-12-09). Entries wait in `turnwise.v2.historyQueue` on the device and go up a moment after each change, so history works offline; the tab shows the device's waiting entries straight away.
 - **Group inventory:** written on the server by triggers on `party_items` and `parties`, with the username, so it's complete whichever device or version made the change. The list reloads when a group change arrives live.
+- **Who made it:** the server stamps each character entry with the username that made it. An entry made by someone else (an admin, 3.19) says "by tidewick".
+
+### 3.19 Admin and test mode
+For testing and troubleshooting (David, 2026-12-09). The right belongs to the login, not the character: only logins in `public.admins` (just `tidewick`) have it, and that list is changed in SQL only.
+- **Admin button** in the top bar, only for an admin. Admin mode adds every other player's characters to the character list, under "Other players", with their username. Picking one loads it fresh from the cloud. It can be viewed and changed like the admin's own; changes save straight to that player's row (last save wins, as with two devices). A banner says whose character it is.
+- Other players' characters are never kept on the admin's device or synced as the admin's. Turning admin mode off (or signing out) closes them and goes back to the admin's own character. An admin can't delete another player's character, and no one can move a character to another player.
+- Their History tab shows the character's own history; the admin's changes appear there marked "by tidewick".
+- **Test mode** (a switch in the admin banner, kept on the server): changes are still real, but the history they make, the character's and the group inventory's, is marked Test and shown only while test mode is on. A red-edged banner says so while it's on.
 
 ## 4. Visual design
 
@@ -266,6 +274,8 @@ Whether combat state (`turn`, `round`, `roundLog`) belongs in the same document 
 Group inventory (wish list Phase B): `parties (id, name, copper)`, `party_members (party_id, user_id)` and `party_items (id, party_id, name, qty, consumable, cost, description, changed_by, updated_at)`, one row per item so two players changing different items never overwrite each other. Row-level security limits every table to the party's members; players can't change membership or the party row. Counts change through `party_item_adjust` and `party_item_take`, and the purse through `party_coins_change`, each atomic on the server. A trigger stamps `changed_by` with the username. `party_items` and `parties` are in the `supabase_realtime` publication. David creates the party and its members in SQL (see supabase/README.md).
 
 History (3.18): `character_history (id, character_id, owner, at, area, summary, changes, saved_at)`, written by the app with ids made on the device (a retry is ignored, not doubled); a player can insert and read their own rows and can't update or delete any. `party_history (id, party_id, at, username, kind, item, changes)` is written only by the `party_items_history` and `parties_purse_history` triggers; members can read their party's. Applied to the live project 2026-12-09 with David's OK (version 20261209210152).
+
+Admin and test mode (3.19): `admins (user_id, test_mode)`, readable and switchable (test mode only) by its own login. `is_admin()` gates extra policies: admins read and update every character (no insert or delete), read every history and add history for any character, and read and upload portraits in any folder. `admin_characters()` lists every character with its player's username for admins (nothing for anyone else). The `characters_keep_owner` trigger stops anyone signed in from moving a character to another account. `character_history` gains `made_by` (stamped by a trigger) and `test` (only admins may set it); `party_history` gains `test`, set by its triggers from the admin's test mode. Applied to the live project 2026-12-09 with David's OK (version 20261209212109).
 
 ## 7. What the prototype does not do
 
