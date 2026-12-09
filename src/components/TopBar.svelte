@@ -19,7 +19,7 @@
   <!-- Screen readers hear about saving only when it goes wrong. -->
   <span class="visually-hidden" role="status">{SAVE_ALERT.includes(app.saveStatus) ? SAVE_LABEL[app.saveStatus] : ''}</span>
   {#if app.account}
-    <button class="btn sm ghost hit out" type="button" onclick={() => app.signOut()}>Sign out</button>
+    <button class="btn sm ghost hit out" type="button" onclick={() => void app.signOut()}>Sign out</button>
   {/if}
   <span class="sp"></span>
   {#if app.edit}

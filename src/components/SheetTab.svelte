@@ -169,7 +169,7 @@
     <h2>Account</h2>
     <div class="acct">
       <span>Signed in as <b>{app.account.username}</b></span>
-      <button class="btn" type="button" onclick={() => app.signOut()}>Sign out</button>
+      <button class="btn" type="button" onclick={() => void app.signOut()}>Sign out</button>
     </div>
   </div>
 {/if}

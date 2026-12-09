@@ -1,11 +1,15 @@
 import { exampleCharacter } from '../model/example';
 import { authErrorMessage, emailToUsername, normalizeUsername, parseHandoff, passwordProblem, usernameProblem, usernameToEmail } from '../cloud/account';
 import { db } from '../cloud/client';
+import { history } from '../cloud/history.svelte';
 import { party } from '../cloud/party.svelte';
+import { newId } from '../model/character';
 import { portraits } from '../cloud/portraits.svelte';
 import { CloudSync, type SyncHost } from '../cloud/sync';
 import { PC, type AbilityKey, type Character, type CoinKey, type Cost, type SkinId, type TodoItem } from '../model/types';
 import {
+  historyEntry,
+  historyNote,
   doneTodo,
   levelUp,
   type LevelChoice,
@@ -121,7 +125,7 @@ export type Dialog =
   | { kind: 'tour' };
 
 /** Tabs under the header. */
-export type TabId = 'actions' | 'spells' | 'items' | 'gear' | 'companions' | 'sheet' | 'journal';
+export type TabId = 'actions' | 'spells' | 'items' | 'gear' | 'companions' | 'sheet' | 'journal' | 'history';
 
 export interface Toast {
   id: number;
@@ -221,6 +225,10 @@ class AppState {
     // A change tied to shared data (the group inventory) can't be undone here alone: no Undo for it.
     const undo = opts.undo !== false;
     this.undoSnapshot = undo ? prev : null;
+    // History: held back while Undo could take the change away. Otherwise the last entry can go up now.
+    const entry = historyEntry(prev, draft, r.message, newId(), new Date());
+    if (entry) history.record(entry, undo);
+    else history.release();
     if (opts.actor !== undefined) this.actorId = opts.actor;
     if (r.message) this.showToast(r.message, undo);
     else this.hideToast(); // a silent change: don't leave an Undo on screen that would undo it instead
@@ -231,6 +239,7 @@ class AppState {
     const prev = this.undoSnapshot;
     if (!prev) return;
     this.undoSnapshot = null;
+    history.dropHeld(); // an undone change isn't kept in the history
     this.replace(prev);
     this.showToast('Undone.', false);
   }
@@ -317,6 +326,7 @@ class AppState {
     this.sync?.stop();
     this.sync = null;
     party.stop();
+    history.stop();
     this.needsSignIn = true;
     this.closeDialog();
   }
@@ -332,14 +342,18 @@ class AppState {
   }
 
   private startCloud(id: string, username: string): void {
-    // Characters left by a different player whose session ended: not this player's.
-    if (this.account && this.account.id !== id) this.resetCharacters();
+    // Characters (and history waiting to go up) left by a different player whose session ended: not this player's.
+    if (this.account && this.account.id !== id) {
+      this.resetCharacters();
+      history.clear();
+    }
     this.account = { id, username };
     saveAccount(this.account);
     this.needsSignIn = false;
     if (!this.sync) this.sync = new CloudSync(id, this.syncHost);
     this.sync.start();
     party.start(id);
+    history.start();
   }
 
   /** Sign in with a login David made. Returns what went wrong, or '' when signed in. */
@@ -357,10 +371,13 @@ class AppState {
   }
 
   /** Sign out, removing this player's characters from the device. Asks first, warning if changes haven't been saved. */
-  signOut(): void {
+  async signOut(): Promise<void> {
+    // Undo is over once signed out, so the last history entry goes up with the rest.
+    history.release();
+    await history.flushNow();
     const go = () => void this.finishSignOut();
     const who = this.account ? ` as ${this.account.username}` : '';
-    if (this.sync?.pending()) {
+    if (this.sync?.pending() || history.pending()) {
       this.confirm('Sign out now?', "Some changes haven't reached cloud save yet. Signing out now loses them.", 'Sign out anyway', go, true);
     } else this.confirm('Sign out?', `You'll need your password to sign in again${who}.`, 'Sign out', go);
   }
@@ -378,6 +395,7 @@ class AppState {
       // offline: the session is removed from this device below anyway
     }
     clearDevice();
+    history.clear();
     await portraits.clear();
     this.needsSignIn = true;
     this.edit = false;
@@ -407,6 +425,7 @@ class AppState {
     if (byId.has(this.currentId) || remove.includes(this.currentId)) {
       // Undo would put back the copy this device had, over the newer one.
       this.undoSnapshot = null;
+      history.release();
       if (this.toast?.undo) this.hideToast();
     }
     this.characters = list;
@@ -735,6 +754,7 @@ class AppState {
     this.selectCharacter(c.id);
     this.persist();
     this.sync?.changed(c.id);
+    history.record(historyNote(c, 'Created this character.', newId(), new Date()), false);
     this.edit = true;
     this.tab = 'actions';
     this.openEdit({ kind: 'character' });
@@ -751,6 +771,7 @@ class AppState {
       this.currentId = (list[0] as Character).id;
       this.actorId = PC;
       this.undoSnapshot = null;
+      history.release();
       this.persist();
       this.sync?.deleted(c.id);
       for (const x of added) this.sync?.changed(x.id);

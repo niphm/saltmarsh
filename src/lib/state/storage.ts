@@ -1,5 +1,6 @@
 import { normalize } from '../model/character';
 import type { Character } from '../model/types';
+import type { HistoryEntry } from '../rules/history';
 
 /**
  * Saving on this device. Phase 5 adds cloud save on Supabase on top of this; the device copy stays
@@ -157,9 +158,25 @@ export function loadSyncState(): SyncState {
 
 export const saveSyncState = (s: SyncState): void => void set(SYNC, JSON.stringify(s));
 
+/* ---------- history waiting to go up ---------- */
+
+const HISTORY = 'turnwise.v2.historyQueue';
+
+/** History entries made on this device that haven't reached the cloud yet. */
+export function loadHistoryQueue(): HistoryEntry[] {
+  try {
+    const raw: unknown = JSON.parse(get(HISTORY) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((e): e is HistoryEntry => !!e && typeof e === 'object' && typeof (e as HistoryEntry).id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export const saveHistoryQueue = (q: HistoryEntry[]): boolean => set(HISTORY, JSON.stringify(q));
+
 /** Signing out: remove this player's characters, sync bookkeeping and session from this device. */
 export function clearDevice(): void {
-  for (const k of [KEY, LAST, ACCOUNT, SYNC, AUTH, GROUP]) {
+  for (const k of [KEY, LAST, ACCOUNT, SYNC, AUTH, GROUP, HISTORY]) {
     try {
       localStorage.removeItem(k);
     } catch {
