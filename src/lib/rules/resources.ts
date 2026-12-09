@@ -86,5 +86,6 @@ export function adjustPool(c: Character, kind: PoolView['kind'], key: string, de
   const next = Math.max(0, Math.min(r.max, r.used + delta));
   if (next === r.used) return fail(delta > 0 ? `No ${r.name} left.` : `${r.name} is already full.`);
   r.used = next;
-  return ok(`${delta > 0 ? 'Spent' : 'Restored'} one ${r.name}. ${r.max - next} of ${r.max} left.`);
+  // "Sorcery points: spent one." reads right whether the name is singular or plural.
+  return ok(`${r.name}: ${delta > 0 ? 'spent' : 'restored'} one. ${r.max - next} of ${r.max} left.`);
 }

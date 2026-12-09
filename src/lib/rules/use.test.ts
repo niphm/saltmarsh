@@ -85,7 +85,7 @@ describe('resources strip', () => {
   it('spends and restores one at a time, within limits', () => {
     const c = fighting();
     expect(adjustPool(c, 'slot', '0', 1)).toEqual({ ok: true, message: 'Spent a 1st level slot. 2 of 4 left.' });
-    expect(adjustPool(c, 'resource', 'fav', 1)).toEqual({ ok: true, message: 'Spent one Favored by the Gods. 0 of 1 left.' });
+    expect(adjustPool(c, 'resource', 'fav', 1)).toEqual({ ok: true, message: 'Favored by the Gods: spent one. 0 of 1 left.' });
     expect(adjustPool(c, 'resource', 'fav', 1).ok).toBe(false);
     expect(adjustPool(c, 'slot', '1', -1).ok).toBe(false);
   });
