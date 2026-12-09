@@ -33,7 +33,7 @@ This file is the plan for wish 2. David's answers (2026-12-09) are under Decisio
 | Edits | Every field changed in edit mode: details, abilities, proficiencies, spells, features, actions, items, slot setup, portrait, theme |
 | Level up | The wizard's summary, plus each change it made |
 | Old tracker | The import, and what it brought over |
-| Group inventory | What this character did to it: items added, changed, removed, given and taken, and coins put in or taken from the purse |
+| Group inventory | Every change by anyone in the party: items added, changed, removed, given and taken, and the purse, with who did it |
 
 Not recorded: switching characters or tabs, turning edit mode on and off, favourite stars, signing in and out, and cloud save loading a copy from another device (that device recorded the change when it was made).
 
@@ -48,7 +48,7 @@ History starts on the day it goes live. Earlier changes can't be rebuilt.
 
 ### Undo
 
-Undo is recorded too. The undone entry stays in the list, struck through and marked "Undone", so the history shows what really happened. It isn't hidden or removed.
+Undone changes are not saved (David, 2026-12-09), which saves space. The newest entry is held on the device while Undo could still take its change away. Undo drops it; otherwise it goes up with the next change, on sign-out, or the next time the app starts.
 
 ### Where it's kept
 
@@ -58,6 +58,7 @@ Undo is recorded too. The undone entry stays in the list, struck through and mar
 - **Append-only**: a player can add entries and read their own characters' entries. Nobody can change or delete them from the app.
 - **Works offline**: entries are saved on the device first and go up with cloud save, just as changes do now.
 - **Survives an overwrite**: when a device with an older copy overwrites a character, that's exactly when you'd want to see what happened. Because history isn't inside the character document, it isn't lost with it.
+- **Group inventory**: a database trigger writes a `party_history` row for every item and purse change on the server, with the player's username. Party members can read it; nobody can change it.
 - **Size**: roughly 100 entries a session for each player, so about 25,000 rows a year for five players, around 10–15 MB. The free plan allows 500 MB.
 
 **Option B: inside each character's saved data.** No database change, but:
@@ -69,32 +70,31 @@ Undo is recorded too. The undone entry stays in the list, struck through and mar
 ### The History tab
 
 - A new tab after Journal.
-- **Only the character on screen.** Switching character shows that character's history. There is no view of other players' characters or of the whole group's inventory (David, 2026-12-09: not needed).
-- **Grouped by day, newest first.** Each day's heading reads like "Thursday 3 December", with the number of changes and the time span (for example, "7:05 pm – 11:40 pm"). Today is open and older days are folded, so tap a day to open it.
+- **Two sides:** the character on screen, and the group inventory (a switch, as on the Inventory tab). There is no view of other players' characters (David, 2026-12-09).
+- **Grouped by day, newest first.** Each day's heading reads like "Thursday 3 December", with the number of changes and the time span (for example, "7:05 pm – 11:40 pm"). The newest day is open and older days are folded (with monthly sessions, the newest day is usually the last session).
 - **A day runs until 4 am**, so a session that goes past midnight stays in one group.
-- **Filters:** All, Combat & HP, Spells & resources, Items & coins, Edits, Journal. Plus a search box.
-- It shows the last 30 days to begin with, and **Show older** loads more.
+- **Filters:** All, Combat & HP, Spells & resources, Items & coins, Rests, Edits, Journal. Plus a search box.
+- It loads the newest 300 entries, and **Show older** loads 300 more. (Counting entries rather than 30 days, so a month between sessions never shows an empty page.)
 - The tab is read-only: there is no editing or deleting.
 
 ## Phases
 
 - **H1, character history:**
-  - The rules: comparing two copies, labels, areas, the day grouping, and the Undo pairing, all unit-tested.
-  - Recording in app state, plus the queue on the device.
-  - The `character_history` table: built and tested on the local stack, then applied to the live project with David's OK.
-- The History tab.
-
-(A second phase for a whole-group history was dropped: David doesn't want a cross-character view.)
+  - The rules: comparing two copies, labels, areas and the day grouping, all unit-tested.
+  - Recording in app state, plus the queue on the device and holding back the newest entry for Undo.
+  - The `character_history` and `party_history` tables: built and tested on the local stack, then applied to the live project with David's OK.
+  - The History tab, with the character and group sides.
 
 ## Decisions for David
 
-1. **Where history is kept:** Option A, a new `character_history` table (David, 2026-12-09). Adding it to the live project still waits for his go-ahead to build.
-2. **What the tab shows:** only the character on screen; no group or cross-character view (David, 2026-12-09).
-3. **Defaults, not yet confirmed:**
-   - Undone changes are shown struck through, not removed.
-   - A day runs until 4 am.
-   - Everything is kept, with no expiry.
-   - David can see everyone's history in the Supabase dashboard.
+All answered by David on 2026-12-09:
+
+1. **Where history is kept:** Option A, new Supabase tables. Go-ahead to build and apply to the live project: "Proceed!"
+2. **What the tab shows:** the character's own history and the group inventory's history; never other characters'.
+3. **Undone changes:** not saved at all (saves database space and upload size).
+4. **A day runs until 4 am:** approved.
+5. **Kept forever:** approved.
+6. **Pausing:** David can live with it; sessions are monthly, and he'll check the project isn't paused before game day.
 
 ## Free plan headroom (checked 2026-12-09)
 
@@ -109,4 +109,4 @@ Undo is recorded too. The undone entry stays in the list, struck through and mar
 ## Status
 
 - 2026-12-09: Wish 1 is done. Sign out sits at the right of the save indicator: at the end of the top line on a phone, and next to the indicator on desktop. It now always asks first, because signing out removes the characters from the device and needs the password to sign back in. The Sheet tab's Account section still has it too.
-- 2026-12-09: David chose Option A and a this-character-only tab. Waiting for his go-ahead to build H1 and add the table to the live project.
+- 2026-12-09: History built. Tables applied to the live project (migration version 20261209210152; the security advisor shows nothing new). Tested on the local stack at 390px and desktop: undone changes and plain movement leave no entry, entries go up within seconds, the group side shows who changed what and refreshes when a group change arrives.

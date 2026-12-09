@@ -97,7 +97,7 @@ Always reachable while scrolling, full or compact:
 Universal actions (2024): Dash, Disengage, Dodge, Help, Hide, Influence, Ready, Search, Study, Utilize. (Attack and Magic are covered by the Attack and Cast a spell groups.)
 
 ### 3.4a Tabs
-Actions, Spellbook, Inventory, Equipped, Companions, Sheet, Journal in one horizontal row. The selected tab has a tinted background and an underline. The row scrolls sideways by itself to show the selected tab (never the page), and fades at an edge when more tabs are off screen.
+Actions, Spellbook, Inventory, Equipped, Companions, Sheet, Journal, History in one horizontal row. The selected tab has a tinted background and an underline. The row scrolls sideways by itself to show the selected tab (never the page), and fades at an edge when more tabs are off screen.
 
 ### 3.5 Resources strip
 Spell slots per level and class resources (sorcery points, etc.) as diamonds. Tap a filled diamond to spend one, a hollow one to restore it. Resources with more than 12 uses show a number with − and +. Each resource resets on short rest, long rest, or never. A long-rest resource can also give back a set number of uses on a short rest (2024 Rage and Channel Divinity: one), and a resource can be a short-rest option that refills another (Sorcerous Restoration: 2 Sorcery Points, once per long rest). Hit dice come last ("Hit dice (d6)", one per level); tapping them only marks them, since healing from them happens in the short rest dialog.
@@ -206,6 +206,17 @@ Decided by David on 2026-12-08: load the SRD class tables and keep each characte
 ### 3.17 The 1-minute tour
 A captioned video of the app at phone size, served with the app (`public/tour/tour.mp4`, H.264 so iPhones play it, with `poster.jpg`). A "New here? Watch the 1-minute tour" card shows once per device (Watch or Not now; remembered in `turnwise.v2.tourSeen`), and the Sheet's Tour section always has it. The dialog plays it muted with controls and lists the captions as text (from `src/lib/data/tour.json`) for screen readers. `scripts/record-tour.mjs` re-records it in one command: it drives Chrome through the tour with the bundled example character on the local stack (a local-only login and party), burns in the captions from the same JSON file, and has Chrome encode the MP4, so no real player data appears and no ffmpeg is needed. Re-record after UI changes the tour shows. Hosting it in the app was David's call (2026-12-08).
 
+### 3.18 History
+An audit trail, on the History tab after Journal (David, 2026-12-09; plan in docs/HISTORY-PLAN.md). Read only.
+- **Two sides:** the character on screen, and the group inventory (a switch, as on the Inventory tab; the choice is kept while switching tabs). There is no view of other players' characters.
+- **Grouped by day, newest first.** A day runs until 4 am, so a session past midnight stays together. Each day's heading has the date ("Today · Wednesday 9 December"; the year only for an earlier year), the number of changes and the time span. The newest day is open; older days fold.
+- **Each entry:** the time, the headline (the rules function's message, or one made from what changed) and an area tag. Tapping it lists each field that changed, before → after ("1st-level slots left: 4 → 3"). Group entries say who made the change.
+- **Filters** (character side): All, Combat & HP, Spells & resources, Items & coins, Rests, Edits, Journal. A search box matches the headline and the changes. It loads 300 entries at a time; Show older loads more.
+- **What's recorded:** every change that goes through app state's `apply()`, found by comparing the character before and after (`historyEntry` in `src/lib/rules/history.ts`). Its tables name each field and its area; a field they don't name is still recorded under a label made from its name. Not recorded: favourite stars, Show on Actions tab, the turn's own bookkeeping (coins, movement) unless the change has a message, switching tabs or characters, and copies loaded from cloud save. A new character gets "Created this character."
+- **Undo:** the newest entry is held on the device while Undo could still take its change away; Undo drops it, so undone changes are never saved (David, 2026-12-09). It goes up with the next change, when Undo stops being possible, on sign-out, or the next time the app starts.
+- **Kept forever** (David, 2026-12-09). Entries wait in `turnwise.v2.historyQueue` on the device and go up a moment after each change, so history works offline; the tab shows the device's waiting entries straight away.
+- **Group inventory:** written on the server by triggers on `party_items` and `parties`, with the username, so it's complete whichever device or version made the change. The list reloads when a group change arrives live.
+
 ## 4. Visual design
 
 - Eight themes, chosen per character. Five come from the players' pages in David's earlier character tracker: Harbor (Azrael: hull navy, sea teal, brass; the default), Midnight (Tidewick: midnight navy, sky blue, gold), Hearth (Hestia: hearth green, violet, gold), Storm (Miku: violet, sea teal, gold) and Forge (Kenpachi: iron, ember copper, steel). Three more: Corsair (burgundy, gold), Lighthouse (slate, signal yellow) and Sailcloth (the light theme: canvas, navy, sea blue). Each defines an accent and a second "companion" color, and every text color meets WCAG AA contrast (`src/styles/themes.test.ts` checks). They replaced the prototype's four (Tidewater, Ember, Feywild, Vellum); a saved character on one of those gets the closest new theme (Harbor, Forge, Storm, Sailcloth).
@@ -253,6 +264,8 @@ Suggested starting point:
 Whether combat state (`turn`, `round`, `roundLog`) belongs in the same document or separately is open. In the prototype it is saved with the character so a phone refresh mid-fight loses nothing.
 
 Group inventory (wish list Phase B): `parties (id, name, copper)`, `party_members (party_id, user_id)` and `party_items (id, party_id, name, qty, consumable, cost, description, changed_by, updated_at)`, one row per item so two players changing different items never overwrite each other. Row-level security limits every table to the party's members; players can't change membership or the party row. Counts change through `party_item_adjust` and `party_item_take`, and the purse through `party_coins_change`, each atomic on the server. A trigger stamps `changed_by` with the username. `party_items` and `parties` are in the `supabase_realtime` publication. David creates the party and its members in SQL (see supabase/README.md).
+
+History (3.18): `character_history (id, character_id, owner, at, area, summary, changes, saved_at)`, written by the app with ids made on the device (a retry is ignored, not doubled); a player can insert and read their own rows and can't update or delete any. `party_history (id, party_id, at, username, kind, item, changes)` is written only by the `party_items_history` and `parties_purse_history` triggers; members can read their party's. Applied to the live project 2026-12-09 with David's OK (version 20261209210152).
 
 ## 7. What the prototype does not do
 
