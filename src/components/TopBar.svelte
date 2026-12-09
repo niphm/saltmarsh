@@ -3,14 +3,25 @@
   import { skinChoices } from '../lib/rules';
 
   const skins = $derived(skinChoices(app.current));
+  /** Admin mode: other players' characters, listed after this player's own. */
+  const others = $derived(app.adminMode ? app.adminList.filter((a) => a.owner !== app.account?.id) : []);
   const SAVE_ALERT = ['offline', 'error', 'device'];
 </script>
 
 <header class="top">
   <select aria-label="Character" value={app.current.id} onchange={(e) => app.selectCharacter(e.currentTarget.value)}>
-    {#each app.characters as ch (ch.id)}
-      <option value={ch.id}>{ch.name}</option>
-    {/each}
+    {#if others.length}
+      <optgroup label="Your characters">
+        {#each app.own as ch (ch.id)}<option value={ch.id}>{ch.name}</option>{/each}
+      </optgroup>
+      <optgroup label="Other players">
+        {#each others as a (a.id)}<option value={a.id}>{a.name} ({a.username})</option>{/each}
+      </optgroup>
+    {:else}
+      {#each app.own as ch (ch.id)}
+        <option value={ch.id}>{ch.name}</option>
+      {/each}
+    {/if}
   </select>
   {#if app.edit}
     <button class="btn sm hit" type="button" onclick={() => app.newCharacter()}>New character</button>
@@ -39,6 +50,9 @@
   <button class="btn sm hit" class:pri={app.edit} type="button" onclick={() => app.toggleEdit()}
     >{app.edit ? 'Done editing' : 'Edit'}</button
   >
+  {#if app.isAdmin}
+    <button class="btn sm hit" class:pri={app.adminMode} type="button" aria-pressed={app.adminMode} onclick={() => void app.toggleAdmin()}>Admin</button>
+  {/if}
 </header>
 
 <style>
@@ -133,8 +147,10 @@
     box-shadow: 0 0 0 2px var(--ring);
   }
   @media (max-width: 640px) {
+    /* Capped, so a long name (admin mode lists every player's) leaves room for the save light and Sign out. */
     select {
       min-height: 44px;
+      max-width: 46vw;
     }
     .sp {
       flex-basis: 100%;

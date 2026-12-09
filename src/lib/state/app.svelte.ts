@@ -1,6 +1,7 @@
 import { exampleCharacter } from '../model/example';
 import { authErrorMessage, emailToUsername, normalizeUsername, parseHandoff, passwordProblem, usernameProblem, usernameToEmail } from '../cloud/account';
 import { db } from '../cloud/client';
+import { AdminSaver, adminStatus, allCharacters, fetchCharacter, saveTestMode, type AdminCharacter } from '../cloud/admin';
 import { history } from '../cloud/history.svelte';
 import { party } from '../cloud/party.svelte';
 import { newId } from '../model/character';
@@ -10,6 +11,7 @@ import { PC, type AbilityKey, type Character, type CoinKey, type Cost, type Skin
 import {
   historyEntry,
   historyNote,
+  type HistoryEntry,
   doneTodo,
   levelUp,
   type LevelChoice,
@@ -167,6 +169,17 @@ class AppState {
   /** The Inventory tab shows this character's things or the group's. */
   inventory = $state<'mine' | 'group'>('mine');
 
+  /** This login is an admin (David's): it can open every player's character. Checked on the server. */
+  isAdmin = $state(false);
+  /** Admin mode: the character list also offers other players' characters. */
+  adminMode = $state(false);
+  /** Test mode (admins): history made now is marked test and shown only in test mode. */
+  testMode = $state(false);
+  /** Every player's characters, for the admin's list. */
+  adminList = $state.raw<AdminCharacter[]>([]);
+  /** Other players' characters open in admin mode, by id. Never saved on this device or synced as this player's. */
+  foreign = $state.raw<Record<string, AdminCharacter>>({});
+
   current: Character = $derived(this.characters.find((c) => c.id === this.currentId) ?? (this.characters[0] as Character));
 
   /** Old tracker data for this character found on this device (the old pages saved to this site's storage). */
@@ -189,6 +202,12 @@ class AppState {
 
   private undoSnapshot: Character | null = null;
   private sync: CloudSync | null = null;
+  private adminSaver = new AdminSaver({
+    find: (id) => this.characters.find((c) => c.id === id),
+    ownerOf: (id) => this.foreign[id]?.owner ?? '',
+    swapPortrait: (id, from, to) => this.swapPortrait(id, from, to),
+    failed: (message) => this.showToast(message, false),
+  });
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private toastSeq = 0;
   private toastHeld = false;
@@ -227,7 +246,7 @@ class AppState {
     this.undoSnapshot = undo ? prev : null;
     // History: held back while Undo could take the change away. Otherwise the last entry can go up now.
     const entry = historyEntry(prev, draft, r.message, newId(), new Date());
-    if (entry) history.record(entry, undo);
+    if (entry) history.record(this.stamp(entry), undo);
     else history.release();
     if (opts.actor !== undefined) this.actorId = opts.actor;
     if (r.message) this.showToast(r.message, undo);
@@ -247,12 +266,24 @@ class AppState {
   private replace(c: Character): void {
     this.characters = this.characters.map((x) => (x.id === c.id ? c : x));
     this.persist();
-    this.sync?.changed(c.id);
+    if (this.foreign[c.id]) this.adminSaver.changed(c.id);
+    else this.sync?.changed(c.id);
   }
 
-  /** Save on this device. Cloud save follows (see CloudSync). */
+  /** A history entry in test mode is marked test; one for another player's character names its player. */
+  private stamp(e: HistoryEntry): HistoryEntry {
+    const other = this.foreign[e.characterId];
+    return { ...e, ...(this.testMode ? { test: true } : {}), ...(other ? { owner: other.owner } : {}) };
+  }
+
+  /** This player's own characters (not other players' ones open in admin mode). */
+  get own(): Character[] {
+    return this.characters.filter((c) => !this.foreign[c.id]);
+  }
+
+  /** Save on this device. Cloud save follows (see CloudSync). Other players' characters aren't kept here. */
   private persist(): void {
-    if (!saveCharacters(this.characters)) this.saveStatus = 'device';
+    if (!saveCharacters(this.own)) this.saveStatus = 'device';
     else if (this.saveStatus === 'device') this.saveStatus = 'saving';
     saveCurrentId(this.currentId);
   }
@@ -260,7 +291,7 @@ class AppState {
   /* ---------- sign-in and cloud save ---------- */
 
   private readonly syncHost: SyncHost = {
-    characters: () => this.characters,
+    characters: () => this.own,
     applyRemote: (take, remove) => this.applyRemote(take, remove),
     swapPortrait: (id, from, to) => this.swapPortrait(id, from, to),
     status: (s) => {
@@ -327,6 +358,7 @@ class AppState {
     this.sync = null;
     party.stop();
     history.stop();
+    this.resetAdmin();
     this.needsSignIn = true;
     this.closeDialog();
   }
@@ -354,6 +386,7 @@ class AppState {
     this.sync.start();
     party.start(id);
     history.start();
+    void this.checkAdmin();
   }
 
   /** Sign in with a login David made. Returns what went wrong, or '' when signed in. */
@@ -374,10 +407,10 @@ class AppState {
   async signOut(): Promise<void> {
     // Undo is over once signed out, so the last history entry goes up with the rest.
     history.release();
-    await history.flushNow();
+    await Promise.all([history.flushNow(), this.adminSaver.flush()]);
     const go = () => void this.finishSignOut();
     const who = this.account ? ` as ${this.account.username}` : '';
-    if (this.sync?.pending() || history.pending()) {
+    if (this.sync?.pending() || history.pending() || this.adminSaver.pending()) {
       this.confirm('Sign out now?', "Some changes haven't reached cloud save yet. Signing out now loses them.", 'Sign out anyway', go, true);
     } else this.confirm('Sign out?', `You'll need your password to sign in again${who}.`, 'Sign out', go);
   }
@@ -396,6 +429,7 @@ class AppState {
     }
     clearDevice();
     history.clear();
+    this.resetAdmin();
     await portraits.clear();
     this.needsSignIn = true;
     this.edit = false;
@@ -485,12 +519,88 @@ class AppState {
   }
 
   selectCharacter(id: string): void {
-    if (!this.characters.some((c) => c.id === id)) return;
+    if (!this.characters.some((c) => c.id === id)) {
+      // Admin mode: another player's character, loaded fresh from the cloud.
+      if (this.adminMode && this.adminList.some((a) => a.id === id)) void this.openOther(id);
+      return;
+    }
     this.currentId = id;
     this.actorId = PC;
     this.undoSnapshot = null;
+    history.release();
     this.hideToast();
-    saveCurrentId(id);
+    if (!this.foreign[id]) saveCurrentId(id);
+  }
+
+  /* ---------- admin and test mode (supabase/migrations/…_admin_and_test_mode.sql) ---------- */
+
+  private async checkAdmin(): Promise<void> {
+    const s = await adminStatus();
+    this.isAdmin = s.admin;
+    this.testMode = s.admin && s.testMode;
+  }
+
+  /** Signed out or the session ended: forget admin state and other players' characters. */
+  private resetAdmin(): void {
+    this.dropForeign();
+    this.isAdmin = false;
+    this.adminMode = false;
+    this.testMode = false;
+    this.adminList = [];
+  }
+
+  private dropForeign(): void {
+    if (!Object.keys(this.foreign).length) return;
+    const wasForeign = !!this.foreign[this.currentId];
+    this.characters = this.characters.filter((c) => !this.foreign[c.id]);
+    this.foreign = {};
+    if (wasForeign) {
+      const first = this.characters[0];
+      if (first) this.selectCharacter(first.id);
+    }
+  }
+
+  /** The Admin button: offer every player's characters in the list, or go back to only this player's. */
+  async toggleAdmin(): Promise<void> {
+    if (!this.isAdmin) return;
+    if (this.adminMode) {
+      await this.adminSaver.flush();
+      if (this.adminSaver.pending()) return void this.showToast("A change to another player's character hasn't saved yet. Try again in a moment.", false);
+      this.dropForeign();
+      this.adminMode = false;
+      return;
+    }
+    try {
+      this.adminList = await allCharacters();
+      this.adminMode = true;
+      this.showToast("Admin: pick any player's character from the list.", false);
+    } catch {
+      this.showToast("Couldn't load the players' characters. Check your connection.", false);
+    }
+  }
+
+  /** Open another player's character, fresh from the cloud. */
+  async openOther(id: string): Promise<void> {
+    const who = this.adminList.find((a) => a.id === id);
+    if (!who) return;
+    try {
+      const c = await fetchCharacter(id);
+      this.foreign = { ...this.foreign, [id]: who };
+      const has = this.characters.some((x) => x.id === id);
+      this.characters = has ? this.characters.map((x) => (x.id === id ? c : x)) : [...this.characters, c];
+      this.selectCharacter(id);
+    } catch {
+      this.showToast(`Couldn't open ${who.name}. Check your connection.`, false);
+    }
+  }
+
+  /** Test mode on or off. Kept on the server, so group inventory changes are marked too. */
+  async toggleTestMode(): Promise<void> {
+    if (!this.isAdmin || !this.account) return;
+    const on = !this.testMode;
+    if (!(await saveTestMode(this.account.id, on))) return void this.showToast("Couldn't change test mode. Check your connection.", false);
+    this.testMode = on;
+    this.showToast(on ? 'Test mode on: history from now on is marked test and shown only in test mode.' : 'Test mode off.', false);
   }
 
   /* ---------- combat card ---------- */
@@ -754,7 +864,7 @@ class AppState {
     this.selectCharacter(c.id);
     this.persist();
     this.sync?.changed(c.id);
-    history.record(historyNote(c, 'Created this character.', newId(), new Date()), false);
+    history.record(this.stamp(historyNote(c, 'Created this character.', newId(), new Date())), false);
     this.edit = true;
     this.tab = 'actions';
     this.openEdit({ kind: 'character' });
@@ -763,6 +873,7 @@ class AppState {
   /** Delete the character on screen, after asking. There is no Undo for this. */
   deleteCharacter(): void {
     const c = this.current;
+    if (this.foreign[c.id]) return void this.showToast("Admins can't delete another player's character.", false);
     const w = deleteCharacterWarning(c);
     this.confirm(w.title, w.message, w.confirmLabel, () => {
       const list = withoutCharacter(this.characters, c.id);

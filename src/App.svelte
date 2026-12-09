@@ -12,6 +12,8 @@
 
   const c = $derived(app.current);
   const companion = $derived(app.actor.companion);
+  /** In admin mode, the player whose character is open (when it isn't this player's own). */
+  const otherPlayer = $derived(app.foreign[c.id]?.username ?? '');
 
   let main: HTMLElement | undefined = $state();
 
@@ -72,6 +74,23 @@
     <TopBar />
 
     <main bind:this={main} tabindex="-1">
+      {#if app.adminMode || app.testMode}
+        <div class="note admin" class:test={app.testMode} role="status">
+          <span>
+            {#if otherPlayer}
+              <b>Admin:</b> {c.name} is {otherPlayer}'s character. Changes save to their account. If they change it at the same time,
+              the last save wins.
+            {:else if app.adminMode}
+              <b>Admin mode.</b> Pick any player's character from the list.
+            {/if}
+            {#if app.testMode}<b>Test mode is on.</b> History made now is marked test and shown only in test mode.{/if}
+          </span>
+          <button class="btn sm hit" class:pri={app.testMode} type="button" aria-pressed={app.testMode} onclick={() => void app.toggleTestMode()}
+            >Test mode</button
+          >
+        </div>
+      {/if}
+
       {#if c.example}
         <div class="note">
           <span
@@ -159,6 +178,12 @@
   .nb {
     display: flex;
     gap: 8px;
+  }
+  .note.admin {
+    border-style: solid;
+  }
+  .note.test {
+    border-color: var(--bad);
   }
   .dock {
     margin-top: -12px;

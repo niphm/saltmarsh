@@ -22,7 +22,7 @@ const DEBOUNCE_MS = 700;
 const RETRY_MS = { offline: 15_000, error: 30_000 };
 
 /** Pictures on a character that are still data URLs, with who they belong to ('pc' or a companion id). */
-function inlinePortraits(c: Character): { target: string; src: string }[] {
+export function inlinePortraits(c: Character): { target: string; src: string }[] {
   const out: { target: string; src: string }[] = [];
   if (c.portrait.startsWith('data:')) out.push({ target: 'pc', src: c.portrait });
   for (const p of c.companions) if (p.portrait.startsWith('data:')) out.push({ target: p.id, src: p.portrait });
@@ -141,14 +141,15 @@ export class CloudSync {
   }
 
   private async pull(): Promise<void> {
-    const { data: rows, error } = await db.from('characters').select('id, updated_at');
+    // Only this player's own: an admin can read every character, but only their own are synced here.
+    const { data: rows, error } = await db.from('characters').select('id, updated_at').eq('owner', this.userId);
     if (error) throw error;
     const local = this.host.characters().map((c) => ({ id: c.id, example: c.example, meta: this.state.meta[c.id] }));
     const plan = planSync(local, rows ?? [], this.state.deletes);
 
     let taken: Character[] = [];
     if (plan.take.length) {
-      const { data, error: e2 } = await db.from('characters').select('id, updated_at, data').in('id', plan.take);
+      const { data, error: e2 } = await db.from('characters').select('id, updated_at, data').eq('owner', this.userId).in('id', plan.take);
       if (e2) throw e2;
       // Anything changed here while the download ran keeps its change.
       const fresh = (data ?? []).filter((r) => !this.state.meta[r.id]?.dirty);

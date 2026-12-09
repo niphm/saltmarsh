@@ -6,7 +6,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { app } from '../lib/state/app.svelte';
-  import { history } from '../lib/cloud/history.svelte';
+  import { history, historyKey } from '../lib/cloud/history.svelte';
   import { party } from '../lib/cloud/party.svelte';
   import { HISTORY_FILTERS, historyView, type HistoryArea } from '../lib/rules';
   import Empty from './Empty.svelte';
@@ -18,25 +18,28 @@
 
   const c = $derived(app.current);
   const signedIn = $derived(!!app.account && !app.needsSignIn);
-  const list = $derived(history.list(which === 'group' ? 'party' : `c:${c.id}`));
+  const test = $derived(app.testMode);
+  const list = $derived(history.list(historyKey(which === 'group' ? null : c.id, test)));
   const entries = $derived(which === 'group' ? list.entries : [...history.queue.filter((e) => e.characterId === c.id), ...list.entries]);
-  const v = $derived(historyView(entries, which === 'group' ? 'all' : filter, query));
+  const v = $derived(historyView(entries, which === 'group' ? 'all' : filter, query, { me: app.account?.username ?? '', test }));
   const partyId = $derived(party.party?.id ?? '');
 
   // Load this character's history when the tab opens or the character changes.
   $effect(() => {
     const id = c.id;
-    if (which === 'mine' && signedIn) untrack(() => void history.loadCharacter(id));
+    const t = test;
+    if (which === 'mine' && signedIn) untrack(() => void history.loadCharacter(id, t));
   });
   // The group's: again whenever the group inventory changes (another player's change arrives live).
   $effect(() => {
     void party.items;
     void party.party?.copper;
     const pid = partyId;
-    if (which === 'group' && signedIn && pid) untrack(() => void history.loadParty(pid));
+    const t = test;
+    if (which === 'group' && signedIn && pid) untrack(() => void history.loadParty(pid, t));
   });
 
-  const more = () => (which === 'group' ? void history.loadParty(partyId, true) : void history.loadCharacter(c.id, true));
+  const more = () => (which === 'group' ? void history.loadParty(partyId, test, true) : void history.loadCharacter(c.id, test, true));
 
   const emptyText = $derived(
     v.empty ||
@@ -110,10 +113,11 @@
   {/if}
 </div>
 
-{#snippet line(r: { time: string; area: string; summary: string; by: string })}
+{#snippet line(r: { time: string; area: string; summary: string; by: string; test: boolean })}
   <span class="when">{r.time}</span>
   <span class="what">
     {r.summary}
+    {#if r.test}<span class="tag test">Test</span>{/if}
     {#if r.area}<span class="tag">{r.area}</span>{/if}
     {#if r.by}<span class="meta">by {r.by}</span>{/if}
   </span>
@@ -268,5 +272,9 @@
   }
   .older {
     margin-top: 4px;
+  }
+  .tag.test {
+    border-color: var(--bad);
+    color: var(--bad);
   }
 </style>

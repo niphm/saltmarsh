@@ -40,6 +40,8 @@ interface CharacterRow {
   area: string;
   summary: string;
   changes: unknown;
+  made_by?: string;
+  test?: boolean;
 }
 
 const fromRow = (r: CharacterRow): HistoryEntry => ({
@@ -49,16 +51,31 @@ const fromRow = (r: CharacterRow): HistoryEntry => ({
   area: AREAS.includes(r.area as HistoryArea) ? (r.area as HistoryArea) : 'edit',
   summary: r.summary ?? '',
   changes: Array.isArray(r.changes) ? (r.changes as HistoryEntry['changes']) : [],
+  madeBy: r.made_by ?? '',
+  test: !!r.test,
 });
 
-const toRow = (e: HistoryEntry) => ({ id: e.id, character_id: e.characterId, at: e.at, area: e.area, summary: e.summary, changes: e.changes });
+// The owner is sent only for an admin's entry on someone else's character; otherwise the server fills in the player.
+const toRow = (e: HistoryEntry) => ({
+  id: e.id,
+  character_id: e.characterId,
+  at: e.at,
+  area: e.area,
+  summary: e.summary,
+  changes: e.changes,
+  test: !!e.test,
+  ...(e.owner ? { owner: e.owner } : {}),
+});
+
+/** The key of a loaded list: a character's, or the party's, with or without test entries. */
+export const historyKey = (characterId: string | null, test: boolean): string => `${characterId ? `c:${characterId}` : 'party'}${test ? ':t' : ''}`;
 
 const EMPTY: HistoryList = { status: 'idle', entries: [], more: false };
 
 class HistoryStore {
   /** Entries made here that haven't gone up yet (shown in the tab straight away). */
   queue = $state.raw<HistoryEntry[]>(loadHistoryQueue());
-  /** Loaded from the cloud, by key: 'c:<character id>' or 'party'. */
+  /** Loaded from the cloud, by historyKey(). */
   lists = $state.raw<Record<string, HistoryList>>({});
 
   /** The newest entry's id while Undo could still take it away. */
@@ -164,7 +181,7 @@ class HistoryStore {
     const next = { ...this.lists };
     let changed = false;
     for (const [key, l] of Object.entries(next)) {
-      const mine = sent.filter((e) => key === `c:${e.characterId}`);
+      const mine = sent.filter((e) => key === historyKey(e.characterId, true) || (key === historyKey(e.characterId, false) && !e.test));
       if (!mine.length) continue;
       next[key] = { ...l, entries: [...mine, ...l.entries] };
       changed = true;
@@ -176,11 +193,11 @@ class HistoryStore {
     this.lists = { ...this.lists, [key]: l };
   }
 
-  /** Load a character's history from the cloud: the newest page, or (older) the page before the oldest loaded. */
-  async loadCharacter(characterId: string, older = false): Promise<void> {
-    const key = `c:${characterId}`;
-    await this.load(key, older, async (before) => {
-      let q = db.from('character_history').select('id, character_id, at, area, summary, changes').eq('character_id', characterId);
+  /** Load a character's history from the cloud: the newest page, or (older) the page before the oldest loaded. Test entries only in test mode. */
+  async loadCharacter(characterId: string, test: boolean, older = false): Promise<void> {
+    await this.load(historyKey(characterId, test), older, async (before) => {
+      let q = db.from('character_history').select('id, character_id, at, area, summary, changes, made_by, test').eq('character_id', characterId);
+      if (!test) q = q.eq('test', false);
       if (before) q = q.lt('at', before);
       const { data, error } = await q.order('at', { ascending: false }).limit(PAGE);
       if (error) throw error;
@@ -189,9 +206,10 @@ class HistoryStore {
   }
 
   /** Load the party's group inventory history. */
-  async loadParty(partyId: string, older = false): Promise<void> {
-    await this.load('party', older, async (before) => {
-      let q = db.from('party_history').select('id, at, username, kind, item, changes').eq('party_id', partyId);
+  async loadParty(partyId: string, test: boolean, older = false): Promise<void> {
+    await this.load(historyKey(null, test), older, async (before) => {
+      let q = db.from('party_history').select('id, at, username, kind, item, changes, test').eq('party_id', partyId);
+      if (!test) q = q.eq('test', false);
       if (before) q = q.lt('at', before);
       const { data, error } = await q.order('at', { ascending: false }).order('id', { ascending: false }).limit(PAGE);
       if (error) throw error;
