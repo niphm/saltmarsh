@@ -81,7 +81,6 @@ import {
   type Result,
   type ShortRestPlan,
   importOld,
-  oldGroupSeed,
   oldImportPreview,
   readOldData,
   backupStore,
@@ -850,7 +849,7 @@ class AppState {
     this.fromOld = false;
     const found = this.oldFound;
     if (!found) return;
-    if (oldImportPreview(this.current, found).length || (this.groupEmpty && oldGroupSeed(found))) {
+    if (oldImportPreview(this.current, found).length) {
       this.dialog = { kind: 'oldImport', data: found, from: 'device' };
       return;
     }
@@ -884,32 +883,10 @@ class AppState {
     this.dialog = { kind: 'oldImport', data, from: 'file' };
   }
 
-  /** The group inventory is still empty, so the old Group inventory can start it. */
-  get groupEmpty(): boolean {
-    return party.status === 'ready' && party.items.length === 0 && (party.party?.copper ?? 0) === 0;
-  }
-
-  /** Bring the old data over (one Undo), and if chosen start the empty group inventory with the old one. */
-  async bringOld(d: Extract<Dialog, { kind: 'oldImport' }>, seedGroup: boolean): Promise<void> {
+  /** Bring the old data over: one change, one Undo. Never touches the shared group inventory. */
+  bringOld(d: Extract<Dialog, { kind: 'oldImport' }>): void {
     this.closeDialog(d);
-    const seed = seedGroup && this.groupEmpty ? oldGroupSeed(d.data) : null;
-    let group = '';
-    if (seed) {
-      for (const x of seed.items) {
-        const r = await party.add(x);
-        if (!r.ok) return this.showToast(r.error, false);
-      }
-      if (seed.copper) {
-        const r = await party.coins(seed.copper);
-        if (!r.ok) return this.showToast(r.error, false);
-      }
-      group = ` The group inventory starts with ${seed.text}.`;
-    }
-    const changes = oldImportPreview(this.current, d.data).length;
-    if (!changes) this.showToast(group ? group.trim() : 'Nothing to bring over: this character already matches the old tracker.', false);
-    else if (!this.run((c) => importOld(c, d.data))) return;
-    else if (group) this.showToast(`Brought over your old tracker data.${group}`, true);
-    this.markOld('done');
+    if (this.run((c) => importOld(c, d.data))) this.markOld('done');
   }
 
   /* ---------- rests ---------- */

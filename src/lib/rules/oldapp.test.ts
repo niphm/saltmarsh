@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { OLD_GROUP_KEY, OLD_TRACKERS } from '../data/oldTracker';
+import { OLD_TRACKERS } from '../data/oldTracker';
 import { tidewick } from './fixtures';
-import { backupStore, importOld, matchConditions, oldGroupSeed, oldImportPreview, oldJournal, oldTrackerFor, readOldData, type OldStore } from './oldapp';
+import { backupStore, importOld, matchConditions, oldImportPreview, oldJournal, oldTrackerFor, readOldData, type OldStore } from './oldapp';
 
 /** Old Tidewick data as the old pages save it. */
 const OLD: Record<string, unknown> = {
@@ -36,7 +36,8 @@ const OLD: Record<string, unknown> = {
       { id: 's2', datePlayed: 'someday', title: '', summary: '' },
     ],
   },
-  [OLD_GROUP_KEY]: {
+  // The old Group inventory (same key on every page): present, but never read.
+  'tidewick-group-inventory-level-4-v1': {
     money: { cp: 0, sp: 0, ep: 0, gp: 12, pp: 1 },
     items: [
       { name: 'Rope', quantity: 2, category: 'Gear' },
@@ -52,7 +53,7 @@ describe('old tracker import', () => {
     expect(oldTrackerFor({ ...tidewick(), name: 'Someone Else' })).toBeUndefined();
     expect(readOldData(tidewick(), () => undefined)).toBeNull();
     expect(readOldData({ ...tidewick(), name: 'Nobody' }, store)).toBeNull();
-    expect(readOldData(tidewick(), store)?.group).not.toBeNull();
+    expect(Object.keys(readOldData(tidewick(), store) ?? {})).not.toContain('group');
   });
 
   it('previews what changes', () => {
@@ -118,18 +119,9 @@ describe('old tracker import', () => {
     expect(oldJournal(null)).toEqual([]);
   });
 
-  it('reads the group inventory to start the shared one', () => {
-    const d = readOldData(tidewick(), store);
-    if (!d) throw new Error('no data');
-    expect(oldGroupSeed(d)).toEqual({
-      items: [
-        { name: 'Rope', qty: 2, consumable: false, cost: 'action', desc: '' },
-        { name: 'Potion of Healing', qty: 3, consumable: true, cost: 'bonus', desc: '2d4+2' },
-      ],
-      copper: 2200,
-      text: '2 items and 22 gp',
-    });
-    expect(oldGroupSeed({ ...d, group: { money: {}, items: [] } })).toBeNull();
+  it('leaves the old Group inventory behind: a device with only that has nothing to bring over', () => {
+    const only = (k: string) => (k === 'tidewick-group-inventory-level-4-v1' ? OLD[k] : undefined);
+    expect(readOldData(tidewick(), only)).toBeNull();
   });
 
   it('reads a backup file from the old Data page', () => {

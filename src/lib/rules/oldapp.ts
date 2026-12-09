@@ -3,14 +3,14 @@
  * site's localStorage, so the data is read off the player's device; a backup file from the old Data page
  * holds the same keys. What comes over: hit points, used pips and slots, hit dice, death saves, short
  * rests, conditions and concentration, coins, items (matched by name), and journal entries. The old
- * Group inventory can start the shared one, once, while it is empty.
+ * Group inventory is left behind: the shared group inventory was started from David's copy (2026-12-09),
+ * and each player's old copy is only a stale per-device one.
  */
-import { OLD_GROUP_KEY, OLD_TRACKERS, type OldTrackerMap } from '../data/oldTracker';
+import { OLD_TRACKERS, type OldTrackerMap } from '../data/oldTracker';
 import { newId } from '../model/character';
 import type { Character, Cost, Item, JournalEntry } from '../model/types';
 import { coinWorth, purseFrom, purseText, purseTotal } from './coins';
 import { CONDITIONS, SHORT_REST_LIMIT, ordinal } from './constants';
-import type { GroupItemFields } from './group';
 import { fail, ok, type Result } from './result';
 
 type Obj = Record<string, unknown>;
@@ -31,7 +31,6 @@ export interface OldData {
   tracker: Obj | null;
   inventory: Obj | null;
   journal: Obj | null;
-  group: Obj | null;
 }
 
 /** The old pages for this character, matched on the first word of its name. */
@@ -48,7 +47,7 @@ export function readOldData(c: Character, store: OldStore): OldData | null {
     const v = store(key);
     return isObj(v) ? v : null;
   };
-  const d = { map, tracker: get(map.keys.tracker), inventory: get(map.keys.inventory), journal: get(map.keys.journal), group: get(OLD_GROUP_KEY) };
+  const d = { map, tracker: get(map.keys.tracker), inventory: get(map.keys.inventory), journal: get(map.keys.journal) };
   return d.tracker || d.inventory || d.journal ? d : null;
 }
 
@@ -306,16 +305,4 @@ export function importOld(c: Character, d: OldData): Result {
   if (!steps.length) return fail('Nothing to bring over: this character already matches the old tracker.');
   for (const s of steps) s.apply(c);
   return ok('Brought over your old tracker data.');
-}
-
-/* ---------- the group inventory ---------- */
-
-/** The old Group inventory, to start the shared one. Null when it holds nothing. */
-export function oldGroupSeed(d: OldData): { items: GroupItemFields[]; copper: number; text: string } | null {
-  if (!d.group) return null;
-  const items = oldItems(d.group).map((o) => ({ name: o.name, qty: o.qty, consumable: o.consumable, cost: costFor(o), desc: o.desc }));
-  const copper = oldCopper(d.group.money);
-  if (!items.length && !copper) return null;
-  const parts = [items.length ? `${items.length} ${items.length === 1 ? 'item' : 'items'}` : '', copper ? purseText(purseFrom(copper)) : ''].filter(Boolean);
-  return { items, copper, text: parts.join(' and ') };
 }

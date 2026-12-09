@@ -18,9 +18,6 @@ export interface OldTrackerMap {
   slots: string[];
 }
 
-/** The Group inventory key, the same on every character's pages. */
-export const OLD_GROUP_KEY = 'tidewick-group-inventory-level-4-v1';
-
 const keys = (name: string, tracker = `${name}-tracker-level-4-v1`) => ({
   tracker,
   inventory: `${name}-inventory-level-4-v1`,
