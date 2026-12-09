@@ -97,7 +97,7 @@ Last, so the video doesn't go stale, and ready before players get the switch-ove
 6. **Coins:** players can add or spend electrum and platinum, but the purse shows gold, silver and copper; they convert to gold automatically (1 pp = 10 gp, 1 ep = 5 sp). *(David, 2026-12-08)*
 7. **Level-up:** load the 2024 class tables (SRD 5.2.1), and keep the variations some characters have in the app. Level 6 is probably in February 2027. *(David, 2026-12-08)*
 8. **Video hosting:** in the app. *(David, 2026-12-08)*
-9. **Group inventory starting copy:** David's device (Tidewick). The import offers to start the group inventory only while it is empty, so David imports first. *(David, 2026-12-08)*
+9. **Group inventory starting copy:** David's device (Tidewick). The import offers to start the group inventory only while it is empty, so David imports first. *(David, 2026-12-08)* David started it on 2026-12-09, and the offer was then removed so no one else's old copy can be added on top. *(David, 2026-12-09)*
 
 ## Status
 
