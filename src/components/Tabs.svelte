@@ -7,6 +7,7 @@
   import InventoryTab from './InventoryTab.svelte';
   import SheetTab from './SheetTab.svelte';
   import JournalTab from './JournalTab.svelte';
+  import HistoryTab from './HistoryTab.svelte';
 
   const count = $derived(app.current.companions.length);
   const tabs = $derived<{ id: TabId; label: string }[]>([
@@ -17,6 +18,7 @@
     { id: 'companions', label: count ? `Companions (${count})` : 'Companions' },
     { id: 'sheet', label: 'Sheet' },
     { id: 'journal', label: 'Journal' },
+    { id: 'history', label: 'History' },
   ]);
 
   let strip: HTMLDivElement | undefined = $state();
@@ -97,6 +99,8 @@
     <SheetTab />
   {:else if app.tab === 'journal'}
     <JournalTab />
+  {:else if app.tab === 'history'}
+    <HistoryTab />
   {:else}
     <ActionsTab />
   {/if}
