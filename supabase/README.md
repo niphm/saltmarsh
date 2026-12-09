@@ -111,7 +111,8 @@ migrations), `npx supabase migration new <name>` (for a schema change).
 
 `scripts/record-tour.mjs` signs in to the local stack as a local-only login, `tour`, which has no
 characters (so the app shows the bundled example) and belongs to a local party, "Tour party", so the
-Group view has something in it. Its password is `TOUR_PASSWORD` in `.env.local` (next to
+Group view has something in it. Each run resets that party's items and purse, removes the login's
+characters and history, and adds made-up history from "last session" (all on the local stack only). Its password is `TOUR_PASSWORD` in `.env.local` (next to
 `TOUR_USERNAME=tour`). To set it up on a fresh local stack, make the login with the admin API as above
 (`tour@players.invalid`), then in `psql`:
 

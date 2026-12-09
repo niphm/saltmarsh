@@ -24,7 +24,7 @@ The Sheet's Tour section always has the video too. The new notice:
 - **×** hides it until the next sign-in. Watching doesn't hide it, so it's there to watch again later.
 - **Comes back at each sign-in**, automatically. Players stay signed in for weeks, so in practice that's a new
   device, or after Sign out. (If David wants it more often, "each time the app opens" is the other choice.)
-- Not shown while signed out, on the companion view, or to someone not signed in.
+- Not shown on the companion view.
 - The Sheet's Tour section stays, so the video is always one tap away.
 - How: "closed" is remembered in `turnwise.v2.tourSeen` as now, and is cleared when someone signs in (and by Sign out's
   `clearDevice()`). No new storage key.
@@ -98,7 +98,7 @@ in `tour.json`, so the times always match the video. A player who only wants to 
 
 ## Decisions (David, 2026-12-09)
 
-1. **Length:** about 80 seconds; the guide scenes added since take it to about 90 (to confirm).
+1. **Length:** about 80 seconds; the guide scenes added since take it to about 90. It came out at 1:40 (see Status).
 2. **One phone only:** no side-by-side screens; the captions say that others see changes straight away.
 3. **Highlights marked NEW:** cloud save, group inventory, History, combat and action tracking, companion management.
    Short rest and Level up stay in, without the badge.
@@ -109,3 +109,7 @@ in `tour.json`, so the times always match the video. A player who only wants to 
 ## Status
 
 - 2026-12-09: plan drafted; notice and guide scenes added.
+- 2026-12-09: built (SPEC 3.17). The video runs 1:40: every scene is down to about the time its caption takes to read, so a shorter video would mean dropping scenes. The jump list makes the length matter less.
+- Found while building: Chrome's recorder writes a fragmented MP4 that can't be seeked (the first video had this too), and Chrome 158 sometimes starts the capture at half size and grows it mid-stream, which breaks decoding. Fixed: High profile, wait for full size, then `scripts/mp4-faststart.mjs` makes the file seekable; the script refuses a recording that isn't 780 × 1688.
+- Also fixed: a resource's message read "Spent one Sorcery points"; it's now "Sorcery points: spent one."
+- Not done: checking on an iPhone.

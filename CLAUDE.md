@@ -20,7 +20,7 @@ The earlier proof of concept was removed on purpose; it is in git history, but d
 ## Commands
 - `npm run dev` (http://localhost:5173/saltmarsh/), `npm run build`, `npm run preview`
 - `npm run typecheck` (svelte-check, fails on warnings), `npm test` (Vitest)
-- `node scripts/record-tour.mjs` re-records the 1-minute tour (`--frames` for screenshots only); needs the local stack, `npm run dev` and Chrome (see SPEC 3.17)
+- `node scripts/record-tour.mjs` re-records the tour and its scene times (`--frames` for screenshots only); needs the local stack, `npm run dev` and Chrome (see SPEC 3.17)
 - Local Supabase: `npx supabase start` plus a gitignored `.env.local` (see `supabase/README.md`). Test sign-in and sync there; never make test accounts on the live project.
 - CI (`.github/workflows/deploy.yml`) runs typecheck, tests and build on every PR and push, and deploys `main` to GitHub Pages.
 
@@ -37,8 +37,8 @@ prototype/         the approved design (reference only, not built)
 docs/SPEC.md       the build spec
 supabase/          migrations and the local stack config; README.md covers sign-in settings, creating logins, loading characters and password resets
 characters/        players' characters as JSON, made from their sheets (gitignored: the repo is public); checked by npm test
-scripts/           character-sql.mjs prints the SQL that loads a character into a player's account; record-tour.mjs records the tour
-public/tour/       the 1-minute tour video and its poster
+scripts/           character-sql.mjs prints the SQL that loads a character into a player's account; record-tour.mjs records the tour, mp4-faststart.mjs makes the recording seekable
+public/tour/       the tour video and its poster
 public/sw.js       retires the old proof of concept's service worker in browsers that still have it; keep it
 ```
 
