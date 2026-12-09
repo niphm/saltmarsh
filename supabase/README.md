@@ -5,7 +5,9 @@ The app uses Supabase for sign-in, cloud save and portraits. The live site talks
 in `src/lib/config.ts`.
 
 - `migrations/` holds the schema: the `characters` table, its row-level security, the
-  `updated_at` trigger, and the private `portraits` bucket with its policies.
+  `updated_at` trigger, and the private `portraits` bucket with its policies; the group inventory
+  (`parties`, `party_members`, `party_items`); and history (`character_history`, which players can
+  add to and read but not change, and `party_history`, written by triggers). See docs/SPEC.md section 6.
 - `config.jsonc` is for the local stack only. It does not change the hosted project.
 
 ## How sign-in works
