@@ -22,3 +22,4 @@ export * from './journal';
 export * from './oldapp';
 export * from './levelup';
 export * from './history';
+export * from './tour';
