@@ -18,6 +18,9 @@
   <span class="sync" data-s={app.saveStatus}>{SAVE_LABEL[app.saveStatus]}</span>
   <!-- Screen readers hear about saving only when it goes wrong. -->
   <span class="visually-hidden" role="status">{SAVE_ALERT.includes(app.saveStatus) ? SAVE_LABEL[app.saveStatus] : ''}</span>
+  {#if app.account}
+    <button class="btn sm ghost hit out" type="button" onclick={() => app.signOut()}>Sign out</button>
+  {/if}
   <span class="sp"></span>
   {#if app.edit}
     <span class="skins" role="group" aria-label="Theme">
@@ -65,6 +68,7 @@
     flex: 1;
   }
   .sync {
+    min-width: 0;
     font-size: 14px;
     color: var(--mute);
     display: flex;
@@ -135,6 +139,10 @@
     .sp {
       flex-basis: 100%;
       height: 0;
+    }
+    /* The top right corner, at the end of the first line. */
+    .out {
+      margin-left: auto;
     }
     /* The swatches get a line of their own. The 10px either side is the empty part of the outer
        buttons, so the circles line up with the bar's edge and eight fit on a 390px phone. */

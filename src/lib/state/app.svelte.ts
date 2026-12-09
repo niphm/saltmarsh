@@ -356,12 +356,13 @@ class AppState {
     }
   }
 
-  /** Sign out, removing this player's characters from the device. Asks first if changes haven't been saved. */
+  /** Sign out, removing this player's characters from the device. Asks first, warning if changes haven't been saved. */
   signOut(): void {
     const go = () => void this.finishSignOut();
+    const who = this.account ? ` as ${this.account.username}` : '';
     if (this.sync?.pending()) {
       this.confirm('Sign out now?', "Some changes haven't reached cloud save yet. Signing out now loses them.", 'Sign out anyway', go, true);
-    } else go();
+    } else this.confirm('Sign out?', `You'll need your password to sign in again${who}.`, 'Sign out', go);
   }
 
   private async finishSignOut(): Promise<void> {

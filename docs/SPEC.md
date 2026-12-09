@@ -45,7 +45,8 @@ The prototype is one file of plain JavaScript that re-renders the whole page on 
 ## 3. Screens and behavior
 
 ### 3.1 Top bar
-- Character switcher, save status light, Short rest, Long rest, Edit toggle.
+- Character switcher, save status light, Sign out, Short rest, Long rest, Edit toggle.
+- Sign out (David, 2026-12-09) sits just right of the save status: at the end of the first line on a phone, beside the light on desktop. It always asks first ("You'll need your password to sign in again"), and warns instead if changes haven't reached cloud save. The Sheet tab's Account section has it too.
 - In edit mode it also shows New character, theme swatches and Character details, and the bar gets a dashed accent highlight.
 
 ### 3.2 Play mode and edit mode
