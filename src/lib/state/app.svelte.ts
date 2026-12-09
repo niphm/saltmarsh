@@ -96,6 +96,7 @@ import type { BodySpotKey } from '../data/bodies';
 import { tapGuard } from './tapGuard';
 import {
   loadOldImport,
+  clearTourSeen,
   loadTourSeen,
   saveTourSeen,
   takeHandoff,
@@ -187,6 +188,7 @@ class AppState {
   /** Characters whose old data was brought over or put off on this device. */
   oldSeen = $state(loadOldImport());
   /** The one-time "Watch the 1-minute tour" card, per device. */
+  /** The tour notice was closed (until the next sign-in). */
   tourSeen = $state(loadTourSeen());
   /** The one-time "Found your old tracker data" card. */
   oldCard = $derived(!!this.oldFound && !this.oldSeen[this.current.id]);
@@ -364,6 +366,9 @@ class AppState {
   }
 
   private async signedIn(id: string, username: string): Promise<void> {
+    // Each sign-in offers the tour again (David, 2026-12-09).
+    this.tourSeen = false;
+    clearTourSeen();
     if (this.account && this.account.id !== id) {
       // A different player on this device: the last player's pictures go too.
       this.sync?.stop();
@@ -1046,19 +1051,15 @@ class AppState {
 
   /* ---------- the tour ---------- */
 
-  private markTour(): void {
-    this.tourSeen = true;
-    saveTourSeen();
-  }
-
+  /** Watching leaves the notice up, so the tour can be watched again later. */
   openTour(): void {
-    this.markTour();
     this.dialog = { kind: 'tour' };
   }
 
-  /** The card's Not now: the tour stays on the Sheet tab. */
-  tourLater(): void {
-    this.markTour();
+  /** The notice's ×: hidden until the next sign-in. The tour stays on the Sheet tab. */
+  closeTourNotice(): void {
+    this.tourSeen = true;
+    saveTourSeen();
     this.showToast('The tour is on the Sheet tab whenever you want it.', false);
   }
 

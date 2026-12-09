@@ -74,6 +74,16 @@
     <TopBar />
 
     <main bind:this={main} tabindex="-1">
+      {#if !app.tourSeen && !companion}
+        <div class="note tour" role="status">
+          <span><b>New:</b> see what Oar Else Crew can do, and how it works.</span>
+          <span class="nb">
+            <button class="btn sm pri hit" type="button" onclick={() => app.openTour()}>Watch the tour</button>
+            <button class="btn sm ghost hit x" type="button" aria-label="Close" onclick={() => app.closeTourNotice()}>×</button>
+          </span>
+        </div>
+      {/if}
+
       {#if app.adminMode || app.testMode}
         <div class="note admin" class:test={app.testMode} role="status">
           <span>
@@ -98,16 +108,6 @@
             character.</span
           >
           <button class="btn sm hit" type="button" onclick={() => app.keepCharacter()}>Keep as mine</button>
-        </div>
-      {/if}
-
-      {#if !app.tourSeen && !companion}
-        <div class="note" role="status">
-          <span><b>New here?</b> Watch the 1-minute tour of the app.</span>
-          <span class="nb">
-            <button class="btn sm pri hit" type="button" onclick={() => app.openTour()}>Watch</button>
-            <button class="btn sm hit" type="button" onclick={() => app.tourLater()}>Not now</button>
-          </span>
         </div>
       {/if}
 
@@ -178,6 +178,19 @@
   .nb {
     display: flex;
     gap: 8px;
+  }
+  .note.tour {
+    border-style: solid;
+    flex-wrap: nowrap;
+  }
+  .note.tour .nb {
+    align-items: center;
+    flex: none;
+  }
+  .x {
+    font-size: 20px;
+    line-height: 1;
+    padding: 0 8px;
   }
   .note.admin {
     border-style: solid;

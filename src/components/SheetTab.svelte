@@ -145,7 +145,7 @@
 <div class="sec">
   <h2>Tour</h2>
   <div class="acct">
-    <button class="btn" type="button" onclick={() => app.openTour()}>Watch the 1-minute tour</button>
+    <button class="btn" type="button" onclick={() => app.openTour()}>Watch the tour</button>
   </div>
 </div>
 

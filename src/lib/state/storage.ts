@@ -96,6 +96,13 @@ export function takeHandoff(): string | null {
 const TOUR_SEEN = 'turnwise.v2.tourSeen';
 export const loadTourSeen = (): boolean => get(TOUR_SEEN) !== null;
 export const saveTourSeen = (): void => void set(TOUR_SEEN, '1');
+export function clearTourSeen(): void {
+  try {
+    localStorage.removeItem(TOUR_SEEN);
+  } catch {
+    // storage blocked: nothing to clear
+  }
+}
 
 /* ---------- cloud save bookkeeping ---------- */
 
@@ -176,7 +183,7 @@ export const saveHistoryQueue = (q: HistoryEntry[]): boolean => set(HISTORY, JSO
 
 /** Signing out: remove this player's characters, sync bookkeeping and session from this device. */
 export function clearDevice(): void {
-  for (const k of [KEY, LAST, ACCOUNT, SYNC, AUTH, GROUP, HISTORY]) {
+  for (const k of [KEY, LAST, ACCOUNT, SYNC, AUTH, GROUP, HISTORY, TOUR_SEEN]) {
     try {
       localStorage.removeItem(k);
     } catch {
