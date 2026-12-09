@@ -31,6 +31,12 @@ export interface HistoryEntry {
   changes: HistoryChange[];
   /** Group inventory: the username of whoever made the change ('' when made outside the app). */
   by?: string;
+  /** A character's entry: the username of whoever made it, as the server stamped it (an admin's, for an admin edit). */
+  madeBy?: string;
+  /** Made in test mode: shown only while test mode is on. */
+  test?: boolean;
+  /** The character's player, when an admin makes the entry for someone else's character. */
+  owner?: string;
 }
 
 export const HISTORY_FILTERS: { id: HistoryArea | 'all'; label: string }[] = [
@@ -354,6 +360,7 @@ export function historyNote(c: Character, summary: string, id: string, at: Date)
 /** A row of party_history, written on the server for every group inventory change. */
 export interface PartyHistoryRow {
   id: number | string;
+  test?: boolean;
   at: string;
   username: string;
   kind: 'add' | 'change' | 'remove' | 'purse' | string;
@@ -373,7 +380,7 @@ const pair = (v: unknown): [unknown, unknown] => (Array.isArray(v) && v.length =
 
 export function partyHistoryEntry(r: PartyHistoryRow): HistoryEntry {
   const ch = r.changes && typeof r.changes === 'object' ? r.changes : {};
-  const base = { id: `p${r.id}`, characterId: '', at: r.at, area: 'items' as const, by: r.username ?? '' };
+  const base = { id: `p${r.id}`, characterId: '', at: r.at, area: 'items' as const, by: r.username ?? '', test: !!r.test };
   const item = show(r.item) || 'an item';
   if (r.kind === 'purse') {
     const [a, b] = pair(ch.copper).map((x) => Math.max(0, Math.trunc(Number(x) || 0)));
@@ -424,6 +431,7 @@ export interface HistoryRow {
   area: string;
   summary: string;
   by: string;
+  test: boolean;
   lines: string[];
 }
 
@@ -438,20 +446,36 @@ export interface HistoryDay {
 
 function matches(e: HistoryEntry, q: string): boolean {
   if (!q) return true;
-  const hay = [e.summary, e.by ?? '', ...e.changes.map(changeText)].join(' ').toLowerCase();
+  const hay = [e.summary, e.by ?? '', e.madeBy ?? '', ...e.changes.map(changeText)].join(' ').toLowerCase();
   return q.split(/\s+/).every((w) => hay.includes(w));
+}
+
+/** Who made an entry, when it wasn't the viewer: a group change's player, or an admin who edited the character. */
+function byOf(e: HistoryEntry, me: string): string {
+  if (e.by !== undefined) return e.by || 'outside the app';
+  return e.madeBy && e.madeBy !== me ? e.madeBy : '';
+}
+
+export interface HistoryViewOptions {
+  /** The viewer's username: their own entries don't say who made them. */
+  me?: string;
+  /** Test mode: test entries show too (marked). Otherwise they are left out. */
+  test?: boolean;
+  now?: number;
 }
 
 /**
  * The History tab: entries newest first, grouped by day (a day runs to 4 am), filtered by area and
  * searched by text. Entries with the same id (a copy on this device and in the cloud) show once.
+ * Test entries show only in test mode.
  */
-export function historyView(entries: HistoryEntry[], filter: HistoryArea | 'all', query: string, now = Date.now()) {
+export function historyView(entries: HistoryEntry[], filter: HistoryArea | 'all', query: string, opts: HistoryViewOptions = {}) {
+  const { me = '', test = false, now = Date.now() } = opts;
   const q = query.trim().toLowerCase();
   const seen = new Set<string>();
   const list = [...entries]
     .filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)))
-    .filter((e) => (filter === 'all' || e.area === filter) && matches(e, q))
+    .filter((e) => (test || !e.test) && (filter === 'all' || e.area === filter) && matches(e, q))
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   const today = keyOf(dayOf(now));
   const year = dayOf(now).getFullYear();
@@ -470,7 +494,8 @@ export function historyView(entries: HistoryEntry[], filter: HistoryArea | 'all'
       time: historyTime(e.at),
       area: e.by !== undefined ? '' : AREA_LABEL[e.area],
       summary: e.summary,
-      by: e.by === undefined ? '' : e.by || 'outside the app',
+      by: byOf(e, me),
+      test: !!e.test,
       lines: e.changes.map(changeText),
     });
   }

@@ -147,7 +147,7 @@ describe('the History tab', () => {
       ],
       'all',
       '',
-      new Date(2026, 11, 4, 12).getTime(),
+      { now: new Date(2026, 11, 4, 12).getTime() },
     );
     expect(v.days.map((d) => [d.heading, d.rows.map((r) => r.id), d.today])).toEqual([
       ['Friday 4 December', ['d'], true],
@@ -159,7 +159,7 @@ describe('the History tab', () => {
   });
 
   it('shows the year for an earlier year', () => {
-    const v = historyView([entry('a', new Date(2025, 0, 2, 20))], 'all', '', new Date(2026, 11, 4).getTime());
+    const v = historyView([entry('a', new Date(2025, 0, 2, 20))], 'all', '', { now: new Date(2026, 11, 4).getTime() });
     expect(v.days[0]?.heading).toBe('Thursday 2 January 2025');
   });
 
@@ -171,6 +171,27 @@ describe('the History tab', () => {
     expect(historyView(list, 'all', 'took damage').days[0]?.rows.map((r) => r.id)).toEqual(['a']);
     expect(historyView(list, 'journal', '')).toMatchObject({ days: [], empty: 'Nothing matches.' });
     expect(historyView([], 'all', '').empty).toBe('');
+  });
+
+  it('shows test entries only in test mode, marked', () => {
+    const at = new Date(2026, 11, 3, 20);
+    const list = [entry('a', at), { ...entry('t', at), test: true }];
+    expect(historyView(list, 'all', '').count).toBe('1 change');
+    const v = historyView(list, 'all', '', { test: true });
+    expect(v.days[0]?.rows.map((r) => [r.id, r.test])).toEqual([
+      ['a', false],
+      ['t', true],
+    ]);
+  });
+
+  it("says who made an entry when it wasn't the viewer (an admin's edit)", () => {
+    const at = new Date(2026, 11, 3, 20);
+    const list = [{ ...entry('a', at), madeBy: 'kenpachi' }, { ...entry('b', at), madeBy: 'tidewick' }];
+    const rows = historyView(list, 'all', '', { me: 'kenpachi' }).days[0]?.rows ?? [];
+    expect(rows.map((r) => [r.id, r.by])).toEqual([
+      ['a', ''],
+      ['b', 'tidewick'],
+    ]);
   });
 
   it('shows who made a group change, and lines for each change', () => {
