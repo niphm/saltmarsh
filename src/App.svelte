@@ -49,6 +49,11 @@
     };
   });
 
+  // Came from the old tracker's "New" button: offer its saved data as soon as the character is in.
+  $effect(() => {
+    if (app.arrivalReady) app.arrivalImport();
+  });
+
   // The theme, and the browser bar in the theme's page colour.
   $effect(() => {
     document.body.dataset.skin = c.skin;

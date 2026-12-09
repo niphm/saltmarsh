@@ -1,5 +1,5 @@
 import { exampleCharacter } from '../model/example';
-import { authErrorMessage, emailToUsername, normalizeUsername, passwordProblem, usernameProblem, usernameToEmail } from '../cloud/account';
+import { authErrorMessage, emailToUsername, normalizeUsername, parseHandoff, passwordProblem, usernameProblem, usernameToEmail } from '../cloud/account';
 import { db } from '../cloud/client';
 import { party } from '../cloud/party.svelte';
 import { portraits } from '../cloud/portraits.svelte';
@@ -93,6 +93,7 @@ import {
   loadOldImport,
   loadTourSeen,
   saveTourSeen,
+  takeHandoff,
   readOldKey,
   saveOldImport,
   clearDevice,
@@ -173,6 +174,14 @@ class AppState {
   tourSeen = $state(loadTourSeen());
   /** The one-time "Found your old tracker data" card. */
   oldCard = $derived(!!this.oldFound && !this.oldSeen[this.current.id]);
+  /** Came here from the old tracker's "New" button: offer its data once this player's character is in. */
+  fromOld = $state(false);
+  /** Signing in with the session the old tracker's button brought. */
+  handingOff = $state(false);
+  /** Time to offer the old tracker's data to a player who came from it: signed in, cloud save caught up, no dialog open. */
+  arrivalReady = $derived(
+    this.fromOld && !this.needsSignIn && !this.handingOff && this.saveStatus !== 'connecting' && !this.dialog && !!this.current && !this.current.example,
+  );
   actor = $derived(resolveActor(this.current, this.actorId));
 
   private undoSnapshot: Character | null = null;
@@ -257,7 +266,10 @@ class AppState {
       // Supabase asks that its client isn't called from inside this callback.
       if (event === 'SIGNED_OUT') setTimeout(() => this.sessionEnded(), 0);
     });
-    void this.resumeSession();
+    const handoff = parseHandoff(takeHandoff(), Date.now());
+    if (handoff) this.fromOld = true;
+    if (handoff?.session) void this.adoptSession(handoff.session);
+    else void this.resumeSession();
     window.addEventListener('online', () => {
       portraits.retry();
       void this.resumeSession();
@@ -283,6 +295,23 @@ class AppState {
     }
   }
 
+  /** Sign in with the session the old tracker's button brought. If that fails, carry on as if it hadn't come. */
+  private async adoptSession(session: { access_token: string; refresh_token: string }): Promise<void> {
+    this.handingOff = true;
+    let done = false;
+    try {
+      const { data, error } = await db.auth.setSession(session);
+      if (!error && data.user) {
+        await this.signedIn(data.user.id, emailToUsername(data.user.email));
+        done = true;
+      }
+    } catch {
+      // fall back below
+    }
+    this.handingOff = false;
+    if (!done) await this.resumeSession();
+  }
+
   /** The session ended somewhere else (expired, or the password was reset). Ask to sign in again. */
   private sessionEnded(): void {
     if (!this.account || this.needsSignIn) return;
@@ -291,6 +320,16 @@ class AppState {
     party.stop();
     this.needsSignIn = true;
     this.closeDialog();
+  }
+
+  private async signedIn(id: string, username: string): Promise<void> {
+    if (this.account && this.account.id !== id) {
+      // A different player on this device: the last player's pictures go too.
+      this.sync?.stop();
+      this.sync = null;
+      await portraits.clear();
+    }
+    this.startCloud(id, username);
   }
 
   private startCloud(id: string, username: string): void {
@@ -311,13 +350,7 @@ class AppState {
     try {
       const { data, error } = await db.auth.signInWithPassword({ email: usernameToEmail(username), password });
       if (error) return authErrorMessage(error.message);
-      if (this.account && this.account.id !== data.user.id) {
-        // A different player on this device: the last player's pictures go too.
-        this.sync?.stop();
-        this.sync = null;
-        await portraits.clear();
-      }
-      this.startCloud(data.user.id, normalizeUsername(username));
+      await this.signedIn(data.user.id, normalizeUsername(username));
       return '';
     } catch (e) {
       return authErrorMessage(e instanceof Error ? e.message : String(e));
@@ -810,6 +843,19 @@ class AppState {
   private markOld(state: 'done' | 'later'): void {
     this.oldSeen = { ...this.oldSeen, [this.current.id]: state };
     saveOldImport(this.oldSeen);
+  }
+
+  /** Came from the old tracker: open the import with its data on this device, or just say so when nothing differs. */
+  arrivalImport(): void {
+    this.fromOld = false;
+    const found = this.oldFound;
+    if (!found) return;
+    if (oldImportPreview(this.current, found).length || (this.groupEmpty && oldGroupSeed(found))) {
+      this.dialog = { kind: 'oldImport', data: found, from: 'device' };
+      return;
+    }
+    this.markOld('done');
+    this.showToast(`${this.current.name} already matches the old tracker.`, false);
   }
 
   /** The card's Not now: it stays on the Sheet tab. */

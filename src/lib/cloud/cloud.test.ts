@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authErrorMessage, emailToUsername, passwordProblem, usernameProblem, usernameToEmail } from './account';
+import { HANDOFF_MAX_AGE, authErrorMessage, emailToUsername, parseHandoff, passwordProblem, usernameProblem, usernameToEmail } from './account';
 import { planSync, type LocalEntry } from './merge';
 
 describe('usernames', () => {
@@ -33,6 +33,29 @@ const entry = (id: string, dirty: boolean, syncedAt: string | null, example = fa
   id,
   example,
   meta: { dirty, syncedAt },
+});
+
+describe('hand-off from the old tracker', () => {
+  const now = 1_800_000_000_000;
+  const h = (o: object) => JSON.stringify({ from: 'old', at: now - 1000, ...o });
+
+  it('reads a session the old page signed in with', () => {
+    expect(parseHandoff(h({ access_token: 'a', refresh_token: 'r' }), now)).toEqual({ session: { access_token: 'a', refresh_token: 'r' } });
+  });
+
+  it('still counts without a session (the old page could not sign in), so the import is offered after signing in', () => {
+    expect(parseHandoff(h({}), now)).toEqual({ session: null });
+    expect(parseHandoff(h({ access_token: 'a' }), now)).toEqual({ session: null });
+  });
+
+  it('ignores nothing, junk, other senders and stale or future hand-offs', () => {
+    expect(parseHandoff(null, now)).toBeNull();
+    expect(parseHandoff('{oops', now)).toBeNull();
+    expect(parseHandoff('"old"', now)).toBeNull();
+    expect(parseHandoff(JSON.stringify({ from: 'elsewhere', at: now }), now)).toBeNull();
+    expect(parseHandoff(h({ at: now - HANDOFF_MAX_AGE - 1 }), now)).toBeNull();
+    expect(parseHandoff(h({ at: now + 5 * 60_000 }), now)).toBeNull();
+  });
 });
 
 describe('sync plan', () => {

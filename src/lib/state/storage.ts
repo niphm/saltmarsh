@@ -75,6 +75,23 @@ export function loadOldImport(): Record<string, 'done' | 'later'> {
 export const saveOldImport = (seen: Record<string, 'done' | 'later'>): void => void set(OLD_IMPORT, JSON.stringify(seen));
 
 /** Whether this device has seen (or put off) the 1-minute tour. */
+/**
+ * Left by the old tracker's "New" button (vault.js in niphm/characters): who is coming
+ * over, and their session if the old page could sign them in. Read once, then removed.
+ */
+const HANDOFF = 'turnwise.v2.handoff';
+export function takeHandoff(): string | null {
+  const raw = get(HANDOFF);
+  if (raw !== null) {
+    try {
+      localStorage.removeItem(HANDOFF);
+    } catch {
+      // storage blocked: nothing to remove
+    }
+  }
+  return raw;
+}
+
 const TOUR_SEEN = 'turnwise.v2.tourSeen';
 export const loadTourSeen = (): boolean => get(TOUR_SEEN) !== null;
 export const saveTourSeen = (): void => void set(TOUR_SEEN, '1');

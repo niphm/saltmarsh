@@ -21,6 +21,11 @@
 <main class="signin">
   <h1>{APP_NAME}</h1>
   <p class="lead">Your characters, saved to your account and on this device, so they work at the table without signal.</p>
+  {#if app.handingOff}
+    <p class="from" role="status">Signing you in from the old tracker…</p>
+  {:else if app.fromOld}
+    <p class="from" role="status">Welcome over from the old tracker. Sign in, and your saved stats come next.</p>
+  {/if}
 
   <form onsubmit={submit}>
     <label for="su-user">
@@ -74,6 +79,10 @@
   .lead {
     margin: 0;
     color: var(--mute);
+  }
+  .from {
+    margin: 0;
+    font-weight: 600;
   }
   form {
     display: flex;
