@@ -135,6 +135,11 @@ the first-time notice, and short how-to videos for the app's features, reached f
   darker, the page scrolls so that area sits in the middle, and the caption sits right beside it (above or
   below, whichever is nearer the middle, keeping its side through the scene). For the save light, at the
   very top, the page slides down for that scene.
+- Moving between areas, the whole screen stays shaded (never bright, never lighting the wrong thing); a
+  caption that has to change sides fades across rather than sliding over the lit-up area.
+- A feature in a tab starts on the tab, then widens to what's in it (David, 2026-12-10): the group
+  inventory lights the Inventory tab, then the tab with the stash; companions light the Companions tab,
+  then the tab with Pickle's card, then move to the combat card for Pickle's turn.
 
 ## The videos
 | # | Video | About | Scenes |

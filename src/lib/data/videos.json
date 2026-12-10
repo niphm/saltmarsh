@@ -3,7 +3,7 @@
     "id": "highlights",
     "title": "Highlights",
     "blurb": "What Saltmarsh does for you.",
-    "length": 48.1,
+    "length": 61.6,
     "scenes": [
       {
         "id": "title",
@@ -26,7 +26,7 @@
         "new": true,
         "title": "One stash for the crew",
         "text": "Shared items and coin.",
-        "at": 8.7
+        "at": 9.3
       },
       {
         "id": "turn",
@@ -34,7 +34,7 @@
         "new": true,
         "title": "Your turn, tracked",
         "text": "Action, bonus action, reaction.",
-        "at": 16
+        "at": 20
       },
       {
         "id": "companion",
@@ -42,7 +42,7 @@
         "new": true,
         "title": "Companions take turns too",
         "text": "With their own attacks.",
-        "at": 26.8
+        "at": 30.6
       },
       {
         "id": "levelup",
@@ -50,14 +50,14 @@
         "new": true,
         "title": "Level up, step by step",
         "text": "Every choice, in order.",
-        "at": 34.4
+        "at": 47
       },
       {
         "id": "end",
         "kind": "card",
         "title": "Ready for the table",
         "text": "Tap ? at the top for how-to videos.",
-        "at": 43.6
+        "at": 57
       }
     ]
   }
