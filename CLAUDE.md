@@ -1,6 +1,6 @@
-# Oar Else Crew
+# Saltmarsh
 
-A D&D 2024 character tracker for use at the table, phone first. David named it "Oar Else Crew" in Phase 6; the name lives in `src/lib/config.ts` and `index.html`. "Turnwise" was the working name and is still in the storage keys (`turnwise.v2.*`), the portrait cache and the local Supabase project id. Keep those as they are, or saved characters and sign-ins are lost.
+A D&D 2024 character tracker for use at the table, phone first. David named it "Saltmarsh" on 2026-12-10 (it was "Oar Else Crew" from Phase 6); the name lives in `src/lib/config.ts` and `index.html`. "Turnwise" was the working name and is still in the storage keys (`turnwise.v2.*`), the portrait cache and the local Supabase project id. Keep those as they are, or saved characters and sign-ins are lost.
 
 The earlier proof of concept was removed on purpose; it is in git history, but do not restore it.
 

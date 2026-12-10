@@ -76,7 +76,7 @@
     <main bind:this={main} tabindex="-1">
       {#if !app.tourSeen && !companion}
         <div class="note tour" role="status">
-          <span><b>New:</b> see what Oar Else Crew can do, and how it works.</span>
+          <span><b>New:</b> see what Saltmarsh can do, and how it works.</span>
           <span class="nb">
             <button class="btn sm pri hit" type="button" onclick={() => app.openTour()}>Watch the tour</button>
             <button class="btn sm ghost hit x" type="button" aria-label="Close" onclick={() => app.closeTourNotice()}>×</button>

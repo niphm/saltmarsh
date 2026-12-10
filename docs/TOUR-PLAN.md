@@ -113,3 +113,4 @@ in `tour.json`, so the times always match the video. A player who only wants to 
 - Found while building: Chrome's recorder writes a fragmented MP4 that can't be seeked (the first video had this too), and Chrome 158 sometimes starts the capture at half size and grows it mid-stream, which breaks decoding. Fixed: High profile, wait for full size, then `scripts/mp4-faststart.mjs` makes the file seekable; the script refuses a recording that isn't 780 × 1688.
 - Also fixed: a resource's message read "Spent one Sorcery points"; it's now "Sorcery points: spent one."
 - Not done: checking on an iPhone.
+- 2026-12-10: David renamed the app **Saltmarsh**. The notice and captions use it; the recorded video still shows "Oar Else Crew" on its title card until it's re-recorded (on hold: David has more feedback first).

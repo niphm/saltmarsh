@@ -1,4 +1,4 @@
-# Oar Else Crew
+# Saltmarsh
 
 A D&D (2024 rules) character tracker for use at the table: a round tracker for action, bonus action, reaction and movement, casting from the spellbook, hit points, resources, inventory with a self-converting coin purse, an equipped-gear body view, and pets.
 

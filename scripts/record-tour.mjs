@@ -269,7 +269,7 @@ const card = async (id, ms, pills) => {
   const n = chapters.indexOf(id);
   const kind = s.kind === 'chapter' ? 'chapter' : id;
   await uncaption();
-  await page.evaluate(([sc, k, label, p]) => window.tourCard(sc, k, label, p), [s, kind, n >= 0 ? `Part ${n + 1} of ${chapters.length}` : 'Oar Else Crew', pills ?? null]);
+  await page.evaluate(([sc, k, label, p]) => window.tourCard(sc, k, label, p), [s, kind, n >= 0 ? `Part ${n + 1} of ${chapters.length}` : 'Saltmarsh', pills ?? null]);
   await wait(700);
   await frame(id);
   await wait(ms - 700);

@@ -1,6 +1,6 @@
-# Oar Else Crew build spec
+# Saltmarsh build spec
 
-Oar Else Crew (working name Turnwise) is a D&D character tracker for use at the table, mostly on a phone. This spec was written from a working prototype that David iterated on until he signed off on the design (7 Dec 2026). The prototype is in `prototype/` and is the reference for behavior and layout. Where this spec and the prototype disagree, ask David.
+Saltmarsh (working name Turnwise, then Oar Else Crew) is a D&D character tracker for use at the table, mostly on a phone. This spec was written from a working prototype that David iterated on until he signed off on the design (7 Dec 2026). The prototype is in `prototype/` and is the reference for behavior and layout. Where this spec and the prototype disagree, ask David.
 
 Rules edition: **D&D 2024** (the 2024 Player's Handbook / SRD 5.2).
 
@@ -30,7 +30,7 @@ Build phases (each ends in a pull request that deploys when merged):
 6. Audits, polish and the rename.
 
 Decided by David for Phase 6 (7 Dec 2026):
-- Name: **Oar Else Crew**. Keep the address https://niphm.github.io/saltmarsh/ and the repo name.
+- Name: **Oar Else Crew**, renamed **Saltmarsh** by David on 2026-12-10. Keep the address https://niphm.github.io/saltmarsh/ and the repo name.
 - No offline app shell (service worker) and no home-screen icon or manifest.
 - Rules: **no turns out of combat** (using things doesn't spend coins and the one-slot-per-turn warning doesn't apply); **Opportunity attack** for everyone on the Reaction coin, so it is never disabled; **Expertise** for skills.
 - Not wanted: Warlock Pact Magic.
@@ -206,7 +206,7 @@ Decided by David on 2026-12-08: load the SRD class tables and keep each characte
 ### 3.17 The tour
 An introduction to the app and a guide to how it works: a captioned video at phone size, about 1 minute 40, served with the app (`public/tour/tour.mp4`, H.264 so iPhones play it, with `poster.jpg`). Hosting it in the app was David's call (2026-12-08); the second take (2026-12-09, plan and decisions in docs/TOUR-PLAN.md) added what's new and the guide.
 - **The video:** a title card, then three parts, each opened by a chapter card: Welcome (what's where; cloud save, the group inventory and History), At the table (hit points, the action, bonus action and reaction, casting and countdowns, Undo, slot diamonds, the companion's turn, next round, rests) and Your character (the tabs, Sheet and Level up, Journal, Edit and themes), then an end card. Captions have a headline and a detail line; the newest features carry a NEW badge, and a spotlight dims everything but the thing being talked about. Silent: it plays muted.
-- **The notice** (David, 2026-12-09): a bar at the top of the page, "New: see what Oar Else Crew can do, and how it works.", with Watch the tour and × (Close). Watching leaves it up; × hides it until the next sign-in (`turnwise.v2.tourSeen`, cleared by signing in and by Sign out). Not shown on the companion view. The Sheet's Tour section always has the video too.
+- **The notice** (David, 2026-12-09): a bar at the top of the page, "New: see what Saltmarsh can do, and how it works.", with Watch the tour and × (Close). Watching leaves it up; × hides it until the next sign-in (`turnwise.v2.tourSeen`, cleared by signing in and by Sign out). Not shown on the companion view. The Sheet's Tour section always has the video too.
 - **The dialog** plays it muted with controls. Under it, "Jump to a part" lists every chapter and scene with its time, headline and detail (NEW ones marked); tapping one jumps the video there and plays. The list is the captions as text, for screen readers too. It comes from `src/lib/data/tour.json` through `tourJumps` in `src/lib/rules/tour.ts`.
 - **Re-recording:** `node scripts/record-tour.mjs` drives Chrome through the tour with the bundled example character on the local stack (a local-only login and party, with made-up history), draws the cards, captions and spotlight in the page, and has Chrome encode the MP4, so no real player data appears and no ffmpeg is needed. `scripts/mp4-faststart.mjs` then rewrites Chrome's fragmented MP4 as an ordinary one with its index first, so it can be seeked (no re-encoding). The script writes each scene's start time into `tour.json`, refuses a recording that isn't 780 × 1688, and `--frames` saves a screenshot per step instead. Re-record after UI changes the tour shows.
 
