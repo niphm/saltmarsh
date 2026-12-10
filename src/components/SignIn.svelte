@@ -52,7 +52,17 @@
 
 <main class="signin">
   <h1>{APP_NAME}</h1>
-  <p class="lead">Welcome to the <i>Oar Else</i></p>
+  <p class="lead">
+    Welcome to the <i>Oar Else</i>
+    <svg class="ship" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2.5v12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      <path d="M12.8 2.6l3 1.1-3 1.1z" />
+      <path d="M11 5.5v7.6H5.2z" />
+      <path d="M13 4.5c3.6 2.2 5.6 5.4 5.8 8.6H13z" />
+      <path d="M2.8 15h18.4l-3.1 4H5.9z" />
+      <path d="M2 21.6c1.7-1.2 3.3-1.2 5 0s3.3 1.2 5 0 3.3-1.2 5 0 3.3 1.2 5 0" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+    </svg>
+  </p>
   <!-- The crew's flag, from David (THIRD_PARTY_NOTICES.md). -->
   <img class="flag" src={flag} width="760" height="507" alt="The Oar Else flag: crossed oars and waves around the words Oar Else, in purple, teal and red on black." />
   {#if app.handingOff}
@@ -112,6 +122,14 @@
     margin: -6px 0 0;
     font: 600 20px/1.25 var(--disp);
     color: var(--ink-2);
+  }
+  .ship {
+    width: 1.15em;
+    height: 1.15em;
+    vertical-align: -0.2em;
+    margin-left: 0.15em;
+    fill: currentColor;
+    color: var(--accent);
   }
   .flag {
     display: block;
