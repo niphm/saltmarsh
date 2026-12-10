@@ -167,19 +167,44 @@ function installOverlay() {
   document.addEventListener(
     'pointerdown',
     (e) => {
+      // Taps that only get the screen ready for a scene (done in the shade) show nothing.
+      if (window.tourQuiet) return;
       const dot = document.createElement('div');
       dot.className = 'tour-dot';
-      dot.style.left = `${e.clientX - 23}px`;
-      dot.style.top = `${e.clientY - 23}px`;
       layer.append(dot);
+      // The circle stays on what was tapped, even if the page moves; gone if that disappears.
+      const el = e.target.closest('button, [role="tab"], summary, a, input, label') ?? e.target;
+      const r0 = el.getBoundingClientRect();
+      const ox = e.clientX - r0.left;
+      const oy = e.clientY - r0.top;
+      const end = performance.now() + 700;
+      const follow = () => {
+        const r = el.getBoundingClientRect();
+        if (!el.isConnected || !r.width) return dot.remove();
+        dot.style.left = `${r.left + ox - 23}px`;
+        dot.style.top = `${r.top + oy - 23}px`;
+        if (performance.now() < end) requestAnimationFrame(follow);
+        else dot.remove();
+      };
+      follow();
       requestAnimationFrame(() => {
         dot.style.transform = 'scale(1.6)';
         dot.style.opacity = '0';
       });
-      setTimeout(() => dot.remove(), 700);
     },
     true,
   );
+
+  /** A finger swiping from x1 to x2 along y. */
+  window.tourSwipe = (y, x1, x2, ms) => {
+    const dot = document.createElement('div');
+    dot.className = 'tour-dot';
+    Object.assign(dot.style, { left: `${x1 - 23}px`, top: `${y - 23}px`, transition: `left ${ms}ms ease-in-out, opacity .3s` });
+    layer.append(dot);
+    requestAnimationFrame(() => requestAnimationFrame(() => (dot.style.left = `${x2 - 23}px`)));
+    setTimeout(() => (dot.style.opacity = '0'), ms + 100);
+    setTimeout(() => dot.remove(), ms + 450);
+  };
 
   const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   // The caption sits right next to the lit-up area, on whichever side keeps it nearer the middle of the
@@ -363,7 +388,9 @@ const beat = async (id, { ready, area, body = async () => {} }) => {
   await uncaption();
   await unspot();
   await wait(350); // the old spotlight fades before anything moves
+  await page.evaluate(() => (window.tourQuiet = true));
   if (ready) await ready();
+  await page.evaluate(() => (window.tourQuiet = false));
   await page.evaluate((s) => window.tourCapSet(s), scene[id]);
   // `area` gives a locator, or [locator, spot options].
   const a = area?.();
@@ -459,10 +486,22 @@ const SCRIPTS = {
       },
     });
 
-    // The Companions tab, then what's in it, then the companion's turn in the combat card.
+    // The tab bar with Companions cut off, a swipe along to it, the tab, then what's in it, then the
+    // companion's turn in the combat card.
     await beat('companion', {
-      area: () => tab('Companions'),
+      ready: () => tabs().evaluate((bar) => (bar.scrollLeft = 0)),
+      area: tabs,
       body: async () => {
+        await wait(500);
+        const bar = await tabs().boundingBox();
+        await frame('companion-bar');
+        await page.evaluate(([y, x1, x2]) => window.tourSwipe(y, x1, x2, 700), [bar.y + bar.height / 2, bar.x + bar.width - 50, bar.x + 70]);
+        await wait(150);
+        await tabs().evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' }));
+        await wait(1000);
+        await frame('companion-swiped');
+        await spot(tab('Companions'));
+        await wait(600);
         await tap(tab('Companions'), 0);
         await spot(tabs(), { to: page.locator('#tabpanel'), pad: 8 });
         await frame('companion-tab');

@@ -140,6 +140,9 @@ the first-time notice, and short how-to videos for the app's features, reached f
 - A feature in a tab starts on the tab, then widens to what's in it (David, 2026-12-10): the group
   inventory lights the Inventory tab, then the tab with the stash; companions light the Companions tab,
   then the tab with Pickle's card, then move to the combat card for Pickle's turn.
+- Companions starts on the tab bar with its tab cut off, and a finger swipes the bar along to it.
+- Tap circles only for taps the scene is about: taps that set up the next scene (in the shade) show none,
+  and a circle stays on the button it tapped even if the page moves.
 
 ## The videos
 | # | Video | About | Scenes |
