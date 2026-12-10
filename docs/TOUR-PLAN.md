@@ -114,3 +114,57 @@ in `tour.json`, so the times always match the video. A player who only wants to 
 - Also fixed: a resource's message read "Spent one Sorcery points"; it's now "Sorcery points: spent one."
 - Not done: checking on an iPhone.
 - 2026-12-10: David renamed the app **Saltmarsh**. The notice and captions use it; the recorded video still shows "Oar Else Crew" on its title card until it's re-recorded (on hold: David has more feedback first).
+
+---
+
+# Take 3: short videos (proposed 2026-12-10)
+
+David's feedback on take 2: too long, too fast, covers too much. Instead: a short highlights video for
+the first-time notice, and short how-to videos for the app's features, reached from a **?** button.
+
+## Pace (the "too fast" fix)
+- One idea per scene, one tap per scene where possible (take 2 often did two or three).
+- Each scene: the caption comes up, about 1 s still, the tap (with its dot), then about 2 s on the result.
+  A scene lasts at least 6 s; longer captions get 2 s plus about 0.3 s a word.
+- Captions are bigger (David: take 2's text was too small) and shorter: a headline of a few words, plus
+  at most a short detail line.
+- No chapter cards (each video is one topic). A short title card (about 1.5 s); only the highlights
+  video has an end card.
+- At most 5 or 6 scenes a video, so 30 to 50 s each.
+
+## The videos
+| # | Video | About | Scenes |
+|---|---|---|---|
+| 1 | **Highlights** (the notice) | 40 s | Saved to the cloud automatically · the group inventory · your turn tracked (action, bonus action, reaction) · companions take their turn · the Level up wizard · end card: "Tap ? for how-to videos" (History left out: David, not exciting enough) |
+| 2 | Finding your way | 40 s | The top bar (character, save light, rests, Edit) · hit points · the combat card · the tabs · the ? button |
+| 3 | Hit points, conditions and rests | 50 s | Damage and Heal · temporary hit points · add and remove a condition · short rest with hit dice · long rest |
+| 4 | Your turn in combat | 50 s | Whose turn and the round · the Action menu · bonus action and reaction · moving 5 ft at a time · Next round · End combat |
+| 5 | Spells and slots | 50 s | Cast from the Action menu · the slot is spent for you · concentration and its countdown · tapping slot diamonds · Undo |
+| 6 | Companions | 35 s | Switching to the companion's turn · its card · using its attack · its hit points |
+| 7 | The group inventory | 35 s | Shared items · giving an item to the group · taking one · the purse |
+| 8 | History | 30 s | Today's changes · last session · the group side · who did what |
+| 9 | Your character | 50 s | Spellbook, inventory and Equipped · the Sheet · Level up · the Journal · Edit and themes |
+
+About 6½ minutes in all, but nobody has to watch more than the one they want. Any of 2–9 can be
+dropped or merged.
+
+## Delivery
+- **? button** at the top right of the top bar (the first row on a phone, after Sign out), 44 px, labelled
+  "How-to videos". It opens a dialog listing the videos: a poster frame, the title, one line on what it
+  covers and its length. Tap one to play it in the same dialog, with Back to the list, and when it ends a
+  "Next: …" button. The captions are listed as text under the player, for screen readers.
+- **The notice** stays as it is (back at each sign-in, × hides it until the next), but reads
+  "New: see the highlights (40 s)" and plays video 1.
+- **The Sheet tab's Tour section** becomes a "How-to videos" button that opens the same list.
+- **Files:** `public/tour/<id>.mp4` and `<id>.jpg`, about 2–3 MB each, downloaded only when played.
+  The take-2 `tour.mp4` goes.
+- **Data:** `tour.json` becomes a list of videos, each with its scenes; the list's lengths and times come
+  from `src/lib/rules/tour.ts` (tested).
+- **Recording:** `node scripts/record-tour.mjs [id…]` records one video or all of them, each from a
+  fresh seeded state on the local stack, with the same High-profile, size-check and faststart steps.
+
+## Order of work
+1. Record **Highlights** alone with the new pace, and send it to David to review. **Stop there** until he
+   has (David, 2026-12-10).
+2. Then the ? button, the video list and the notice change.
+3. Then videos 2–9, sent to David as they're done.
