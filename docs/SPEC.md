@@ -44,6 +44,9 @@ The prototype is one file of plain JavaScript that re-renders the whole page on 
 
 ## 3. Screens and behavior
 
+### 3.0 Sign-in screen
+The app name (Saltmarsh), "Welcome to the Oar Else", the crew's flag (David, 2026-12-10; see THIRD_PARTY_NOTICES.md), then Username, Password and Sign in. A note shows when coming from the old tracker (3.15). There is no Create account: David makes each login (supabase/README.md).
+
 ### 3.1 Top bar
 - Character switcher, save status light, Sign out, Short rest, Long rest, Edit toggle.
 - Sign out (David, 2026-12-09) sits just right of the save status: at the end of the first line on a phone, beside the light on desktop. It always asks first ("You'll need your password to sign in again"), and warns instead if changes haven't reached cloud save. The Sheet tab's Account section has it too.

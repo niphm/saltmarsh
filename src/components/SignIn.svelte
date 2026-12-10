@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/state/app.svelte';
-  import { ACCOUNT_HELP, APP_NAME } from '../lib/config';
+  import { APP_NAME } from '../lib/config';
+  import flag from '../assets/oar-else-flag.webp';
   import { USERNAME_MAX } from '../lib/cloud/account';
 
   let username = $state(app.account?.username ?? '');
@@ -20,7 +21,9 @@
 
 <main class="signin">
   <h1>{APP_NAME}</h1>
-  <p class="lead">Your characters, saved to your account and on this device, so they work at the table without signal.</p>
+  <p class="lead">Welcome to the Oar Else</p>
+  <!-- The crew's flag, from David (THIRD_PARTY_NOTICES.md). -->
+  <img class="flag" src={flag} width="760" height="507" alt="The Oar Else flag: crossed oars and waves around the words Oar Else, in purple, teal and red on black." />
   {#if app.handingOff}
     <p class="from" role="status">Signing you in from the old tracker…</p>
   {:else if app.fromOld}
@@ -59,8 +62,6 @@
       {busy ? 'Signing in…' : 'Sign in'}
     </button>
   </form>
-
-  <p class="help">{ACCOUNT_HELP}</p>
 </main>
 
 <style>
@@ -77,8 +78,16 @@
     margin: 0;
   }
   .lead {
-    margin: 0;
-    color: var(--mute);
+    margin: -6px 0 0;
+    font: 600 20px/1.25 var(--disp);
+    color: var(--ink-2);
+  }
+  .flag {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 2px 0 4px;
+    filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.35));
   }
   .from {
     margin: 0;
@@ -114,10 +123,5 @@
   .go {
     min-height: 44px;
     margin-top: 4px;
-  }
-  .help {
-    margin: 0;
-    font-size: 14px;
-    color: var(--mute);
   }
 </style>

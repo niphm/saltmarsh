@@ -27,6 +27,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## The Oar Else flag (`src/assets/oar-else-flag.webp`)
+
+The crew's flag on the sign-in screen, supplied by David (2026-12-10) for this app. Resized, and the white
+background around it made transparent; otherwise unchanged.
+
 ## Fonts
 
 The fonts are served with the app, from the Fontsource packages `@fontsource/alegreya-sans` and

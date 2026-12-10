@@ -11,6 +11,3 @@ export const APP_NAME = 'Saltmarsh';
  */
 export const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL || 'https://srrsipmhznzxrrpkfgfk.supabase.co';
 export const SUPABASE_KEY: string = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_RHhZjAsKiuCNEcnMI5_YoA_xgy2EKbc';
-
-/** Shown on the sign-in screen. David makes each login and resets passwords (supabase/README.md). */
-export const ACCOUNT_HELP = 'David makes the logins. Ask David for yours, or to reset a forgotten password.';
