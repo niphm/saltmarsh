@@ -9,6 +9,11 @@
   import Dialogs from './components/Dialogs.svelte';
   import Toast from './components/Toast.svelte';
   import SignIn from './components/SignIn.svelte';
+  import { firstVideo, type TourVideo } from './lib/rules';
+  import VIDEOS from './lib/data/videos.json';
+
+  /** The notice offers the first video, the highlights. */
+  const highlights = firstVideo(VIDEOS as TourVideo[]);
 
   const c = $derived(app.current);
   const companion = $derived(app.actor.companion);
@@ -74,11 +79,11 @@
     <TopBar />
 
     <main bind:this={main} tabindex="-1">
-      {#if !app.tourSeen && !companion}
+      {#if !app.tourSeen && !companion && highlights}
         <div class="note tour" role="status">
-          <span><b>New:</b> see what Saltmarsh can do, and how it works.</span>
+          <span><b>New:</b> see the highlights ({highlights.length}). More how-to videos under <b>?</b> at the top.</span>
           <span class="nb">
-            <button class="btn sm pri hit" type="button" onclick={() => app.openTour()}>Watch the tour</button>
+            <button class="btn sm pri hit" type="button" onclick={() => app.openVideos(highlights.id)}>Watch</button>
             <button class="btn sm ghost hit x" type="button" aria-label="Close" onclick={() => app.closeTourNotice()}>×</button>
           </span>
         </div>
