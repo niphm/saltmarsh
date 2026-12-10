@@ -398,7 +398,12 @@ const beat = async (id, { ready, area, body = async () => {} }) => {
   else if (a) await spot(a);
   else await unspot();
   await page.evaluate(() => window.tourCapOn());
-  await wait(1300);
+  // The list's thumbnail: the video's first scene, lit up and captioned.
+  if (!FRAMES && id === video.scenes.find((x) => x.kind === 'scene')?.id) {
+    await wait(500);
+    await page.screenshot({ path: join(out, `${video.id}.jpg`), type: 'jpeg', quality: 72, scale: 'css' });
+    await wait(800);
+  } else await wait(1300);
   await body();
   const s = scene[id];
   const words = `${s.title} ${s.text ?? ''}`.split(/\s+/).filter(Boolean).length;
@@ -413,15 +418,64 @@ const log = async (label) => {
   if (FRAMES && (await dialog().count())) console.log(`${label}:\n${await dialog().innerText()}\n`);
 };
 
+/* ---------- things on screen, and moves the videos share ---------- */
+
+const trk = () => page.locator('section.trk');
+const hero = () => page.locator('section.hero');
+const shown = () => page.locator('dialog[open]');
+const tabs = () => page.getByRole('tablist', { name: 'Character' });
+const strip = () => page.getByRole('region', { name: 'Spell slots and resources' });
+const header = () => page.locator('header.top');
+const toast = () => page.locator('.toast');
+const panel = () => page.locator('#tabpanel');
+const rowOf = (text) => panel().getByText(text).first().locator('xpath=ancestor::*[contains(@class,"row")][1]');
+const whose = (name) => trk().getByRole('group', { name: 'Whose turn' }).getByRole('button', { name });
+/** The first thing that can be chosen in an open menu. */
+const firstChoice = () => shown().locator('.opt button:not([disabled])').first();
+/** The top bar lives at the very top of the page; slide the page down so it sits mid-screen. */
+const lowerTop = async () => {
+  const capH = (await page.evaluate(() => window.tourCapHeight())) || 110;
+  await page.evaluate((capH) => {
+    window.scrollTo({ top: 0 });
+    const h = document.querySelector('header.top').offsetHeight;
+    document.getElementById('app').style.paddingTop = `${Math.round((innerHeight - h - capH - 14) / 2 + capH + 14)}px`;
+  }, capH);
+  await wait(700);
+};
+const raiseTop = async () => {
+  await page.evaluate(() => (document.getElementById('app').style.paddingTop = ''));
+  await wait(600);
+};
+/** The tab bar back at its start (Companions and the rest cut off at the right). */
+const tabsHome = () => tabs().evaluate((bar) => (bar.scrollLeft = 0));
+/** A finger swipes the tab bar along to its end. */
+const swipeTabs = async () => {
+  const bar = await tabs().boundingBox();
+  await page.evaluate(([y, x1, x2]) => window.tourSwipe(y, x1, x2, 700), [bar.y + bar.height / 2, bar.x + bar.width - 50, bar.x + 70]);
+  await wait(150);
+  await tabs().evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' }));
+  await wait(1000);
+};
+/** Type into the hit point box. */
+const amount = async (n) => {
+  const box = page.getByLabel('Hit point amount');
+  await tap(box, 200);
+  await box.pressSequentially(String(n), { delay: 160 });
+  await wait(300);
+};
+/** Start combat without showing it (getting a scene ready). */
+const quietCombat = async () => {
+  await page.evaluate(() => window.scrollTo({ top: 0 }));
+  if (await button('Start combat').count()) await button('Start combat').click();
+  await wait(400);
+};
+
 /* ---------- the videos ---------- */
 
 const SCRIPTS = {
   async highlights() {
     await card('title', 2600);
     await uncard();
-
-    const trk = () => page.locator('section.trk');
-    const shown = () => page.locator('dialog[open]');
 
     await beat('cloud', {
       // The save light lives at the very top; slide the page down so it sits mid-screen for this scene.
@@ -442,9 +496,6 @@ const SCRIPTS = {
         await wait(2000);
       },
     });
-
-    const tabs = () => page.getByRole('tablist', { name: 'Character' });
-    const rowOf = (text) => page.locator('#tabpanel').getByText(text).first().locator('xpath=ancestor::*[contains(@class,"row")][1]');
 
     // The Inventory tab, then the group's stash under it.
     await beat('group', {
@@ -548,6 +599,555 @@ const SCRIPTS = {
 
     await card('end', 4200, ['Cloud save', 'Group inventory', 'Turn tracking', 'Companions', 'Level up']);
   },
+
+  async finding() {
+    await card('title', 2000);
+    await uncard();
+    await beat('top', {
+      ready: lowerTop,
+      area: header,
+      body: async () => {
+        await frame('top');
+        await wait(2500);
+      },
+    });
+    await beat('hero', {
+      ready: raiseTop,
+      area: hero,
+      body: async () => {
+        await frame('hero');
+        await wait(2500);
+      },
+    });
+    await beat('combat', {
+      area: trk,
+      body: async () => {
+        await frame('combat');
+        await wait(2500);
+      },
+    });
+    await beat('tabs', {
+      ready: tabsHome,
+      area: tabs,
+      body: async () => {
+        await wait(400);
+        await swipeTabs();
+        await frame('tabs');
+        await wait(1500);
+      },
+    });
+    await beat('help', {
+      ready: async () => {
+        await tabsHome();
+        await lowerTop();
+      },
+      area: () => button('How-to videos'),
+      body: async () => {
+        await tap(button('How-to videos'), 300);
+        // The list's top: the heading and the first few videos (the whole dialog leaves no room for the caption).
+        await spot(shown().locator('h3').first(), { to: shown().locator('.pick').nth(2), pad: 12 });
+        await frame('help');
+        await wait(2500);
+      },
+    });
+    await page.keyboard.press('Escape');
+  },
+
+  async hp() {
+    await card('title', 2000);
+    await uncard();
+    await beat('damage', {
+      area: hero,
+      body: async () => {
+        await amount(7);
+        await tap(button('Damage'), 300);
+        await frame('damage');
+        await wait(1800);
+      },
+    });
+    await beat('heal', {
+      area: hero,
+      body: async () => {
+        await amount(4);
+        await tap(button('Heal'), 300);
+        await frame('heal');
+        await wait(1800);
+      },
+    });
+    await beat('temp', {
+      area: hero,
+      body: async () => {
+        await amount(5);
+        await tap(button('Temp'), 300);
+        await spot(hero());
+        await frame('temp');
+        await wait(1800);
+      },
+    });
+    await beat('condition', {
+      area: hero,
+      body: async () => {
+        await page.getByLabel('Add condition').selectOption('Prone');
+        await wait(300);
+        await spot(hero());
+        await frame('condition');
+        await wait(1500);
+        await tap(button('Remove Prone'), 300);
+        await spot(hero());
+        await wait(1500);
+      },
+    });
+    await beat('short', {
+      ready: lowerTop,
+      area: header,
+      body: async () => {
+        await tap(button('Short rest'), 400);
+        await spot(shown());
+        await log('SHORT REST');
+        const roll = shown().locator('input[type="number"]').first();
+        await tap(roll, 200);
+        await roll.pressSequentially('5', { delay: 160 });
+        await tap(shown().getByRole('button', { name: 'Spend a hit die' }), 300);
+        await spot(shown());
+        await frame('short');
+        await wait(1500);
+        await tap(shown().getByRole('button', { name: 'Rest', exact: true }), 300);
+        await spot(header());
+        await wait(1200);
+      },
+    });
+    await beat('long', {
+      area: header,
+      body: async () => {
+        await tap(button('Long rest'), 400);
+        if (await shown().count()) {
+          await spot(shown());
+          await log('LONG REST');
+          await wait(1200);
+          await tap(shown().getByRole('button', { name: 'Rest anyway' }), 300);
+        }
+        await unspot();
+        await raiseTop();
+        await spot(hero(), { to: strip() });
+        await frame('long');
+        await wait(2000);
+      },
+    });
+  },
+
+  async combat() {
+    await card('title', 2000);
+    await uncard();
+    await beat('start', {
+      area: trk,
+      body: async () => {
+        await tap(button('Start combat'), 0);
+        await spot(trk());
+        await frame('start');
+        await wait(2000);
+      },
+    });
+    await beat('action', {
+      area: trk,
+      body: async () => {
+        await tap(page.getByRole('button', { name: /^Action: / }), 300);
+        await spot(shown());
+        await log('ACTION MENU');
+        await wait(800);
+        await tap(shown().getByText('Attack', { exact: true }), 600);
+        await log('ATTACK');
+        await frame('action-menu');
+        await tap(firstChoice(), 200);
+        if (await shown().count()) {
+          await log('AFTER ATTACK');
+          await spot(shown());
+          await wait(800);
+          await tap(firstChoice(), 200);
+        }
+        await spot(trk());
+        await frame('action');
+        await wait(1800);
+      },
+    });
+    await beat('bonus', {
+      area: trk,
+      body: async () => {
+        await tap(page.getByRole('button', { name: /^Bonus action: / }), 300);
+        await spot(shown());
+        await log('BONUS MENU');
+        await frame('bonus-menu');
+        await wait(1800);
+        await tap(shown().getByRole('button', { name: 'Close', exact: true }), 200);
+        await spot(trk());
+        await tap(page.getByRole('button', { name: /^Reaction: / }), 300);
+        await spot(shown());
+        await log('REACTION MENU');
+        await frame('reaction-menu');
+        await wait(1800);
+        await tap(shown().getByRole('button', { name: 'Close', exact: true }), 200);
+        await spot(trk());
+      },
+    });
+    await beat('move', {
+      area: trk,
+      body: async () => {
+        for (let i = 0; i < 3; i++) await tap(button('Move 5 ft'), 600);
+        await frame('move');
+        await wait(1400);
+      },
+    });
+    await beat('next', {
+      area: trk,
+      body: async () => {
+        await tap(page.getByRole('button', { name: /Next round/ }), 0);
+        await spot(trk());
+        await frame('next');
+        await wait(2000);
+      },
+    });
+    await beat('end', {
+      area: trk,
+      body: async () => {
+        await tap(page.getByRole('button', { name: /End combat/ }), 300);
+        if (await shown().count()) {
+          await log('END');
+          await spot(shown());
+          await wait(1000);
+          await tap(shown().locator('.dbtn .btn.pri').first(), 300);
+        }
+        await spot(trk());
+        await frame('end');
+        await wait(1800);
+      },
+    });
+  },
+
+  async spells() {
+    await card('title', 2000);
+    await uncard();
+    await beat('cast', {
+      ready: quietCombat,
+      area: trk,
+      body: async () => {
+        await tap(page.getByRole('button', { name: /^Action: / }), 300);
+        await spot(shown());
+        await wait(700);
+        await tap(shown().getByText('Cast a spell', { exact: true }), 600);
+        await tap(shown().getByRole('button', { name: /Magic Missile/ }).first(), 300);
+        if (await shown().count()) {
+          await log('CAST');
+          await spot(shown());
+          await frame('cast');
+          await wait(1000);
+          await tap(shown().getByRole('button').filter({ hasText: /1st/ }).first(), 300);
+        }
+        await spot(trk());
+        await wait(1200);
+      },
+    });
+    await beat('slot', {
+      area: strip,
+      body: async () => {
+        await frame('slot');
+        await wait(2500);
+      },
+    });
+    await beat('conc', {
+      area: trk,
+      body: async () => {
+        await tap(page.getByRole('button', { name: /Next round/ }), 0);
+        await spot(trk());
+        await frame('conc');
+        await wait(2000);
+      },
+    });
+    await beat('pips', {
+      area: strip,
+      body: async () => {
+        await tap(page.getByRole('button', { name: /^1st level slot: spend one/ }).last(), 1200);
+        await frame('pips');
+        await tap(page.getByRole('button', { name: /^1st level slot: restore one/ }).first(), 1500);
+      },
+    });
+    await beat('undo', {
+      ready: async () => {
+        await page.getByRole('button', { name: /^1st level slot: spend one/ }).last().evaluate((b) => b.click());
+        await wait(300);
+      },
+      area: () => [strip(), { to: toast() }],
+      body: async () => {
+        await tap(toast().getByRole('button', { name: 'Undo' }), 300);
+        await spot(strip());
+        await frame('undo');
+        await wait(1800);
+      },
+    });
+  },
+
+  async companions() {
+    await card('title', 2000);
+    await uncard();
+    await beat('tab', {
+      ready: tabsHome,
+      area: tabs,
+      body: async () => {
+        await wait(400);
+        await swipeTabs();
+        await spot(tab('Companions'));
+        await wait(500);
+        await tap(tab('Companions'), 0);
+        await spot(tabs(), { to: panel(), pad: 8 });
+        await frame('tab');
+        await wait(1800);
+      },
+    });
+    await beat('hp', {
+      area: () => [tabs(), { to: panel(), pad: 8 }],
+      body: async () => {
+        await tap(panel().getByRole('button', { name: 'Damage 1' }), 700);
+        await tap(panel().getByRole('button', { name: 'Damage 1' }), 700);
+        await frame('hp');
+        await wait(800);
+        await tap(panel().getByRole('button', { name: 'Heal 1' }), 1200);
+      },
+    });
+    await beat('turn', {
+      ready: quietCombat,
+      area: trk,
+      body: async () => {
+        await tap(whose('Pickle'), 0);
+        await spot(trk(), { to: page.getByRole('button', { name: 'Use Bite' }).first(), pad: 8 });
+        await frame('turn');
+        await wait(2000);
+      },
+    });
+    await beat('attack', {
+      area: () => [trk(), { to: page.getByRole('button', { name: 'Use Bite' }).first(), pad: 8 }],
+      body: async () => {
+        await tap(page.getByRole('button', { name: 'Use Bite' }).first(), 300);
+        await frame('attack');
+        await wait(2000);
+      },
+    });
+    await beat('back', {
+      area: () => [trk(), { to: page.getByRole('button', { name: 'Use Bite' }).first(), pad: 8 }],
+      body: async () => {
+        await tap(whose('Tidewick'), 0);
+        await spot(trk());
+        await frame('back');
+        await wait(2000);
+      },
+    });
+  },
+
+  async group() {
+    await card('title', 2000);
+    await uncard();
+    await beat('open', {
+      area: () => tab('Inventory'),
+      body: async () => {
+        await tap(tab('Inventory'), 0);
+        await spot(tabs(), { to: button('Group') });
+        await tap(button('Group'), 0);
+        await spot(tabs(), { to: rowOf('Rowboat'), pad: 8 });
+        await frame('open');
+        await wait(2200);
+      },
+    });
+    await beat('give', {
+      area: () => button('Give an item to the group'),
+      body: async () => {
+        await tap(button('Give an item to the group'), 400);
+        await spot(shown());
+        await log('GIVE');
+        await wait(800);
+        await tap(shown().getByRole('button', { name: /Silk rope/ }).first(), 400);
+        if (await shown().count()) {
+          await log('GIVE 2');
+          await spot(shown());
+          await wait(800);
+          await tap(shown().getByRole('button', { name: /^Give/ }).first(), 300);
+        }
+        await spot(rowOf('Silk rope'), { pad: 8 });
+        await frame('give');
+        await wait(1800);
+      },
+    });
+    await beat('take', {
+      area: () => [rowOf('Potion of Healing'), { pad: 8 }],
+      body: async () => {
+        await tap(page.getByRole('button', { name: 'Take one Potion of Healing' }), 400);
+        if (await shown().count()) {
+          await log('TAKE');
+          await spot(shown());
+          await wait(800);
+          await tap(shown().locator('.dbtn .btn.pri').first(), 300);
+        }
+        await spot(rowOf('Potion of Healing'), { pad: 8 });
+        await frame('take');
+        await wait(1800);
+      },
+    });
+    await beat('purse', {
+      area: () => [panel().getByText(/purse/i).first(), { to: page.getByLabel('Group coin amount'), pad: 10 }],
+      body: async () => {
+        const box = page.getByLabel('Group coin amount');
+        await tap(box, 200);
+        await box.pressSequentially('10', { delay: 160 });
+        await wait(300);
+        await tap(panel().getByRole('button', { name: 'Add', exact: true }), 300);
+        await frame('purse');
+        await wait(1800);
+      },
+    });
+  },
+
+  async history() {
+    await card('title', 2000);
+    await uncard();
+    await beat('tab', {
+      // A few changes first, so today has something in it.
+      ready: async () => {
+        await page.getByLabel('Hit point amount').fill('6');
+        await button('Damage').click();
+        await wait(300);
+        await page.getByRole('button', { name: /^1st level slot: spend one/ }).last().click();
+        await wait(1500);
+        await page.evaluate(() => window.scrollTo({ top: 0 }));
+        await tabsHome();
+      },
+      area: tabs,
+      body: async () => {
+        await wait(400);
+        await swipeTabs();
+        await spot(tab('History'));
+        await wait(500);
+        await tap(tab('History'), 600);
+        await spot(tabs(), { to: page.getByRole('group', { name: 'Whose history' }), pad: 8 });
+        await frame('tab');
+        await wait(1500);
+      },
+    });
+    await beat('today', {
+      area: () => [panel().locator('details.day').first(), { pad: 6 }],
+      body: async () => {
+        await frame('today');
+        await wait(2500);
+      },
+    });
+    await beat('last', {
+      area: () => [panel().locator('details.day:not([open]) > summary').first(), { pad: 6 }],
+      body: async () => {
+        await tap(panel().locator('details.day:not([open]) > summary').first(), 400);
+        await spot(panel().locator('details.day').last(), { pad: 6 });
+        await frame('last');
+        await wait(2000);
+      },
+    });
+    await beat('group', {
+      ready: async () => {
+        await page.evaluate(() => window.scrollTo({ top: 0 }));
+      },
+      area: () => page.getByRole('group', { name: 'Whose history' }),
+      body: async () => {
+        await tap(button('Group inventory'), 600);
+        const older = panel().locator('details.day:not([open]) > summary').first();
+        if (await older.count()) await tap(older, 500);
+        await spot(panel().locator('details.day').last(), { pad: 6 });
+        await frame('group');
+        await wait(2200);
+      },
+    });
+  },
+
+  async yours() {
+    await card('title', 2000);
+    await uncard();
+    await beat('spells', {
+      area: () => tab('Spellbook'),
+      body: async () => {
+        await tap(tab('Spellbook'), 0);
+        await spot(tabs(), { to: panel().locator('.row').nth(3), pad: 8 });
+        await frame('spells');
+        await wait(2200);
+      },
+    });
+    await beat('gear', {
+      area: () => tab('Equipped'),
+      body: async () => {
+        await tap(tab('Equipped'), 0);
+        await spot(tabs(), { to: panel(), pad: 8 });
+        await frame('gear');
+        await wait(2200);
+      },
+    });
+    await beat('sheet', {
+      ready: tabsHome,
+      area: tabs,
+      body: async () => {
+        await wait(300);
+        await swipeTabs();
+        await spot(tab('Sheet'));
+        await wait(400);
+        await tap(tab('Sheet'), 0);
+        await spot(tabs(), { to: button('Level up'), pad: 8 });
+        await frame('sheet');
+        await wait(2000);
+      },
+    });
+    await beat('levelup', {
+      area: () => button('Level up'),
+      body: async () => {
+        await tap(button('Level up'), 400);
+        await spot(shown());
+        await wait(1600);
+        await tap(shown().getByRole('button', { name: 'Next', exact: true }), 0);
+        await spot(shown());
+        await frame('levelup');
+        await wait(1800);
+      },
+    });
+    await page.keyboard.press('Escape');
+    await beat('journal', {
+      ready: async () => {
+        await page.evaluate(() => window.scrollTo({ top: 0 }));
+      },
+      area: () => tab('Journal'),
+      body: async () => {
+        await tap(tab('Journal'), 0);
+        await spot(tabs(), { to: button('New entry'), pad: 8 });
+        await wait(800);
+        await tap(button('New entry'), 400);
+        await spot(shown());
+        const title = shown().getByRole('textbox').first();
+        await spot(shown().locator('h3').first(), { to: title, pad: 12 });
+        await title.pressSequentially("Into the smugglers' caves", { delay: 45 });
+        await frame('journal');
+        await wait(1500);
+      },
+    });
+    await page.keyboard.press('Escape');
+    await beat('edit', {
+      ready: lowerTop,
+      area: header,
+      body: async () => {
+        await tap(button('Edit'), 300);
+        await spot(header());
+        const swatches = page.getByRole('group', { name: 'Theme' }).getByRole('button');
+        const first = await swatches.evaluateAll((b) => b.findIndex((x) => x.getAttribute('aria-pressed') === 'true'));
+        for (const i of [2, 4, 6]) {
+          await swatches.nth(i).click();
+          await wait(900);
+          if (i === 4) await frame('edit');
+        }
+        if (first >= 0) await swatches.nth(first).click();
+        await wait(600);
+        await tap(button('Done editing'), 300);
+        await spot(header());
+        await wait(800);
+      },
+    });
+  },
 };
 
 /* ---------- record ---------- */
@@ -630,13 +1230,7 @@ for (const v of todo) {
     await page.waitForFunction(() => window.tourRec);
   } else await page.evaluate(() => (window.tourT0 = performance.now()));
 
-  // The poster: the title card, once it has faded in.
-  const script = SCRIPTS[v.id]();
-  if (!FRAMES) {
-    await page.waitForTimeout(1300);
-    await page.screenshot({ path: join(out, `${v.id}.jpg`), type: 'jpeg', quality: 72, scale: 'css' });
-  }
-  await script;
+  await SCRIPTS[v.id]();
 
   if (!FRAMES) {
     const length = await page.evaluate(() => (performance.now() - window.tourT0) / 1000);
