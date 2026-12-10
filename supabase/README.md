@@ -107,7 +107,7 @@ curl -X POST http://127.0.0.1:54421/auth/v1/admin/users -H "apikey: <secret key>
 Other commands: `npx supabase stop`, `npx supabase db reset` (wipes local data and reapplies the
 migrations), `npx supabase migration new <name>` (for a schema change).
 
-## The tour recording's login
+## The how-to videos' login
 
 `scripts/record-tour.mjs` signs in to the local stack as a local-only login, `tour`, which has no
 characters (so the app shows the bundled example) and belongs to a local party, "Tour party", so the

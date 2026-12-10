@@ -180,3 +180,8 @@ dropped or merged.
    has (David, 2026-12-10).
 2. Then the ? button, the video list and the notice change.
 3. Then videos 2–9, sent to David as they're done.
+
+## Status (take 3)
+- 2026-12-10: Highlights reviewed three times (shade, mid-screen captions, tab first, swipe, no stray taps) and approved by David.
+- 2026-12-10: built (SPEC 3.17): the ? button, the video list and player, the notice's Watch plays Highlights, the Sheet tab's button opens the list. Videos 2–9 recorded (35 s to 1:02 each) and sent to David. The old tour video, its jump list and `tour.json` are gone.
+- Not done: checking on an iPhone.
