@@ -53,6 +53,8 @@
   {#if app.isAdmin}
     <button class="btn sm hit" class:pri={app.adminMode} type="button" aria-pressed={app.adminMode} onclick={() => void app.toggleAdmin()}>Admin</button>
   {/if}
+  <!-- Last: the top right corner on a wide screen, the end of the second line on a phone. -->
+  <button class="btn sm ghost hit help" type="button" aria-label="How-to videos" title="How-to videos" onclick={() => app.openVideos()}>?</button>
 </header>
 
 <style>
@@ -80,6 +82,18 @@
   }
   .sp {
     flex: 1;
+  }
+  /* The how-to videos: a round ?, its tap area 44px (.hit), pushed to the end of its line. */
+  .help {
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 16px;
   }
   .sync {
     min-width: 0;

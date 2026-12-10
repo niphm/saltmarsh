@@ -124,8 +124,8 @@ export type Dialog =
   | { kind: 'oldImport'; data: OldData; from: 'device' | 'file' }
   /** The level-up wizard. */
   | { kind: 'levelUp' }
-  /** The 1-minute tour video. */
-  | { kind: 'tour' };
+  /** The how-to videos: the list, or straight to one (`play`, a video id). */
+  | { kind: 'videos'; play?: string };
 
 /** Tabs under the header. */
 export type TabId = 'actions' | 'spells' | 'items' | 'gear' | 'companions' | 'sheet' | 'journal' | 'history';
@@ -187,8 +187,7 @@ class AppState {
   oldFound: OldData | null = $derived(this.current && !this.current.example ? readOldData(this.current, readOldKey) : null);
   /** Characters whose old data was brought over or put off on this device. */
   oldSeen = $state(loadOldImport());
-  /** The one-time "Watch the 1-minute tour" card, per device. */
-  /** The tour notice was closed (until the next sign-in). */
+  /** The highlights notice was closed (until the next sign-in). */
   tourSeen = $state(loadTourSeen());
   /** The one-time "Found your old tracker data" card. */
   oldCard = $derived(!!this.oldFound && !this.oldSeen[this.current.id]);
@@ -1049,18 +1048,18 @@ class AppState {
     this.run((c) => shortRest(c, plan));
   }
 
-  /* ---------- the tour ---------- */
+  /* ---------- the how-to videos ---------- */
 
-  /** Watching leaves the notice up, so the tour can be watched again later. */
-  openTour(): void {
-    this.dialog = { kind: 'tour' };
+  /** The ? button and the Sheet open the list; the notice opens the highlights. Watching leaves the notice up. */
+  openVideos(play?: string): void {
+    this.dialog = play ? { kind: 'videos', play } : { kind: 'videos' };
   }
 
-  /** The notice's ×: hidden until the next sign-in. The tour stays on the Sheet tab. */
+  /** The notice's ×: hidden until the next sign-in. The videos stay under the ? button. */
   closeTourNotice(): void {
     this.tourSeen = true;
     saveTourSeen();
-    this.showToast('The tour is on the Sheet tab whenever you want it.', false);
+    this.showToast('The videos are under ? at the top whenever you want them.', false);
   }
 
   /* ---------- levelling up ---------- */

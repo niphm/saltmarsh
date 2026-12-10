@@ -1,0 +1,471 @@
+[
+  {
+    "id": "highlights",
+    "title": "Highlights",
+    "blurb": "What Saltmarsh does for you.",
+    "length": 64.8,
+    "scenes": [
+      {
+        "id": "title",
+        "kind": "card",
+        "title": "Saltmarsh",
+        "text": "The highlights",
+        "at": 0
+      },
+      {
+        "id": "cloud",
+        "kind": "scene",
+        "new": true,
+        "title": "Saved automatically",
+        "text": "On every device you use.",
+        "at": 2.7
+      },
+      {
+        "id": "group",
+        "kind": "scene",
+        "new": true,
+        "title": "One stash for the crew",
+        "text": "Shared items and coin.",
+        "at": 9.3
+      },
+      {
+        "id": "turn",
+        "kind": "scene",
+        "new": true,
+        "title": "Your turn, tracked",
+        "text": "Action, bonus action, reaction.",
+        "at": 20.1
+      },
+      {
+        "id": "companion",
+        "kind": "scene",
+        "new": true,
+        "title": "Companions take turns too",
+        "text": "With their own attacks.",
+        "at": 30.7
+      },
+      {
+        "id": "levelup",
+        "kind": "scene",
+        "new": true,
+        "title": "Level up, step by step",
+        "text": "Every choice, in order.",
+        "at": 50.3
+      },
+      {
+        "id": "end",
+        "kind": "card",
+        "title": "Ready for the table",
+        "text": "Tap ? at the top for how-to videos.",
+        "at": 60.3
+      }
+    ]
+  },
+  {
+    "id": "finding",
+    "title": "Finding your way",
+    "blurb": "Where everything is on the screen.",
+    "length": 36.6,
+    "scenes": [
+      {
+        "id": "title",
+        "kind": "card",
+        "title": "Finding your way",
+        "text": "Where everything is.",
+        "at": 0
+      },
+      {
+        "id": "top",
+        "kind": "scene",
+        "title": "The top bar",
+        "text": "Your character, saving, rests.",
+        "at": 2.1
+      },
+      {
+        "id": "hero",
+        "kind": "scene",
+        "title": "Your character",
+        "text": "Hit points and conditions.",
+        "at": 9.1
+      },
+      {
+        "id": "combat",
+        "kind": "scene",
+        "title": "The combat card",
+        "text": "Your turn, at a glance.",
+        "at": 15.5
+      },
+      {
+        "id": "tabs",
+        "kind": "scene",
+        "title": "Everything else, in tabs",
+        "text": "Swipe for more.",
+        "at": 21.5
+      },
+      {
+        "id": "help",
+        "kind": "scene",
+        "title": "Stuck? Tap ?",
+        "text": "These videos, any time.",
+        "at": 28.6
+      }
+    ]
+  },
+  {
+    "id": "hp",
+    "title": "Hit points and rests",
+    "blurb": "Damage, healing, conditions and resting.",
+    "length": 54.2,
+    "scenes": [
+      {
+        "id": "title",
+        "kind": "card",
+        "title": "Hit points and rests",
+        "text": "Damage, healing, resting.",
+        "at": 0
+      },
+      {
+        "id": "damage",
+        "kind": "scene",
+        "title": "Took a hit?",
+        "text": "Type it, tap Damage.",
+        "at": 2.1
+      },
+      {
+        "id": "heal",
+        "kind": "scene",
+        "title": "Healed?",
+        "text": "Type it, tap Heal.",
+        "at": 8.7
+      },
+      {
+        "id": "temp",
+        "kind": "scene",
+        "title": "Temporary hit points",
+        "text": "Type them, tap Temp.",
+        "at": 15.4
+      },
+      {
+        "id": "condition",
+        "kind": "scene",
+        "title": "Conditions",
+        "text": "Add one; tap it to clear it.",
+        "at": 23.4
+      },
+      {
+        "id": "short",
+        "kind": "scene",
+        "title": "Short rest",
+        "text": "Roll your hit dice, then Rest.",
+        "at": 33.6
+      },
+      {
+        "id": "long",
+        "kind": "scene",
+        "title": "Long rest",
+        "text": "Everything comes back.",
+        "at": 44.3
+      }
+    ]
+  },
+  {
+    "id": "combat",
+    "title": "Your turn in combat",
+    "blurb": "Action, bonus action, reaction and moving.",
+    "length": 44.9,
+    "scenes": [
+      {
+        "id": "title",
+        "kind": "card",
+        "title": "Your turn in combat",
+        "text": "Action, bonus action, reaction.",
+        "at": 0
+      },
+      {
+        "id": "start",
+        "kind": "scene",
+        "title": "Start combat",
+        "text": "Round 1, your turn.",
+        "at": 2.2
+      },
+      {
+        "id": "action",
+        "kind": "scene",
+        "title": "Your action",
+        "text": "Tap A, pick what you do.",
+        "at": 8.8
+      },
+      {
+        "id": "bonus",
+        "kind": "scene",
+        "title": "Bonus action and reaction",
+        "text": "B and R work the same way.",
+        "at": 16.5
+      },
+      {
+        "id": "move",
+        "kind": "scene",
+        "title": "Moving",
+        "text": "5 ft a tap.",
+        "at": 26.4
+      },
+      {
+        "id": "next",
+        "kind": "scene",
+        "title": "Next round",
+        "text": "Everything comes back.",
+        "at": 32.6
+      },
+      {
+        "id": "end",
+        "kind": "scene",
+        "title": "End combat",
+        "text": "When the fight is over.",
+        "at": 38.6
+      }
+    ]
+  },
+  {
+    "id": "spells",
+    "title": "Spells and slots",
+    "blurb": "Casting, slots, concentration and Undo.",
+    "length": 40.6,
+    "scenes": [
+      {
+        "id": "title",
+        "kind": "card",
+        "title": "Spells and slots",
+        "text": "Casting, made simple.",
+        "at": 0
+      },
+      {
+        "id": "cast",
+        "kind": "scene",
+        "title": "Cast a spell",
+        "text": "Tap A, then Cast a spell.",
+        "at": 2.1
+      },
+      {
+        "id": "slot",
+        "kind": "scene",
+        "title": "The slot is spent for you",
+        "text": "Right there in the diamonds.",
+        "at": 13
+      },
+      {
+        "id": "conc",
+        "kind": "scene",
+        "title": "Concentration",
+        "text": "It counts down each round.",
+        "at": 19
+      },
+      {
+        "id": "pips",
+        "kind": "scene",
+        "title": "Tap a diamond",
+        "text": "Spend or get one back by hand.",
+        "at": 25.5
+      },
+      {
+        "id": "undo",
+        "kind": "scene",
+        "title": "Made a slip?",
+        "text": "Undo puts it back.",
+        "at": 32.2
+      }
+    ]
+  },
+  {
+    "id": "companions",
+    "title": "Companions",
+    "blurb": "Your companion’s card and its turn.",
+    "length": 41.4,
+    "scenes": [
+      {
+        "id": "title",
+        "kind": "card",
+        "title": "Companions",
+        "text": "Pets, mounts and familiars.",
+        "at": 0
+      },
+      {
+        "id": "tab",
+        "kind": "scene",
+        "title": "Their own tab",
+        "text": "Swipe the tabs to find it.",
+        "at": 2.1
+      },
+      {
+        "id": "hp",
+        "kind": "scene",
+        "title": "Their hit points",
+        "text": "Tap −1 or +1.",
+        "at": 12.8
+      },
+      {
+        "id": "turn",
+        "kind": "scene",
+        "title": "Their turn",
+        "text": "Tap their name in combat.",
+        "at": 20.1
+      },
+      {
+        "id": "attack",
+        "kind": "scene",
+        "title": "Their attacks",
+        "text": "Tap Use.",
+        "at": 27.7
+      },
+      {
+        "id": "back",
+        "kind": "scene",
+        "title": "Back to you",
+        "text": "Tap your own name.",
+        "at": 33.7
+      }
+    ]
+  },
+  {
+    "id": "group",
+    "title": "The group inventory",
+    "blurb": "The crew’s shared stash and purse.",
+    "length": 36.9,
+    "scenes": [
+      {
+        "id": "title",
+        "kind": "card",
+        "title": "The group inventory",
+        "text": "One stash for the crew.",
+        "at": 0
+      },
+      {
+        "id": "open",
+        "kind": "scene",
+        "title": "Inventory, then Group",
+        "text": "Everyone sees the same stash.",
+        "at": 2.1
+      },
+      {
+        "id": "give",
+        "kind": "scene",
+        "title": "Give an item",
+        "text": "From your own things.",
+        "at": 12.1
+      },
+      {
+        "id": "take",
+        "kind": "scene",
+        "title": "Take an item",
+        "text": "It moves to yours.",
+        "at": 22.1
+      },
+      {
+        "id": "purse",
+        "kind": "scene",
+        "title": "The purse",
+        "text": "Add or spend coin.",
+        "at": 29.3
+      }
+    ]
+  },
+  {
+    "id": "history",
+    "title": "History",
+    "blurb": "Every change, by session.",
+    "length": 37.6,
+    "scenes": [
+      {
+        "id": "title",
+        "kind": "card",
+        "title": "History",
+        "text": "Every change, by session.",
+        "at": 0
+      },
+      {
+        "id": "tab",
+        "kind": "scene",
+        "title": "The History tab",
+        "text": "At the end of the tabs.",
+        "at": 2.1
+      },
+      {
+        "id": "today",
+        "kind": "scene",
+        "title": "Today",
+        "text": "What changed, and when.",
+        "at": 14.7
+      },
+      {
+        "id": "last",
+        "kind": "scene",
+        "title": "Last session",
+        "text": "Tap a day to open it.",
+        "at": 20.9
+      },
+      {
+        "id": "group",
+        "kind": "scene",
+        "title": "The group’s side",
+        "text": "Who added or took what.",
+        "at": 28.7
+      }
+    ]
+  },
+  {
+    "id": "yours",
+    "title": "Your character",
+    "blurb": "Spells, gear, the Sheet, Level up, Journal, themes.",
+    "length": 61.8,
+    "scenes": [
+      {
+        "id": "title",
+        "kind": "card",
+        "title": "Your character",
+        "text": "Spells, gear, and more.",
+        "at": 0
+      },
+      {
+        "id": "spells",
+        "kind": "scene",
+        "title": "Your spellbook",
+        "text": "Every spell, with details.",
+        "at": 2.1
+      },
+      {
+        "id": "gear",
+        "kind": "scene",
+        "title": "Equipped",
+        "text": "What you wear and wield.",
+        "at": 10.1
+      },
+      {
+        "id": "sheet",
+        "kind": "scene",
+        "title": "The Sheet",
+        "text": "Scores, skills and features.",
+        "at": 18.1
+      },
+      {
+        "id": "levelup",
+        "kind": "scene",
+        "title": "Level up",
+        "text": "It walks you through it.",
+        "at": 28.4
+      },
+      {
+        "id": "journal",
+        "kind": "scene",
+        "title": "The Journal",
+        "text": "Notes for each session.",
+        "at": 37.5
+      },
+      {
+        "id": "edit",
+        "kind": "scene",
+        "title": "Make it yours",
+        "text": "Tap Edit, pick a theme.",
+        "at": 48.3
+      }
+    ]
+  }
+]
