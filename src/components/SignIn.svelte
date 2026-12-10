@@ -8,6 +8,37 @@
   let password = $state('');
   let error = $state('');
   let busy = $state(false);
+  let form: HTMLFormElement | undefined = $state();
+
+  // iPhones open the keyboard whenever a text box gets focus during a tap, and Safari can hand focus to
+  // the first box by itself (on load, or as the Sign out dialog closes), covering most of the page. So
+  // for the first moments on this screen a box only takes focus from a tap on it (or its label) or from
+  // the keyboard; otherwise it's let go (David, 2026-12-10).
+  $effect(() => {
+    const f = form;
+    if (!f) return;
+    const shown = performance.now();
+    let tapped: EventTarget | null = null;
+    let keyed = false;
+    const box = (el: unknown) => (el instanceof HTMLInputElement && f.contains(el) ? el : null);
+    const down = (e: PointerEvent) => (tapped = e.target);
+    const key = () => (keyed = true);
+    const focus = (e: FocusEvent) => {
+      const b = box(e.target);
+      if (!b || keyed || performance.now() - shown > 2000) return;
+      if (tapped instanceof Node && b.closest('label')?.contains(tapped)) return;
+      b.blur();
+    };
+    box(document.activeElement)?.blur();
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('keydown', key, true);
+    document.addEventListener('focusin', focus, true);
+    return () => {
+      document.removeEventListener('pointerdown', down, true);
+      document.removeEventListener('keydown', key, true);
+      document.removeEventListener('focusin', focus, true);
+    };
+  });
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -21,7 +52,7 @@
 
 <main class="signin">
   <h1>{APP_NAME}</h1>
-  <p class="lead">Welcome to the Oar Else</p>
+  <p class="lead">Welcome to the <i>Oar Else</i></p>
   <!-- The crew's flag, from David (THIRD_PARTY_NOTICES.md). -->
   <img class="flag" src={flag} width="760" height="507" alt="The Oar Else flag: crossed oars and waves around the words Oar Else, in purple, teal and red on black." />
   {#if app.handingOff}
@@ -30,7 +61,7 @@
     <p class="from" role="status">Welcome over from the old tracker. Sign in, and your saved stats come next.</p>
   {/if}
 
-  <form onsubmit={submit}>
+  <form bind:this={form} onsubmit={submit}>
     <label for="su-user">
       Username
       <input

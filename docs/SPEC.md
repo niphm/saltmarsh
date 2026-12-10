@@ -45,7 +45,7 @@ The prototype is one file of plain JavaScript that re-renders the whole page on 
 ## 3. Screens and behavior
 
 ### 3.0 Sign-in screen
-The app name (Saltmarsh), "Welcome to the Oar Else", the crew's flag (David, 2026-12-10; see THIRD_PARTY_NOTICES.md), then Username, Password and Sign in. A note shows when coming from the old tracker (3.15). There is no Create account: David makes each login (supabase/README.md).
+The app name (Saltmarsh), "Welcome to the *Oar Else*" (the ship's name in italics), the crew's flag (David, 2026-12-10; see THIRD_PARTY_NOTICES.md), then Username, Password and Sign in. A note shows when coming from the old tracker (3.15). There is no Create account: David makes each login (supabase/README.md). Nothing focuses the boxes when the screen opens, so a phone's keyboard doesn't cover it; for the first 2 seconds a box only takes focus from a tap on it or its label, or from the keyboard (Safari can otherwise focus the first box by itself, say as the Sign out dialog closes).
 
 ### 3.1 Top bar
 - Character switcher, save status light, Sign out, Short rest, Long rest, Edit toggle.
