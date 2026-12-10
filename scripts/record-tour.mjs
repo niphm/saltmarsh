@@ -121,18 +121,18 @@ function installOverlay() {
   const style = document.createElement('style');
   style.textContent = `
     #tour-layer { position:fixed; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; background:transparent; pointer-events:none; overflow:hidden; font-family:${body}; }
-    #tour-cap { position:absolute; left:10px; right:10px; top:12px; padding:16px 16px 17px; border-radius:16px; background:rgba(8,12,18,.92);
-      color:#fff; text-align:center; box-shadow:0 8px 26px rgba(0,0,0,.5); border:1px solid rgba(255,255,255,.14);
-      opacity:0; transform:translateY(-8px); transition:opacity .3s, transform .3s; }
-    #tour-cap.bottom { top:auto; bottom:16px; transform:translateY(8px); }
+    #tour-cap { position:absolute; left:10px; right:10px; top:40%; padding:16px 16px 17px; border-radius:16px; background:rgba(8,12,18,.94);
+      color:#fff; text-align:center; box-shadow:0 8px 26px rgba(0,0,0,.5); border:1px solid color-mix(in srgb, ${accent} 55%, transparent);
+      opacity:0; transform:scale(.96); transition:opacity .3s, transform .3s, top .45s ease; }
     #tour-cap.on { opacity:1; transform:none; }
+    #app { transition:padding-top .5s ease; }
     #tour-cap .h { font:700 27px/1.2 ${disp}; }
     #tour-cap .d { margin-top:6px; font:500 20px/1.3 ${body}; color:rgba(255,255,255,.85); }
     #tour-cap .d:empty { display:none; }
     .tour-new { display:inline-block; margin-right:9px; padding:2px 10px 3px; border-radius:999px; background:${accent}; color:${accentInk};
       font:800 14px/1.4 ${body}; letter-spacing:.08em; vertical-align:4px; animation:tour-pop .5s ease-out; }
     @keyframes tour-pop { 0% { transform:scale(.4); opacity:0 } 70% { transform:scale(1.15) } 100% { transform:scale(1); opacity:1 } }
-    #tour-spot { position:absolute; border-radius:12px; box-shadow:0 0 0 9999px rgba(0,0,0,.62); border:2px solid ${accent};
+    #tour-spot { position:absolute; border-radius:12px; box-shadow:0 0 0 9999px rgba(0,0,0,.74); border:2px solid ${accent};
       opacity:0; transition:left .45s ease, top .45s ease, width .45s ease, height .45s ease, opacity .3s; }
     #tour-spot.on { opacity:1; }
     #tour-card { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
@@ -180,23 +180,46 @@ function installOverlay() {
   );
 
   const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-  window.tourCaption = (s, where) => {
+  // The caption sits right next to the lit-up area, on whichever side keeps it nearer the middle of the
+  // screen, so a viewer's eyes stay in one place (David, 2026-12-10). With nothing lit up: mid-screen.
+  let lit = null;
+  let side = null; // within a scene the caption keeps its side when it can, so it doesn't jump about
+  const GAP = 14;
+  window.tourPlace = () => {
+    const cap = document.getElementById('tour-cap');
+    const h = cap.offsetHeight;
+    const vh = window.innerHeight;
+    let top = (vh - h) / 2;
+    if (lit) {
+      const sides = { above: lit.y - GAP - h, below: lit.y + lit.h + GAP };
+      const fits = Object.keys(sides).filter((k) => sides[k] >= 8 && sides[k] + h <= vh - 8);
+      const mid = (k) => Math.abs(sides[k] + h / 2 - vh / 2);
+      if (!fits.includes(side)) side = fits.sort((a, b) => mid(a) - mid(b))[0] ?? null;
+      top = side ? sides[side] : Math.max(8, Math.min(vh - h - 8, lit.y + lit.h - h - 8));
+    }
+    cap.style.top = `${Math.round(top)}px`;
+  };
+  /** Set the caption's words without showing it (so its height is known), then tourCapOn(). */
+  window.tourCapSet = (s) => {
     const cap = document.getElementById('tour-cap');
     cap.classList.remove('on');
-    setTimeout(() => {
-      if (!s) return;
-      cap.classList.toggle('bottom', where === 'bottom');
-      cap.querySelector('.h').innerHTML = (s.new ? '<span class="tour-new">NEW</span>' : '') + esc(s.title);
-      cap.querySelector('.d').textContent = s.text ?? '';
-      cap.classList.add('on');
-    }, 300);
+    cap.querySelector('.h').innerHTML = (s.new ? '<span class="tour-new">NEW</span>' : '') + esc(s.title);
+    cap.querySelector('.d').textContent = s.text ?? '';
+    side = null;
+    window.tourPlace();
   };
-  window.tourCapAt = (where) => document.getElementById('tour-cap').classList.toggle('bottom', where === 'bottom');
+  window.tourCapOn = () => document.getElementById('tour-cap').classList.add('on');
+  window.tourCapOff = () => document.getElementById('tour-cap').classList.remove('on');
+  window.tourCapHeight = () => document.getElementById('tour-cap').offsetHeight;
   window.tourSpot = (r) => {
     const spot = document.getElementById('tour-spot');
-    if (!r) return spot.classList.remove('on');
-    Object.assign(spot.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
-    spot.classList.add('on');
+    lit = r;
+    if (!r) spot.classList.remove('on');
+    else {
+      Object.assign(spot.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+      spot.classList.add('on');
+    }
+    window.tourPlace();
   };
   window.tourCard = (s, kind, pills) => {
     const card = document.getElementById('tour-card');
@@ -231,29 +254,43 @@ const frame = async (name) => {
 const mark = async (id) => {
   if (!FRAMES) starts[id] = await page.evaluate(() => Math.max(0, (performance.now() - window.tourT0) / 1000 - 0.3));
 };
-const caption = async (id, where = 'top') => {
-  await mark(id);
-  await page.evaluate(([s, w]) => window.tourCaption(s, w), [scene[id], where]);
-  await wait(400);
-};
-const uncaption = () => page.evaluate(() => window.tourCaption(null));
-/** Light up one thing on screen (scrolled into view first), dimming the rest. */
-const spot = async (locator, pad = 6) => {
+const uncaption = () => page.evaluate(() => window.tourCapOff());
+/**
+ * Light up an area, shading everything else, with the caption beside it. The page scrolls so the area
+ * and the caption sit together in the middle of the screen. `to` can be a second locator: the lit-up
+ * area then runs from the top of the first to the bottom of the second.
+ */
+const spot = async (locator, { pad = 6, to } = {}) => {
+  const box = async () => {
+    const a = await locator.boundingBox();
+    const b = to ? await to.boundingBox() : a;
+    return a && b && { x: Math.min(a.x, b.x), y: a.y, w: Math.max(a.x + a.width, b.x + b.width) - Math.min(a.x, b.x), h: b.y + b.height - a.y };
+  };
   await locator.scrollIntoViewIfNeeded();
-  await wait(150);
-  const b = await locator.boundingBox();
-  if (b) await page.evaluate((r) => window.tourSpot(r), { x: b.x - pad, y: b.y - pad, w: b.width + pad * 2, h: b.height + pad * 2 });
-  await wait(450);
+  let b = await box();
+  if (!b) return;
+  const inDialog = await locator.evaluate((el) => !!el.closest('dialog'));
+  if (!inDialog) {
+    const capH = await page.evaluate(() => window.tourCapHeight());
+    const moved = await page.evaluate(
+      ([y, h, capH]) => {
+        const vh = window.innerHeight;
+        const block = h + capH + 14;
+        // The caption above the area, the two together centred (or the area at the top, if it's tall).
+        const want = Math.max(8, (vh - block) / 2) + capH + 14;
+        const before = window.scrollY;
+        window.scrollTo({ top: before + y - want, behavior: 'smooth' });
+        return Math.abs(before + y - want - before) > 2;
+      },
+      [b.y, b.h, capH],
+    );
+    if (moved) await wait(650);
+    b = await box();
+  }
+  await page.evaluate((r) => window.tourSpot(r), { x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 });
+  await wait(500);
 };
 const unspot = () => page.evaluate(() => window.tourSpot(null));
-/** Scroll the tab's content up under the caption. */
-const toPanel = async (gap = 170) => {
-  await page.evaluate((g) => {
-    const el = document.querySelector('[role="tablist"]');
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - g, behavior: 'smooth' });
-  }, gap);
-  await wait(600);
-};
 const top = async () => {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   await wait(500);
@@ -262,6 +299,7 @@ const top = async () => {
 const card = async (id, ms, pills) => {
   await mark(id);
   await uncaption();
+  await unspot();
   await page.evaluate(([sc, k, p]) => window.tourCard(sc, k, p), [scene[id], id === 'title' ? 'title' : 'end', pills ?? null]);
   await wait(800);
   await frame(id);
@@ -279,13 +317,23 @@ const tap = async (locator, pause = 900) => {
   await wait(pause);
 };
 /**
- * One scene: the caption, a second to read it, what happens, then held until the scene has had its
- * time (at least 6 s; 2 s plus 0.3 s a word for longer captions).
+ * One scene: `ready` gets the screen there (a tab, say), then the area lights up with the caption
+ * beside it, a second to read it, what happens, then held until the scene has had its time (at least
+ * 6 s; 2 s plus 0.3 s a word for longer captions).
  */
-const beat = async (id, body, where = 'top') => {
+const beat = async (id, { ready, area, body = async () => {} }) => {
   const t0 = Date.now();
-  await caption(id, where);
-  await wait(1000);
+  await mark(id);
+  await uncaption();
+  if (ready) await ready();
+  await page.evaluate((s) => window.tourCapSet(s), scene[id]);
+  // `area` gives a locator, or [locator, spot options].
+  const a = area?.();
+  if (Array.isArray(a)) await spot(...a);
+  else if (a) await spot(a);
+  else await unspot();
+  await page.evaluate(() => window.tourCapOn());
+  await wait(1300);
   await body();
   const s = scene[id];
   const words = `${s.title} ${s.text ?? ''}`.split(/\s+/).filter(Boolean).length;
@@ -307,65 +355,102 @@ const SCRIPTS = {
     await card('title', 2600);
     await uncard();
 
-    await beat(
-      'cloud',
-      async () => {
-        await spot(page.locator('header.top .sync'), 8);
-        // A change, so the light shows it saving, then saved.
-        await page.getByRole('button', { name: /^Sorcery points: spend one/ }).first().click();
-        await wait(600);
+    const trk = () => page.locator('section.trk');
+    const shown = () => page.locator('dialog[open]');
+
+    await beat('cloud', {
+      // The save light lives at the very top; slide the page down so it sits mid-screen for this scene.
+      ready: async () => {
+        const capH = await page.evaluate(() => window.tourCapHeight());
+        await page.evaluate((capH) => {
+          const h = document.querySelector('header.top').offsetHeight;
+          document.getElementById('app').style.paddingTop = `${Math.round((innerHeight - h - capH - 14) / 2 + capH + 14)}px`;
+        }, capH || 110);
+        await wait(700);
+      },
+      area: () => page.locator('header.top'),
+      body: async () => {
+        // A change, so the light shows it saving, then saved. (No scrolling: the light stays where it is.)
+        await page.getByRole('button', { name: /^Sorcery points: spend one/ }).first().evaluate((b) => b.click());
+        await wait(700);
         await frame('cloud');
+        await wait(2000);
+      },
+    });
+
+    await beat('group', {
+      ready: async () => {
+        await page.evaluate(() => (document.getElementById('app').style.paddingTop = ''));
+        await wait(600);
+        await tap(tab('Inventory'), 300);
+        await tap(button('Group'), 700);
+      },
+      // The purse down to the stash's first few things.
+      area: () => [
+        page.locator('#tabpanel').getByText(/purse/i).first(),
+        { to: page.locator('#tabpanel').getByText('Rowboat').first().locator('xpath=ancestor::*[contains(@class,"row")][1]'), pad: 10 },
+      ],
+      body: async () => {
+        await frame('group');
+        await wait(2600);
+      },
+    });
+
+    await beat('turn', {
+      ready: async () => {
+        await page.evaluate(() => window.scrollTo({ top: 0 }));
+        await tap(tab('Actions'), 400);
+      },
+      area: trk,
+      body: async () => {
+        await tap(button('Start combat'), 1000);
+        await spot(trk());
+        await tap(page.getByRole('button', { name: /^Action: / }), 500);
+        await spot(shown());
+        await log('ACTION MENU');
+        await frame('turn-menu');
+        await wait(600);
+        await tap(shown().getByText('Anyone can', { exact: true }), 600);
+        await tap(shown().getByRole('button', { name: / Dodge$/ }), 500);
+        await spot(trk());
+        await frame('turn');
         await wait(1800);
       },
-      'bottom',
-    );
-
-    await beat('group', async () => {
-      await tap(tab('Inventory'), 300);
-      await toPanel();
-      await tap(button('Group'), 900);
-      await spot(page.locator('#tabpanel'), 2);
-      await frame('group');
-      await wait(1800);
     });
 
-    await beat('turn', async () => {
-      await top();
-      await tap(tab('Actions'), 300);
-      await tap(button('Start combat'), 700);
-      await spot(page.locator('section.trk .coins').first());
-      await wait(900);
-      await unspot();
-      await tap(page.getByRole('button', { name: /^Action: / }), 1000);
-      await log('ACTION MENU');
-      await tap(dialog().getByText('Anyone can', { exact: true }), 700);
-      await tap(dialog().getByRole('button', { name: / Dodge$/ }), 700);
-      await spot(page.locator('section.trk .coins').first());
-      await frame('turn');
-      await wait(1800);
+    await beat('companion', {
+      area: trk,
+      body: async () => {
+        await tap(trk().getByRole('group', { name: 'Whose turn' }).getByRole('button', { name: 'Pickle' }), 500);
+        // The combat card and the companion's card under it, down to the attack it's about to use.
+        await spot(trk(), { to: page.getByRole('button', { name: 'Use Bite' }), pad: 8 });
+        await frame('companion');
+        await wait(600);
+        await tap(page.getByRole('button', { name: 'Use Bite' }), 500);
+        await frame('companion-bite');
+        await wait(1800);
+      },
     });
 
-    await beat('companion', async () => {
-      await tap(page.getByRole('group', { name: 'Whose turn' }).getByRole('button', { name: 'Pickle' }), 900);
-      await frame('companion');
-      await tap(page.getByRole('button', { name: 'Use Bite' }), 700);
-      await frame('companion-bite');
-      await wait(1500);
-      await tap(page.getByRole('group', { name: 'Whose turn' }).getByRole('button', { name: 'Tidewick' }), 300);
-    });
-
-    await beat('levelup', async () => {
-      await top();
-      await tap(tab('Sheet'), 300);
-      await toPanel();
-      await tap(button('Level up'), 1500);
-      await log('LEVEL UP');
-      await frame('levelup');
-      const next = dialog().getByRole('button', { name: 'Next', exact: true });
-      if (await next.count()) await tap(next, 1500);
-      await log('LEVEL UP 2');
-      await frame('levelup-2');
-      await wait(800);
+    await beat('levelup', {
+      ready: async () => {
+        await page.getByRole('group', { name: 'Whose turn' }).getByRole('button', { name: 'Tidewick' }).click();
+        await page.evaluate(() => window.scrollTo({ top: 0 }));
+        await tap(tab('Sheet'), 400);
+      },
+      area: () => button('Level up'),
+      body: async () => {
+        await tap(button('Level up'), 500);
+        await spot(shown());
+        await log('LEVEL UP');
+        await frame('levelup');
+        await wait(1600);
+        await tap(shown().getByRole('button', { name: 'Next', exact: true }), 500);
+        await spot(shown());
+        await log('LEVEL UP 2');
+        await frame('levelup-2');
+        await wait(1800);
+      },
     });
     await page.keyboard.press('Escape');
 

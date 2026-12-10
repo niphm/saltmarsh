@@ -131,6 +131,10 @@ the first-time notice, and short how-to videos for the app's features, reached f
 - No chapter cards (each video is one topic). A short title card (about 1.5 s); only the highlights
   video has an end card.
 - At most 5 or 6 scenes a video, so 30 to 50 s each.
+- Eyes stay mid-screen (David, 2026-12-10): every scene lights up the area it's about and shades the rest
+  darker, the page scrolls so that area sits in the middle, and the caption sits right beside it (above or
+  below, whichever is nearer the middle, keeping its side through the scene). For the save light, at the
+  very top, the page slides down for that scene.
 
 ## The videos
 | # | Video | About | Scenes |

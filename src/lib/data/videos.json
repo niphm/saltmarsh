@@ -3,7 +3,7 @@
     "id": "highlights",
     "title": "Highlights",
     "blurb": "What Saltmarsh does for you.",
-    "length": 43.8,
+    "length": 48.1,
     "scenes": [
       {
         "id": "title",
@@ -34,7 +34,7 @@
         "new": true,
         "title": "Your turn, tracked",
         "text": "Action, bonus action, reaction.",
-        "at": 14.9
+        "at": 16
       },
       {
         "id": "companion",
@@ -42,7 +42,7 @@
         "new": true,
         "title": "Companions take turns too",
         "text": "With their own attacks.",
-        "at": 26
+        "at": 26.8
       },
       {
         "id": "levelup",
@@ -50,14 +50,14 @@
         "new": true,
         "title": "Level up, step by step",
         "text": "Every choice, in order.",
-        "at": 32
+        "at": 34.4
       },
       {
         "id": "end",
         "kind": "card",
         "title": "Ready for the table",
         "text": "Tap ? at the top for how-to videos.",
-        "at": 39.3
+        "at": 43.6
       }
     ]
   }
